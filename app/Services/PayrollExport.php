@@ -75,7 +75,7 @@ class PayrollExport
 
     public function fileName(PayrollRun $run): string
     {
-        return 'gaji-'.str_replace('/', '-', $run->code).'.xlsx';
+        return ($run->isDraft() ? 'DRAF-' : '').'gaji-'.str_replace('/', '-', $run->code).'.xlsx';
     }
 
     /**
@@ -132,6 +132,7 @@ class PayrollExport
         $setting = fn (string $key): string => filled(Setting::get("payroll.{$key}")) ? (string) Setting::get("payroll.{$key}") : '(isi di menu Aturan Payroll)';
 
         return [
+            ...($run->isDraft() ? [['DRAF: gaji belum dikonfirmasi Direksi. Jangan diproses di KlikBCA Bisnis.'], []] : []),
             ['Penggajian', $run->code.' · '.$run->periodLabel()],
             ['Jumlah transfer', $transferable->count()],
             ['Total transfer (Rp)', (int) $transferable->sum('net_pay')],

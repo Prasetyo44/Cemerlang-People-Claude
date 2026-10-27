@@ -80,7 +80,7 @@ class OvertimeRecap extends Page implements HasTable
                 TextColumn::make('actual_minutes')->label('Menit')->summarize(Sum::make()->label('')),
                 TextColumn::make('paid_hours')->label('Jam')->summarize(Sum::make()->label('')),
                 TextColumn::make('multiplier')->label('Kali')->formatStateUsing(fn ($state): string => '×'.rtrim(rtrim((string) $state, '0'), '.')),
-                TextColumn::make('meal_allowance')->label('Uang makan')->money('IDR', locale: 'id')->summarize(Sum::make()->label('')->money('IDR', locale: 'id')),
+                TextColumn::make('meal_allowance')->label('Uang makan')->money('IDR', locale: 'id', decimalPlaces: 0)->summarize(Sum::make()->label('')->money('IDR', locale: 'id', decimalPlaces: 0)),
                 TextColumn::make('calculation_note')->label('Catatan')->placeholder('-')->color('warning'),
             ])
             ->filters([

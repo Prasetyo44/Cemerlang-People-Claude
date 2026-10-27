@@ -25,7 +25,7 @@ class ReimbursementInfolist
                         TextEntry::make('created_at')->label('Tanggal pengajuan')->date('d M Y'),
                         TextEntry::make('employee.name')->label('Pemohon')
                             ->formatStateUsing(fn (Reimbursement $record): string => "{$record->employee->name} ({$record->employee->nik}) · {$record->employee->department?->name}"),
-                        TextEntry::make('total_amount')->label('Total')->money('IDR', locale: 'id')->weight('bold'),
+                        TextEntry::make('total_amount')->label('Total')->money('IDR', locale: 'id', decimalPlaces: 0)->weight('bold'),
                         TextEntry::make('purpose')->label('Kebutuhan')->columnSpanFull(),
                         TextEntry::make('status')->label('Persetujuan')->badge(),
                         TextEntry::make('payment_status')->label('Pencairan')->badge()->placeholder('Menunggu persetujuan'),
@@ -57,7 +57,7 @@ class ReimbursementInfolist
                             ->schema([
                                 TextEntry::make('expense_date')->label('Tanggal nota')->date('d M Y'),
                                 TextEntry::make('description')->label('Keterangan'),
-                                TextEntry::make('amount')->label('Nominal')->money('IDR', locale: 'id'),
+                                TextEntry::make('amount')->label('Nominal')->money('IDR', locale: 'id', decimalPlaces: 0),
                                 TextEntry::make('attachments')->label('Bukti')
                                     ->state(fn (ReimbursementItem $record): array => $record->attachments
                                         ->map(fn (Attachment $attachment): string => '<a class="underline" target="_blank" href="'.e(route('attachments.show', $attachment)).'">'.e($attachment->original_name).'</a>')

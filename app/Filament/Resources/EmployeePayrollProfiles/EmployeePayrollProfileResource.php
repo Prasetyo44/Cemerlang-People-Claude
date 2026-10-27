@@ -105,7 +105,7 @@ class EmployeePayrollProfileResource extends Resource
                     ->state(fn (EmployeePayrollProfile $record): string => $record->employee->employment_type === EmploymentType::DailyWorker
                         ? 'Rp'.number_format($record->daily_wage, 0, ',', '.').' /hari'
                         : 'Rp'.number_format($record->base_salary, 0, ',', '.')),
-                TextColumn::make('fixed_allowance')->label('Tunjangan')->money('IDR', locale: 'id'),
+                TextColumn::make('fixed_allowance')->label('Tunjangan')->money('IDR', locale: 'id', decimalPlaces: 0),
                 TextColumn::make('ptkp_status')->label('PTKP'),
                 TextColumn::make('bank_account_number')->label('Rekening')->placeholder('Belum diisi')->color(fn ($state): ?string => $state ? null : 'danger'),
                 IconColumn::make('is_included')->label('Ikut slip')->boolean(),

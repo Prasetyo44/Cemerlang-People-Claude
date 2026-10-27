@@ -134,14 +134,14 @@ class PayrollTest extends TestCase
         $this->assertBusinessRule('hanya dapat diisi', fn () => $this->service->updateLine($staffLine, ['deduction' => 0], $this->finance));
     }
 
-    public function test_confirmation_by_another_director_then_finance_records_payment(): void
+    public function test_director_confirms_even_with_own_slip_then_finance_records_payment(): void
     {
         $run = $this->monthlyRun();
 
-        $this->assertBusinessRule('Minta Direksi lain', fn () => $this->service->finalize($run, $this->presidentDirector->user));
         $this->assertBusinessRule('dikonfirmasi Direksi sebelum dibayar', fn () => $this->service->markPaid($run, $this->finance, CarbonImmutable::today(), 'REF1'));
 
-        $this->service->finalize($run, $this->generalManager->user);
+        $this->assertTrue($run->lines()->where('employee_id', $this->presidentDirector->id)->exists(), 'Semua Direksi ikut digaji, jadi konfirmasi tidak boleh terkunci.');
+        $this->service->finalize($run, $this->presidentDirector->user);
         $this->assertBusinessRule('sudah dikonfirmasi', fn () => $this->service->generate($run, $this->generalManager->user));
         $this->assertBusinessRule('hanya dicatat oleh Finance', fn () => $this->service->markPaid($run, $this->generalManager->user, CarbonImmutable::today(), 'REF1'));
 
@@ -216,7 +216,7 @@ class PayrollTest extends TestCase
         $this->assertStringContainsString('Rekening BCA belum diisi', $sheet(4));
         $this->assertStringContainsString('Nomor rekening bukan 10 angka', $sheet(4));
         $this->assertStringContainsString('<sheet name="Multi Payroll"', $zip->getFromName('xl/workbook.xml'));
-        $this->assertSame('gaji-GJ-20261101.xlsx', $export->fileName($run));
+        $this->assertSame('DRAF-gaji-GJ-20261101.xlsx', $export->fileName($run));
     }
 
     public function test_director_saves_klikbca_details_from_the_settings_page(): void
