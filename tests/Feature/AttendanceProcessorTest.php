@@ -122,10 +122,9 @@ class AttendanceProcessorTest extends TestCase
         $this->assertSame(1, $result['unmapped']);
 
         $employee = Employee::factory()->create(['machine_pin' => '99']);
-        $linked = $this->ingestor->linkUnmappedLogs($employee);
 
-        $this->assertSame(1, $linked);
-        $this->assertSame('07:45', Attendance::firstWhere('employee_id', $employee->id)->check_in_at->format('H:i'));
+        $this->assertSame('07:45', Attendance::firstWhere('employee_id', $employee->id)->check_in_at->format('H:i'), 'Scan lama terhubung otomatis saat ID mesin diisi.');
+        $this->assertSame(0, $this->ingestor->linkUnmappedLogs($employee), 'Tidak ada lagi scan yang belum terhubung.');
     }
 
     public function test_a_past_work_day_without_scans_becomes_absent(): void

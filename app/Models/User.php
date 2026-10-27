@@ -30,6 +30,16 @@ class User extends Authenticatable implements FilamentUser
     public const ROLE_EMPLOYEE = 'karyawan';
 
     /**
+     * @var array<string, mixed>
+     */
+    protected $attributes = [
+        'is_active' => true,
+    ];
+
+    /** @var list<int>|null */
+    private ?array $visibleEmployeeIdsCache = null;
+
+    /**
      * Get the attributes that should be cast.
      *
      * @return array<string, string>
@@ -67,5 +77,48 @@ class User extends Authenticatable implements FilamentUser
     public function isHrd(): bool
     {
         return $this->hasAnyRole([self::ROLE_HRD, self::ROLE_SUPER_ADMIN]);
+    }
+
+    /**
+     * ID karyawan yang boleh dilihat pengguna ini: dirinya sendiri dan semua bawahan berjenjang.
+     *
+     * @return list<int>
+     */
+    public function visibleEmployeeIds(): array
+    {
+        if ($this->visibleEmployeeIdsCache !== null) {
+            return $this->visibleEmployeeIdsCache;
+        }
+
+        $ownId = $this->employee?->id;
+
+        if ($ownId === null) {
+            return $this->visibleEmployeeIdsCache = [];
+        }
+
+        $childrenBySupervisor = Employee::query()
+            ->whereNotNull('supervisor_id')
+            ->pluck('supervisor_id', 'id')
+            ->groupBy(fn (int $supervisorId): int => $supervisorId, preserveKeys: true)
+            ->map(fn ($group): array => $group->keys()->all());
+
+        $visible = [$ownId];
+        $queue = [$ownId];
+
+        while ($queue !== []) {
+            foreach ($childrenBySupervisor->get(array_shift($queue), []) as $childId) {
+                if (! in_array($childId, $visible, true)) {
+                    $visible[] = $childId;
+                    $queue[] = $childId;
+                }
+            }
+        }
+
+        return $this->visibleEmployeeIdsCache = $visible;
+    }
+
+    public function canSeeEmployee(?Employee $employee): bool
+    {
+        return $employee !== null && in_array($employee->id, $this->visibleEmployeeIds(), true);
     }
 }

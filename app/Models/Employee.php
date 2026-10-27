@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\AttendanceMode;
 use App\Enums\EmploymentType;
 use App\Enums\PositionLevel;
+use App\Services\MachineLogIngestor;
 use Database\Factories\EmployeeFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -24,6 +25,15 @@ class Employee extends Model
 {
     /** @use HasFactory<EmployeeFactory> */
     use HasFactory, LogsActivity, SoftDeletes;
+
+    protected static function booted(): void
+    {
+        static::saved(function (Employee $employee): void {
+            if ($employee->wasChanged('machine_pin') || ($employee->wasRecentlyCreated && $employee->machine_pin !== null)) {
+                app(MachineLogIngestor::class)->linkUnmappedLogs($employee);
+            }
+        });
+    }
 
     protected function casts(): array
     {

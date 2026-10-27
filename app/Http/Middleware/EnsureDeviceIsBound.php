@@ -7,7 +7,7 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Menolak permintaan dari HP selain HP yang terikat ke akun (header X-Device-Id).
+ * Menolak akun nonaktif dan permintaan dari HP selain HP yang terikat ke akun (header X-Device-Id).
  */
 class EnsureDeviceIsBound
 {
@@ -16,7 +16,13 @@ class EnsureDeviceIsBound
      */
     public function handle(Request $request, Closure $next): Response
     {
-        $device = $request->user()?->device;
+        $user = $request->user();
+
+        if ($user === null || ! $user->is_active) {
+            return response()->json(['message' => 'Akun Anda sudah dinonaktifkan. Hubungi HRD.'], 403);
+        }
+
+        $device = $user->device;
 
         if ($device === null || ! hash_equals($device->device_id, (string) $request->header('X-Device-Id'))) {
             return response()->json(['message' => 'Akun ini terikat ke HP lain. Minta HRD/IT mereset perangkat Anda.'], 403);
