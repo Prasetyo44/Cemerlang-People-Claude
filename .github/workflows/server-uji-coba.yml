@@ -1,7 +1,10 @@
 name: Server uji coba
 
 # Memasang/memperbarui web Cemerlang People di VPS uji coba setiap ada perubahan di cabang uji coba atau main.
-# Butuh 2 Secrets di GitHub: VPS_HOST (IP server) dan VPS_ROOT_PASSWORD (kata sandi root dari penyedia VPS).
+# Secrets di GitHub:
+# - VPS_HOST: IP server.
+# - Salah satu: VPS_ROOT_PASSWORD (kata sandi root, VPS biasa) atau VPS_SSH_KEY (isi file kunci privat, misalnya Oracle Cloud).
+# - VPS_USER: nama pengguna SSH bila bukan root (Oracle Cloud: ubuntu).
 # Selama Secrets belum diisi, alur ini dilewati tanpa error.
 
 on:
@@ -29,12 +32,14 @@ jobs:
     env:
       VPS_HOST: ${{ secrets.VPS_HOST }}
       VPS_ROOT_PASSWORD: ${{ secrets.VPS_ROOT_PASSWORD }}
+      VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+      VPS_USER: ${{ secrets.VPS_USER || 'root' }}
     steps:
       - name: Cek Secrets
         id: check
         run: |
-          if [ -z "$VPS_HOST" ] || [ -z "$VPS_ROOT_PASSWORD" ]; then
-            echo "::notice::Secrets VPS_HOST dan VPS_ROOT_PASSWORD belum diisi. Server uji coba dilewati."
+          if [ -z "$VPS_HOST" ] || { [ -z "$VPS_ROOT_PASSWORD" ] && [ -z "$VPS_SSH_KEY" ]; }; then
+            echo "::notice::Secrets VPS_HOST dan VPS_ROOT_PASSWORD/VPS_SSH_KEY belum diisi. Server uji coba dilewati."
             echo "ready=false" >> "$GITHUB_OUTPUT"
           else
             echo "ready=true" >> "$GITHUB_OUTPUT"
@@ -48,12 +53,25 @@ jobs:
         env:
           RESET_DATA: ${{ inputs.reset_data || false }}
         run: |
-          sudo apt-get install -y -qq sshpass > /dev/null
           release="$(date -u +%Y%m%d%H%M%S)-${GITHUB_SHA::7}"
           domain="$(echo "$VPS_HOST" | tr '.' '-').sslip.io"
           git archive --format=tar.gz -o release.tar.gz HEAD
-          export SSHPASS="$VPS_ROOT_PASSWORD"
           ssh_options="-o StrictHostKeyChecking=accept-new -o ServerAliveInterval=30"
-          sshpass -e scp $ssh_options release.tar.gz .github/deploy/pasang-server.sh "root@$VPS_HOST:/root/"
-          sshpass -e ssh $ssh_options "root@$VPS_HOST" "bash /root/pasang-server.sh /root/release.tar.gz '$release' '$domain' '$RESET_DATA'"
+          if [ -n "$VPS_SSH_KEY" ]; then
+            install -m 600 /dev/null "$RUNNER_TEMP/vps_key"
+            printf '%s\n' "$VPS_SSH_KEY" > "$RUNNER_TEMP/vps_key"
+            ssh_options="$ssh_options -i $RUNNER_TEMP/vps_key"
+            run() { "$@"; }
+          else
+            sudo apt-get install -y -qq sshpass > /dev/null
+            export SSHPASS="$VPS_ROOT_PASSWORD"
+            run() { sshpass -e "$@"; }
+          fi
+          sudo_cmd=""
+          if [ "$VPS_USER" != "root" ]; then
+            sudo_cmd="sudo"
+          fi
+          run scp $ssh_options release.tar.gz .github/deploy/pasang-server.sh "$VPS_USER@$VPS_HOST:/tmp/"
+          run ssh $ssh_options "$VPS_USER@$VPS_HOST" "$sudo_cmd bash /tmp/pasang-server.sh /tmp/release.tar.gz '$release' '$domain' '$RESET_DATA'"
+          rm -f "$RUNNER_TEMP/vps_key"
           echo "### Server uji coba: https://$domain" >> "$GITHUB_STEP_SUMMARY"

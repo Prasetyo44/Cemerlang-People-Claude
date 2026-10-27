@@ -26,7 +26,13 @@ post_max_size = 25M
 memory_limit = 256M
 INI
 
-if command -v ufw > /dev/null; then
+# Image Ubuntu di Oracle Cloud memblokir port 80/443 lewat iptables; buka keduanya.
+if [ -f /etc/iptables/rules.v4 ] && command -v iptables > /dev/null; then
+    for port in 80 443; do
+        iptables -C INPUT -p tcp --dport "$port" -j ACCEPT 2> /dev/null || iptables -I INPUT -p tcp --dport "$port" -j ACCEPT
+    done
+    iptables-save > /etc/iptables/rules.v4
+elif command -v ufw > /dev/null; then
     ufw allow OpenSSH > /dev/null
     ufw allow 'Nginx Full' > /dev/null
     ufw --force enable > /dev/null
