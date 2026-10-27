@@ -2,7 +2,8 @@
 
 namespace App\Services;
 
-use App\Enums\ApprovalStepStatus;
+use App\Contracts\Approvable;
+use App\Contracts\ApprovalHandler;
 use App\Enums\AttendanceSource;
 use App\Enums\AttendanceStatus;
 use App\Enums\LeaveCategory;
@@ -16,20 +17,17 @@ use App\Models\EmployeeRequest;
 use App\Models\LeaveBalance;
 use App\Models\LeaveType;
 use App\Models\User;
-use App\Notifications\ApprovalNeeded;
-use App\Notifications\RequestDecided;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Notification;
 
 /**
  * Siklus hidup pengajuan: ajukan, setujui/tolak per tahap, batalkan, lalu terapkan efeknya ke absensi dan saldo cuti.
  */
-class EmployeeRequestService
+class EmployeeRequestService implements ApprovalHandler
 {
     public function __construct(
-        private ApprovalRouter $router,
+        private ApprovalWorkflow $workflow,
         private WorkCalendar $calendar,
         private AttendanceProcessor $processor,
     ) {}
@@ -120,16 +118,14 @@ class EmployeeRequestService
 
     public function approve(ApprovalStep $step, User $actor, ?string $note = null): EmployeeRequest
     {
-        return $this->decide($step, $actor, ApprovalStepStatus::Approved, $note);
+        /** @var EmployeeRequest */
+        return $this->workflow->approve($step, $actor, $note);
     }
 
     public function reject(ApprovalStep $step, User $actor, string $note): EmployeeRequest
     {
-        if (trim($note) === '') {
-            throw new BusinessRuleException('Alasan penolakan wajib diisi.');
-        }
-
-        return $this->decide($step, $actor, ApprovalStepStatus::Rejected, $note);
+        /** @var EmployeeRequest */
+        return $this->workflow->reject($step, $actor, $note);
     }
 
     /**
@@ -156,11 +152,7 @@ class EmployeeRequestService
                 $this->revertEffects($request);
             }
 
-            $request->approvalSteps()
-                ->whereIn('status', [ApprovalStepStatus::Pending, ApprovalStepStatus::Waiting])
-                ->update(['status' => ApprovalStepStatus::Cancelled, 'note' => $note, 'acted_by_user_id' => $actor->id, 'acted_at' => now()]);
-
-            $request->update(['status' => RequestStatus::Cancelled, 'decided_at' => now()]);
+            $this->workflow->cancel($request, $actor, $note);
 
             return $request->refresh();
         });
@@ -168,21 +160,17 @@ class EmployeeRequestService
 
     public function canAct(ApprovalStep $step, User $user): bool
     {
-        if ($step->status !== ApprovalStepStatus::Pending) {
-            return false;
-        }
+        return $this->workflow->canAct($step, $user);
+    }
 
-        $actorEmployeeId = $user->employee?->id;
+    public function beforeDecision(Approvable $subject): void {}
 
-        if ($actorEmployeeId !== null && $actorEmployeeId === $step->employeeRequest->employee_id) {
-            return false;
-        }
-
-        if ($step->approver_employee_id !== null) {
-            return $actorEmployeeId === $step->approver_employee_id;
-        }
-
-        return $step->approver_role !== null && $user->hasRole($step->approver_role);
+    /**
+     * @param  EmployeeRequest  $subject
+     */
+    public function approved(Approvable $subject): void
+    {
+        $this->applyEffects($subject);
     }
 
     /**
@@ -192,9 +180,7 @@ class EmployeeRequestService
      */
     private function create(Employee $employee, RequestKind $kind, User $actor, array $attributes, array $files, ?callable $afterCreate = null): EmployeeRequest
     {
-        $steps = $this->router->resolve($employee, $kind);
-
-        $request = DB::transaction(function () use ($employee, $kind, $actor, $attributes, $files, $afterCreate, $steps): EmployeeRequest {
+        return DB::transaction(function () use ($employee, $kind, $actor, $attributes, $files, $afterCreate): EmployeeRequest {
             $request = EmployeeRequest::create([
                 ...$attributes,
                 'code' => $this->nextCode($kind),
@@ -203,14 +189,6 @@ class EmployeeRequestService
                 'status' => RequestStatus::Pending,
                 'created_by_user_id' => $actor->id,
             ]);
-
-            foreach ($steps as $index => $step) {
-                $request->approvalSteps()->create([
-                    ...$step,
-                    'sort_order' => $index + 1,
-                    'status' => $index === 0 ? ApprovalStepStatus::Pending : ApprovalStepStatus::Waiting,
-                ]);
-            }
 
             foreach ($files as $file) {
                 $request->attachments()->create([
@@ -227,61 +205,10 @@ class EmployeeRequestService
                 $afterCreate($request);
             }
 
-            if ($steps === []) {
-                $this->finalize($request);
-            }
+            $this->workflow->start($request);
 
             return $request->refresh();
         });
-
-        $this->notifyCurrentApprovers($request);
-
-        return $request;
-    }
-
-    private function decide(ApprovalStep $step, User $actor, ApprovalStepStatus $decision, ?string $note): EmployeeRequest
-    {
-        $request = DB::transaction(function () use ($step, $actor, $decision, $note): EmployeeRequest {
-            $step = ApprovalStep::query()->lockForUpdate()->findOrFail($step->id);
-
-            if (! $this->canAct($step, $actor)) {
-                throw new BusinessRuleException('Anda tidak berwenang memproses tahap ini, atau tahap ini sudah diproses.');
-            }
-
-            $step->update(['status' => $decision, 'acted_by_user_id' => $actor->id, 'acted_at' => now(), 'note' => $note]);
-            $request = $step->employeeRequest;
-
-            if ($decision === ApprovalStepStatus::Rejected) {
-                $request->approvalSteps()->where('status', ApprovalStepStatus::Waiting)->update(['status' => ApprovalStepStatus::Cancelled]);
-                $request->update(['status' => RequestStatus::Rejected, 'decided_at' => now()]);
-
-                return $request->refresh();
-            }
-
-            $next = $request->approvalSteps()->where('status', ApprovalStepStatus::Waiting)->orderBy('sort_order')->first();
-
-            if ($next !== null) {
-                $next->update(['status' => ApprovalStepStatus::Pending]);
-            } else {
-                $this->finalize($request);
-            }
-
-            return $request->refresh();
-        });
-
-        if ($request->status === RequestStatus::Pending) {
-            $this->notifyCurrentApprovers($request);
-        } else {
-            $request->employee->user?->notify(new RequestDecided($request));
-        }
-
-        return $request;
-    }
-
-    private function finalize(EmployeeRequest $request): void
-    {
-        $request->update(['status' => RequestStatus::Approved, 'decided_at' => now()]);
-        $this->applyEffects($request);
     }
 
     private function applyEffects(EmployeeRequest $request): void
@@ -428,21 +355,5 @@ class EmployeeRequestService
         $number = $last === null ? 1 : ((int) substr($last, strlen($prefix))) + 1;
 
         return $prefix.str_pad((string) $number, 4, '0', STR_PAD_LEFT);
-    }
-
-    private function notifyCurrentApprovers(EmployeeRequest $request): void
-    {
-        $step = $request->approvalSteps()->where('status', ApprovalStepStatus::Pending)->first();
-
-        if ($step === null) {
-            return;
-        }
-
-        $users = $step->approver_employee_id !== null
-            ? User::query()->whereHas('employee', fn ($query) => $query->whereKey($step->approver_employee_id))->get()
-            : User::role($step->approver_role)->where('is_active', true)->get()
-                ->reject(fn (User $user): bool => $user->employee?->id === $request->employee_id);
-
-        Notification::send($users, new ApprovalNeeded($request));
     }
 }

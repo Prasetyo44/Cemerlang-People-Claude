@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\AttendanceSource;
 use App\Enums\AttendanceStatus;
+use App\Services\OvertimeCalculator;
 use Database\Factories\AttendanceFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -21,6 +22,15 @@ class Attendance extends Model
 {
     /** @use HasFactory<AttendanceFactory> */
     use HasFactory, LogsActivity;
+
+    protected static function booted(): void
+    {
+        static::saved(function (Attendance $attendance): void {
+            if ($attendance->wasChanged(['check_in_at', 'check_out_at']) || $attendance->wasRecentlyCreated) {
+                app(OvertimeCalculator::class)->refreshFor($attendance->employee_id, $attendance->work_date);
+            }
+        });
+    }
 
     protected function casts(): array
     {

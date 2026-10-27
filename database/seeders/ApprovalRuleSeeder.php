@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Enums\ApproverType;
+use App\Enums\PositionLevel;
 use App\Enums\RequestKind;
 use App\Models\ApprovalRule;
 use App\Models\User;
@@ -25,6 +26,10 @@ class ApprovalRuleSeeder extends Seeder
         $this->rule('Dinas Luar: Atasan lalu HRD', RequestKind::FieldDuty, $supervisorThenHrd);
         $this->rule('Koreksi Absensi: Atasan lalu HRD', RequestKind::AttendanceCorrection, $supervisorThenHrd);
         $this->rule('Sakit: tanpa approval (cukup foto SKD)', RequestKind::Sick, []);
+        $this->rule('Lembur (SPL): Manager lalu HRD', RequestKind::Overtime, [
+            ['label' => 'Manager', 'approver_type' => ApproverType::FirstSupervisorAtLevel, 'position_level' => PositionLevel::Manager],
+            ['label' => 'HRD', 'approver_type' => ApproverType::Role, 'role_name' => User::ROLE_HRD],
+        ]);
     }
 
     /**

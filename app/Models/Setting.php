@@ -1,0 +1,60 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Cache;
+
+/**
+ * Pengaturan perusahaan yang diubah HRD/IT dari panel tanpa mengubah kode, misalnya uang makan lembur.
+ */
+#[Fillable(['key', 'value'])]
+class Setting extends Model
+{
+    /**
+     * Nilai bawaan bila belum pernah diubah di panel.
+     *
+     * @var array<string, mixed>
+     */
+    public const DEFAULTS = [
+        'overtime.meal_allowance' => 15000,
+        'overtime.meal_min_minutes' => 180,
+        'overtime.meal_excluded_departments' => ['Delivery'],
+        'overtime.sunday_multiplier' => 2,
+        'overtime.holiday_multiplier' => 1,
+    ];
+
+    private const CACHE_KEY = 'settings.all';
+
+    protected $primaryKey = 'key';
+
+    protected $keyType = 'string';
+
+    public $incrementing = false;
+
+    protected static function booted(): void
+    {
+        static::saved(fn () => Cache::forget(self::CACHE_KEY));
+        static::deleted(fn () => Cache::forget(self::CACHE_KEY));
+    }
+
+    protected function casts(): array
+    {
+        return [
+            'value' => 'json',
+        ];
+    }
+
+    public static function get(string $key): mixed
+    {
+        $stored = Cache::rememberForever(self::CACHE_KEY, fn (): array => self::query()->pluck('value', 'key')->all());
+
+        return array_key_exists($key, $stored) ? $stored[$key] : (self::DEFAULTS[$key] ?? null);
+    }
+
+    public static function put(string $key, mixed $value): void
+    {
+        self::query()->updateOrCreate(['key' => $key], ['value' => $value]);
+    }
+}

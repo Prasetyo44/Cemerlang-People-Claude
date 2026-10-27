@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Exceptions\BusinessRuleException;
 use App\Models\ApprovalRule;
 use App\Models\Attendance;
 use App\Models\AttendanceMachine;
@@ -12,6 +13,7 @@ use App\Models\EmployeeRequest;
 use App\Models\Holiday;
 use App\Models\LeaveBalance;
 use App\Models\LeaveType;
+use App\Models\OvertimeRequest;
 use App\Models\Position;
 use App\Models\Shift;
 use App\Models\User;
@@ -19,9 +21,15 @@ use App\Policies\AttendancePolicy;
 use App\Policies\EmployeePolicy;
 use App\Policies\EmployeeRequestPolicy;
 use App\Policies\HrdManagedPolicy;
+use App\Policies\OvertimeRequestPolicy;
 use App\Policies\SuperAdminPolicy;
+use Filament\Notifications\Notification;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
+use Throwable;
+
+use function Livewire\on;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -38,6 +46,18 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        on('exception', function ($component, Throwable $exception, callable $stopPropagation): void {
+            if ($exception instanceof BusinessRuleException) {
+                Notification::make()->title($exception->getMessage())->danger()->persistent()->send();
+                $stopPropagation();
+            }
+        });
+
+        Relation::morphMap([
+            'employee_request' => EmployeeRequest::class,
+            'overtime_request' => OvertimeRequest::class,
+        ]);
+
         foreach ([Branch::class, Department::class, Position::class, Shift::class, Holiday::class, LeaveType::class, LeaveBalance::class, ApprovalRule::class] as $model) {
             Gate::policy($model, HrdManagedPolicy::class);
         }
@@ -47,5 +67,6 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Employee::class, EmployeePolicy::class);
         Gate::policy(Attendance::class, AttendancePolicy::class);
         Gate::policy(EmployeeRequest::class, EmployeeRequestPolicy::class);
+        Gate::policy(OvertimeRequest::class, OvertimeRequestPolicy::class);
     }
 }

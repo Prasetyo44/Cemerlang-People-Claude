@@ -8,8 +8,9 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\MorphTo;
 
-#[Fillable(['employee_request_id', 'sort_order', 'label', 'approver_employee_id', 'approver_role', 'status', 'acted_by_user_id', 'acted_at', 'note'])]
+#[Fillable(['approvable_type', 'approvable_id', 'requester_employee_id', 'sort_order', 'label', 'approver_employee_id', 'approver_role', 'status', 'acted_by_user_id', 'acted_at', 'note'])]
 class ApprovalStep extends Model
 {
     /** @use HasFactory<ApprovalStepFactory> */
@@ -24,11 +25,21 @@ class ApprovalStep extends Model
     }
 
     /**
-     * @return BelongsTo<EmployeeRequest, $this>
+     * Pengajuan yang sedang disetujui: pengajuan absen, lembur, atau reimbursement.
+     *
+     * @return MorphTo<Model, $this>
      */
-    public function employeeRequest(): BelongsTo
+    public function approvable(): MorphTo
     {
-        return $this->belongsTo(EmployeeRequest::class);
+        return $this->morphTo();
+    }
+
+    /**
+     * @return BelongsTo<Employee, $this>
+     */
+    public function requester(): BelongsTo
+    {
+        return $this->belongsTo(Employee::class, 'requester_employee_id');
     }
 
     /**

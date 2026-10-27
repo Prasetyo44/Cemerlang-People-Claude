@@ -2,11 +2,13 @@
 
 namespace App\Notifications;
 
+use App\Contracts\Approvable;
 use App\Enums\RequestStatus;
-use App\Models\EmployeeRequest;
+use Filament\Actions\Action;
 use Filament\Notifications\Notification as FilamentNotification;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Notifications\Notification;
 
 /**
@@ -16,7 +18,10 @@ class RequestDecided extends Notification implements ShouldQueue
 {
     use Queueable;
 
-    public function __construct(public EmployeeRequest $employeeRequest) {}
+    /**
+     * @param  Approvable&Model  $subject
+     */
+    public function __construct(public Model $subject) {}
 
     /**
      * @return array<int, string>
@@ -31,11 +36,13 @@ class RequestDecided extends Notification implements ShouldQueue
      */
     public function toDatabase(object $notifiable): array
     {
-        $request = $this->employeeRequest;
+        /** @var Approvable&Model $subject */
+        $subject = $this->subject;
         $notification = FilamentNotification::make()
-            ->title("{$request->kind->getLabel()} {$request->code} {$request->status->getLabel()}");
+            ->title("{$subject->approvalKind()->getLabel()} {$subject->code} {$subject->status->getLabel()}")
+            ->actions([Action::make('open')->label('Buka')->url($subject->approvalUrl())]);
 
-        return ($request->status === RequestStatus::Approved ? $notification->success() : $notification->danger())
+        return ($subject->status === RequestStatus::Approved ? $notification->success() : $notification->danger())
             ->getDatabaseMessage();
     }
 }

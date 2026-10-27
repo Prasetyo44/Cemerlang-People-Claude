@@ -5,6 +5,7 @@ namespace App\Filament\Actions;
 use App\Enums\RequestStatus;
 use App\Models\ApprovalStep;
 use App\Models\EmployeeRequest;
+use App\Services\ApprovalWorkflow;
 use App\Services\EmployeeRequestService;
 use Closure;
 use Filament\Actions\Action;
@@ -13,7 +14,7 @@ use Filament\Notifications\Notification;
 use Filament\Support\Icons\Heroicon;
 
 /**
- * Tombol Setujui, Tolak, dan Batalkan yang dipakai di halaman detail pengajuan dan kotak persetujuan.
+ * Tombol Setujui dan Tolak untuk semua jenis pengajuan, serta Batalkan untuk pengajuan absen.
  */
 class DecisionActions
 {
@@ -30,10 +31,10 @@ class DecisionActions
             ->schema([
                 Textarea::make('note')->label('Catatan (opsional)')->maxLength(2000),
             ])
-            ->action(function ($record, array $data, EmployeeRequestService $service) use ($resolveStep): void {
-                $request = $service->approve($resolveStep($record), auth()->user(), $data['note'] ?? null);
+            ->action(function ($record, array $data, ApprovalWorkflow $workflow) use ($resolveStep): void {
+                $subject = $workflow->approve($resolveStep($record), auth()->user(), $data['note'] ?? null);
 
-                Notification::make()->title("{$request->code}: ".($request->status === RequestStatus::Approved ? 'disetujui penuh' : 'diteruskan ke tahap berikutnya'))->success()->send();
+                Notification::make()->title("{$subject->code}: ".($subject->status === RequestStatus::Approved ? 'disetujui penuh' : 'diteruskan ke tahap berikutnya'))->success()->send();
             });
     }
 
@@ -50,10 +51,10 @@ class DecisionActions
             ->schema([
                 Textarea::make('note')->label('Alasan penolakan')->required()->maxLength(2000),
             ])
-            ->action(function ($record, array $data, EmployeeRequestService $service) use ($resolveStep): void {
-                $request = $service->reject($resolveStep($record), auth()->user(), $data['note']);
+            ->action(function ($record, array $data, ApprovalWorkflow $workflow) use ($resolveStep): void {
+                $subject = $workflow->reject($resolveStep($record), auth()->user(), $data['note']);
 
-                Notification::make()->title("{$request->code} ditolak")->warning()->send();
+                Notification::make()->title("{$subject->code} ditolak")->warning()->send();
             });
     }
 
@@ -80,6 +81,6 @@ class DecisionActions
 
     private static function canAct(?ApprovalStep $step): bool
     {
-        return $step !== null && app(EmployeeRequestService::class)->canAct($step, auth()->user());
+        return $step !== null && app(ApprovalWorkflow::class)->canAct($step, auth()->user());
     }
 }

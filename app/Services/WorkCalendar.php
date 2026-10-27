@@ -41,4 +41,17 @@ class WorkCalendar
 
         return $days;
     }
+
+    /**
+     * Hari kerja normal karyawan pada tanggal ini (bukan akhir pekan shift-nya dan bukan libur nasional).
+     */
+    public function isWorkDay(Employee $employee, CarbonImmutable $date): bool
+    {
+        return $this->workDays($employee, $date->startOfDay(), $date->startOfDay()) !== [];
+    }
+
+    public function isNationalHoliday(CarbonImmutable $date): bool
+    {
+        return Holiday::query()->whereDate('date', $date)->where('is_collective_leave', false)->exists();
+    }
 }

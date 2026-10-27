@@ -26,7 +26,16 @@ class ApprovalStepResource extends JsonResource
             'acted_by' => $this->actedBy?->name,
             'acted_at' => $this->acted_at?->toIso8601String(),
             'note' => $this->note,
-            'request' => new EmployeeRequestResource($this->whenLoaded('employeeRequest')),
+            'subject' => $this->whenLoaded('approvable', fn (): array => [
+                'type' => $this->approvable_type,
+                'id' => $this->approvable_id,
+                'code' => $this->approvable->code,
+                'kind' => $this->approvable->approvalKind()->value,
+                'kind_label' => $this->approvable->approvalKind()->getLabel(),
+                'requester' => $this->approvable->approvalRequester()->name,
+                'summary' => $this->approvable->approvalSummary(),
+            ]),
+            'request' => $this->when($this->approvable_type === 'employee_request' && $this->relationLoaded('approvable'), fn (): EmployeeRequestResource => new EmployeeRequestResource($this->approvable)),
         ];
     }
 }

@@ -5,7 +5,7 @@ namespace App\Enums;
 use Filament\Support\Contracts\HasLabel;
 
 /**
- * Jenis pengajuan yang melewati mesin approval. Fase berikutnya menambah lembur, reimbursement, dan lainnya di sini.
+ * Jenis pengajuan yang melewati mesin approval. Aturan alurnya diatur per jenis di menu Alur Approval.
  */
 enum RequestKind: string implements HasLabel
 {
@@ -14,6 +14,7 @@ enum RequestKind: string implements HasLabel
     case Sick = 'sakit';
     case FieldDuty = 'dinas_luar';
     case AttendanceCorrection = 'koreksi_absensi';
+    case Overtime = 'lembur';
 
     public function getLabel(): string
     {
@@ -23,7 +24,18 @@ enum RequestKind: string implements HasLabel
             self::Sick => 'Sakit',
             self::FieldDuty => 'Dinas Luar',
             self::AttendanceCorrection => 'Koreksi Absensi',
+            self::Overtime => 'Lembur (SPL)',
         };
+    }
+
+    /**
+     * Jenis yang disimpan di tabel pengajuan absen (employee_requests).
+     *
+     * @return list<self>
+     */
+    public static function absenceKinds(): array
+    {
+        return [self::Leave, self::Permission, self::Sick, self::FieldDuty, self::AttendanceCorrection];
     }
 
     public function codePrefix(): string
@@ -34,6 +46,7 @@ enum RequestKind: string implements HasLabel
             self::Sick => 'SK',
             self::FieldDuty => 'DL',
             self::AttendanceCorrection => 'KA',
+            self::Overtime => 'SPL',
         };
     }
 }

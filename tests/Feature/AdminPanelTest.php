@@ -56,6 +56,7 @@ class AdminPanelTest extends TestCase
             ApprovalRuleResource::getUrl('create'),
             UserResource::getUrl('index'),
             '/cabang', '/departemen', '/jabatan', '/shift', '/hari-libur', '/jenis-cuti', '/saldo-cuti', '/mesin-absensi',
+            '/lembur', '/rekap-lembur', '/aturan-lembur',
         ] as $url) {
             $this->get($url)->assertOk();
         }
@@ -68,6 +69,9 @@ class AdminPanelTest extends TestCase
         $this->get(EmployeeRequestResource::getUrl('index'))->assertOk();
         $this->get(ApprovalRuleResource::getUrl('index'))->assertForbidden();
         $this->get(UserResource::getUrl('index'))->assertForbidden();
+        $this->get('/lembur')->assertOk();
+        $this->get('/rekap-lembur')->assertForbidden();
+        $this->get('/aturan-lembur')->assertForbidden();
     }
 
     public function test_hrd_cannot_manage_accounts(): void

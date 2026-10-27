@@ -2,10 +2,12 @@
 
 namespace App\Notifications;
 
-use App\Models\EmployeeRequest;
+use App\Contracts\Approvable;
+use Filament\Actions\Action;
 use Filament\Notifications\Notification as FilamentNotification;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Notifications\Notification;
 
 /**
@@ -15,7 +17,10 @@ class ApprovalNeeded extends Notification implements ShouldQueue
 {
     use Queueable;
 
-    public function __construct(public EmployeeRequest $employeeRequest) {}
+    /**
+     * @param  Approvable&Model  $subject
+     */
+    public function __construct(public Model $subject) {}
 
     /**
      * @return array<int, string>
@@ -30,11 +35,13 @@ class ApprovalNeeded extends Notification implements ShouldQueue
      */
     public function toDatabase(object $notifiable): array
     {
-        $request = $this->employeeRequest->loadMissing('employee');
+        /** @var Approvable&Model $subject */
+        $subject = $this->subject;
 
         return FilamentNotification::make()
-            ->title("{$request->kind->getLabel()} menunggu persetujuan Anda")
-            ->body("{$request->employee->name} · {$request->code}")
+            ->title("{$subject->approvalKind()->getLabel()} menunggu persetujuan Anda")
+            ->body("{$subject->approvalRequester()->name} · {$subject->code}")
+            ->actions([Action::make('open')->label('Buka')->url($subject->approvalUrl())])
             ->warning()
             ->getDatabaseMessage();
     }

@@ -4,7 +4,6 @@ namespace App\Filament\Pages;
 
 use App\Enums\ApprovalStepStatus;
 use App\Filament\Actions\DecisionActions;
-use App\Filament\Resources\EmployeeRequests\EmployeeRequestResource;
 use App\Models\ApprovalStep;
 use App\Models\User;
 use BackedEnum;
@@ -64,7 +63,9 @@ class ApprovalInbox extends Page implements HasTable
             ->where(fn (Builder $query) => $query
                 ->where('approver_employee_id', $employeeId)
                 ->orWhereIn('approver_role', $roles))
-            ->when($employeeId !== null, fn (Builder $query) => $query->whereHas('employeeRequest', fn (Builder $request) => $request->where('employee_id', '!=', $employeeId)));
+            ->when($employeeId !== null, fn (Builder $query) => $query->where(fn (Builder $query) => $query
+                ->whereNull('requester_employee_id')
+                ->orWhere('requester_employee_id', '!=', $employeeId)));
     }
 
     public function content(Schema $schema): Schema
@@ -77,18 +78,17 @@ class ApprovalInbox extends Page implements HasTable
         $step = fn (ApprovalStep $record): ApprovalStep => $record;
 
         return $table
-            ->query(fn (): Builder => self::pendingStepsFor(auth()->user())->with(['employeeRequest.employee.department', 'employeeRequest.leaveType']))
+            ->query(fn (): Builder => self::pendingStepsFor(auth()->user())->with(['approvable', 'requester.department']))
             ->defaultSort('created_at')
             ->emptyStateHeading('Tidak ada yang menunggu persetujuan Anda')
             ->columns([
-                TextColumn::make('employeeRequest.code')->label('Nomor'),
-                TextColumn::make('employeeRequest.employee.name')->label('Karyawan')
-                    ->description(fn (ApprovalStep $record): string => $record->employeeRequest->employee->department?->name ?? ''),
-                TextColumn::make('employeeRequest.kind')->label('Jenis')->badge()->color('gray')
-                    ->description(fn (ApprovalStep $record): ?string => $record->employeeRequest->leaveType?->name),
-                TextColumn::make('employeeRequest.start_date')->label('Tanggal')->date('d M Y')
-                    ->description(fn (ApprovalStep $record): string => $record->employeeRequest->days > 0 ? $record->employeeRequest->days.' hari kerja' : ''),
-                TextColumn::make('employeeRequest.reason')->label('Alasan')->limit(50)->wrap(),
+                TextColumn::make('approvable.code')->label('Nomor'),
+                TextColumn::make('requester.name')->label('Pemohon')
+                    ->description(fn (ApprovalStep $record): string => $record->requester?->department?->name ?? ''),
+                TextColumn::make('kind')->label('Jenis')->badge()->color('gray')
+                    ->state(fn (ApprovalStep $record): string => $record->approvable->approvalKind()->getLabel()),
+                TextColumn::make('summary')->label('Ringkasan')->wrap()->limit(90)
+                    ->state(fn (ApprovalStep $record): string => $record->approvable->approvalSummary()),
                 TextColumn::make('label')->label('Tahap Anda'),
                 TextColumn::make('created_at')->label('Masuk')->since(),
             ])
@@ -96,7 +96,7 @@ class ApprovalInbox extends Page implements HasTable
                 DecisionActions::approve($step),
                 DecisionActions::reject($step),
                 Action::make('detail')->label('Detail')->icon(Heroicon::OutlinedEye)->color('gray')
-                    ->url(fn (ApprovalStep $record): string => EmployeeRequestResource::getUrl('view', ['record' => $record->employee_request_id])),
+                    ->url(fn (ApprovalStep $record): string => $record->approvable->approvalUrl()),
             ]);
     }
 }
