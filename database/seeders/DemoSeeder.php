@@ -1,0 +1,98 @@
+<?php
+
+namespace Database\Seeders;
+
+use App\Enums\ApproverType;
+use App\Enums\AttendanceMode;
+use App\Enums\PositionLevel;
+use App\Enums\RequestKind;
+use App\Models\ApprovalRule;
+use App\Models\Branch;
+use App\Models\Department;
+use App\Models\Employee;
+use App\Models\LeaveBalance;
+use App\Models\Position;
+use App\Models\Shift;
+use App\Models\User;
+use Illuminate\Database\Seeder;
+
+/**
+ * Data contoh untuk uji coba lokal/staging. Semua akun memakai kata sandi "password". Jangan dijalankan di production.
+ */
+class DemoSeeder extends Seeder
+{
+    public function run(): void
+    {
+        $branch = Branch::query()->firstOrCreate(['code' => 'TGR'], [
+            'name' => 'Kantor Pusat Tangerang', 'latitude' => -6.1783, 'longitude' => 106.6319, 'radius_m' => 150,
+        ]);
+
+        $shift = Shift::query()->firstOrCreate(['name' => 'Shift Pagi'], [
+            'start_time' => '08:00', 'end_time' => '17:00', 'break_minutes' => 60, 'late_tolerance_minutes' => 5, 'work_days' => [1, 2, 3, 4, 5],
+        ]);
+        Shift::query()->firstOrCreate(['name' => 'Shift Malam'], [
+            'start_time' => '20:00', 'end_time' => '05:00', 'break_minutes' => 60, 'late_tolerance_minutes' => 5, 'work_days' => [1, 2, 3, 4, 5, 6],
+        ]);
+
+        $department = fn (string $code, string $name, ?Department $parent = null): Department => Department::query()
+            ->firstOrCreate(['code' => $code], ['name' => $name, 'parent_id' => $parent?->id]);
+
+        $direksi = $department('DIR', 'Direksi');
+        $hrd = $department('HRD', 'HRD');
+        $tinta = $department('TNT', 'Tinta');
+        $qcTinta = $department('QCT', 'QC Tinta', $tinta);
+        $sales = $department('SLS', 'Sales Retail');
+
+        $position = fn (string $name, PositionLevel $level): Position => Position::query()->firstOrCreate(['name' => $name], ['level' => $level]);
+
+        $people = [
+            ['DEMO001', 'Budi Santoso', $direksi, $position('President Director', PositionLevel::PresidentDirector), null, [User::ROLE_DIRECTOR]],
+            ['DEMO002', 'Sri Wahyuni', $direksi, $position('General Manager', PositionLevel::GeneralManager), 'DEMO001', [User::ROLE_DIRECTOR]],
+            ['DEMO003', 'Andi Pratama', $tinta, $position('Manager Tinta', PositionLevel::Manager), 'DEMO002', []],
+            ['DEMO004', 'Rina Kartika', $qcTinta, $position('Kepala QC Tinta', PositionLevel::Kepala), 'DEMO003', []],
+            ['DEMO005', 'Joko Susilo', $qcTinta, $position('Staff QC', PositionLevel::Staff), 'DEMO004', []],
+            ['DEMO006', 'Dewi Lestari', $hrd, $position('Kepala HRD', PositionLevel::Kepala), 'DEMO002', [User::ROLE_HRD]],
+            ['DEMO007', 'Fajar Nugroho', $hrd, $position('Staff HRD', PositionLevel::Staff), 'DEMO006', [User::ROLE_HRD]],
+            ['DEMO008', 'Agus Salim', $sales, $position('Sales Retail', PositionLevel::Staff), 'DEMO003', []],
+        ];
+
+        foreach ($people as [$nik, $name, $dept, $pos, $supervisorNik, $roles]) {
+            $email = strtolower(strtok($name, ' ')).'@demo.cemerlang.test';
+            $user = User::query()->firstOrCreate(['email' => $email], ['name' => $name, 'password' => 'password']);
+            $user->syncRoles([User::ROLE_EMPLOYEE, ...$roles]);
+
+            $employee = Employee::query()->updateOrCreate(['nik' => $nik], [
+                'user_id' => $user->id,
+                'name' => $name,
+                'email' => $email,
+                'branch_id' => $branch->id,
+                'department_id' => $dept->id,
+                'position_id' => $pos->id,
+                'supervisor_id' => $supervisorNik ? Employee::query()->where('nik', $supervisorNik)->value('id') : null,
+                'shift_id' => $shift->id,
+                'attendance_mode' => $nik === 'DEMO008' ? AttendanceMode::Field : AttendanceMode::Machine,
+                'machine_pin' => (string) (int) substr($nik, 4),
+                'join_date' => '2020-01-06',
+            ]);
+
+            LeaveBalance::query()->firstOrCreate(['employee_id' => $employee->id, 'year' => now()->year], ['entitled_days' => 12]);
+        }
+
+        $admin = User::query()->firstOrCreate(['email' => 'it@demo.cemerlang.test'], ['name' => 'Tim IT', 'password' => 'password']);
+        $admin->syncRoles([User::ROLE_SUPER_ADMIN]);
+
+        $hrdRule = ApprovalRule::query()->firstOrCreate(
+            ['request_kind' => RequestKind::Leave, 'department_id' => $hrd->id],
+            ['name' => 'Cuti tim HRD: naik berjenjang sampai GM', 'priority' => 10],
+        );
+
+        if (! $hrdRule->steps()->exists()) {
+            $hrdRule->steps()->create([
+                'sort_order' => 1,
+                'label' => 'Atasan HRD',
+                'approver_type' => ApproverType::SupervisorChainToLevel,
+                'position_level' => PositionLevel::GeneralManager,
+            ]);
+        }
+    }
+}

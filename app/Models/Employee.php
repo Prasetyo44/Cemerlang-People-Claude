@@ -1,0 +1,148 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\AttendanceMode;
+use App\Enums\EmploymentType;
+use App\Enums\PositionLevel;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Spatie\Activitylog\LogOptions;
+use Spatie\Activitylog\Traits\LogsActivity;
+
+#[Fillable([
+    'user_id', 'nik', 'name', 'email', 'phone', 'gender', 'birth_date',
+    'branch_id', 'department_id', 'position_id', 'supervisor_id', 'shift_id',
+    'employment_type', 'attendance_mode', 'machine_pin', 'join_date', 'resign_date', 'is_active',
+])]
+class Employee extends Model
+{
+    /** @use HasFactory<\Database\Factories\EmployeeFactory> */
+    use HasFactory, LogsActivity, SoftDeletes;
+
+    protected function casts(): array
+    {
+        return [
+            'birth_date' => 'immutable_date',
+            'join_date' => 'immutable_date',
+            'resign_date' => 'immutable_date',
+            'employment_type' => EmploymentType::class,
+            'attendance_mode' => AttendanceMode::class,
+            'is_active' => 'boolean',
+        ];
+    }
+
+    public function getActivitylogOptions(): LogOptions
+    {
+        return LogOptions::defaults()->logFillable()->logOnlyDirty()->dontSubmitEmptyLogs();
+    }
+
+    /**
+     * @return BelongsTo<User, $this>
+     */
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    /**
+     * @return BelongsTo<Branch, $this>
+     */
+    public function branch(): BelongsTo
+    {
+        return $this->belongsTo(Branch::class);
+    }
+
+    /**
+     * @return BelongsTo<Department, $this>
+     */
+    public function department(): BelongsTo
+    {
+        return $this->belongsTo(Department::class);
+    }
+
+    /**
+     * @return BelongsTo<Position, $this>
+     */
+    public function position(): BelongsTo
+    {
+        return $this->belongsTo(Position::class);
+    }
+
+    /**
+     * @return BelongsTo<Employee, $this>
+     */
+    public function supervisor(): BelongsTo
+    {
+        return $this->belongsTo(Employee::class, 'supervisor_id');
+    }
+
+    /**
+     * @return HasMany<Employee, $this>
+     */
+    public function subordinates(): HasMany
+    {
+        return $this->hasMany(Employee::class, 'supervisor_id');
+    }
+
+    /**
+     * @return BelongsTo<Shift, $this>
+     */
+    public function shift(): BelongsTo
+    {
+        return $this->belongsTo(Shift::class);
+    }
+
+    /**
+     * @return HasMany<Attendance, $this>
+     */
+    public function attendances(): HasMany
+    {
+        return $this->hasMany(Attendance::class);
+    }
+
+    /**
+     * @return HasMany<LeaveBalance, $this>
+     */
+    public function leaveBalances(): HasMany
+    {
+        return $this->hasMany(LeaveBalance::class);
+    }
+
+    /**
+     * @return HasMany<EmployeeRequest, $this>
+     */
+    public function requests(): HasMany
+    {
+        return $this->hasMany(EmployeeRequest::class);
+    }
+
+    public function positionLevel(): PositionLevel
+    {
+        return $this->position?->level ?? PositionLevel::Staff;
+    }
+
+    /**
+     * Atasan langsung yang masih aktif. Melewati atasan nonaktif ke atasan berikutnya.
+     */
+    public function activeSupervisor(): ?Employee
+    {
+        $visited = [$this->id];
+        $supervisor = $this->supervisor;
+
+        while ($supervisor !== null && ! $supervisor->is_active) {
+            if (in_array($supervisor->id, $visited, true)) {
+                return null;
+            }
+
+            $visited[] = $supervisor->id;
+            $supervisor = $supervisor->supervisor;
+        }
+
+        return $supervisor !== null && ! in_array($supervisor->id, $visited, true) ? $supervisor : null;
+    }
+}

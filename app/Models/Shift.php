@@ -1,0 +1,47 @@
+<?php
+
+namespace App\Models;
+
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
+
+#[Fillable(['name', 'start_time', 'end_time', 'break_minutes', 'late_tolerance_minutes', 'work_days', 'is_active'])]
+class Shift extends Model
+{
+    /** @use HasFactory<\Database\Factories\ShiftFactory> */
+    use HasFactory, SoftDeletes;
+
+    protected function casts(): array
+    {
+        return [
+            'work_days' => 'array',
+            'is_active' => 'boolean',
+        ];
+    }
+
+    public function isWorkDay(CarbonImmutable $date): bool
+    {
+        return in_array($date->dayOfWeekIso, array_map('intval', $this->work_days ?? []), true);
+    }
+
+    /**
+     * Jam mulai shift pada tanggal kerja tertentu (WIB).
+     */
+    public function startsAt(CarbonImmutable $workDate): CarbonImmutable
+    {
+        return $workDate->setTimeFromTimeString($this->start_time);
+    }
+
+    /**
+     * Jam selesai shift. Shift malam yang melewati tengah malam selesai keesokan harinya.
+     */
+    public function endsAt(CarbonImmutable $workDate): CarbonImmutable
+    {
+        $end = $workDate->setTimeFromTimeString($this->end_time);
+
+        return $end->lessThanOrEqualTo($this->startsAt($workDate)) ? $end->addDay() : $end;
+    }
+}
