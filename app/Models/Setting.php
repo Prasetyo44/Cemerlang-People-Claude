@@ -33,6 +33,10 @@ class Setting extends Model
         'payroll.bpjs_jp_wage_cap' => 10_547_400,
         'payroll.bpjs_jkk_rate' => 0.24,
         'payroll.bpjs_jkm_rate' => 0.3,
+        'payroll.bca_corporate_id' => '',
+        'payroll.bca_company_code' => '',
+        'payroll.bca_debit_account' => '',
+        'payroll.bca_transfer_type' => 'BCA',
     ];
 
     private const CACHE_KEY = 'settings.all';
