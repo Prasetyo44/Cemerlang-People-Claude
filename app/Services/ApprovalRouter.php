@@ -16,6 +16,8 @@ use App\Models\Employee;
 class ApprovalRouter
 {
     /**
+     * Orang yang sama pada dua tahap berurutan (misal atasan langsung sekaligus GM) cukup menyetujui sekali.
+     *
      * @return list<array{label: string, approver_employee_id: int|null, approver_role: string|null}>
      */
     public function resolve(Employee $employee, RequestKind $kind): array
@@ -29,7 +31,17 @@ class ApprovalRouter
         $steps = [];
 
         foreach ($rule->steps as $ruleStep) {
-            array_push($steps, ...$this->resolveStep($employee, $ruleStep));
+            foreach ($this->resolveStep($employee, $ruleStep) as $step) {
+                $previous = $steps === [] ? null : $steps[array_key_last($steps)];
+
+                if ($previous !== null && $step['approver_employee_id'] !== null && $previous['approver_employee_id'] === $step['approver_employee_id']) {
+                    $steps[array_key_last($steps)]['label'] = $previous['label'].' / '.$step['label'];
+
+                    continue;
+                }
+
+                $steps[] = $step;
+            }
         }
 
         return $steps;

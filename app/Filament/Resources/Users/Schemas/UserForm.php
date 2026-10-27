@@ -18,6 +18,7 @@ class UserForm
         User::ROLE_SUPER_ADMIN => 'Tim IT (super admin)',
         User::ROLE_HRD => 'HRD',
         User::ROLE_DIRECTOR => 'Direksi',
+        User::ROLE_FINANCE => 'Finance',
         User::ROLE_EMPLOYEE => 'Karyawan',
     ];
 

@@ -28,6 +28,7 @@ class EmployeeRequestService implements ApprovalHandler
 {
     public function __construct(
         private ApprovalWorkflow $workflow,
+        private AttachmentStorage $attachments,
         private WorkCalendar $calendar,
         private AttendanceProcessor $processor,
     ) {}
@@ -191,14 +192,7 @@ class EmployeeRequestService implements ApprovalHandler
             ]);
 
             foreach ($files as $file) {
-                $request->attachments()->create([
-                    'disk' => 'local',
-                    'path' => $file->store('lampiran/'.now()->format('Y/m'), 'local'),
-                    'original_name' => $file->getClientOriginalName(),
-                    'mime_type' => (string) $file->getMimeType(),
-                    'size_bytes' => (int) $file->getSize(),
-                    'uploaded_by_user_id' => $actor->id,
-                ]);
+                $this->attachments->store($request, $file, $actor);
             }
 
             if ($afterCreate !== null) {

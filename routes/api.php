@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\V1\LeaveTypeController;
 use App\Http\Controllers\Api\V1\MachineLogController;
 use App\Http\Controllers\Api\V1\OvertimeController;
 use App\Http\Controllers\Api\V1\ProfileController;
+use App\Http\Controllers\Api\V1\ReimbursementController;
 use App\Http\Middleware\AuthenticateMachine;
 use App\Http\Middleware\EnsureDeviceIsBound;
 use Illuminate\Support\Facades\Route;
@@ -38,6 +39,10 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         Route::post('overtime', [OvertimeController::class, 'store'])->name('overtime.store');
         Route::post('overtime/{overtimeRequest}/cancel', [OvertimeController::class, 'cancel'])->name('overtime.cancel');
         Route::post('overtime/participants/{overtimeParticipant}/result', [OvertimeController::class, 'recordResult'])->name('overtime.result');
+
+        Route::get('reimbursements', [ReimbursementController::class, 'index'])->name('reimbursements.index');
+        Route::post('reimbursements', [ReimbursementController::class, 'store'])->name('reimbursements.store');
+        Route::post('reimbursements/{reimbursement}/cancel', [ReimbursementController::class, 'cancel'])->name('reimbursements.cancel');
 
         Route::get('approvals', [ApprovalController::class, 'index'])->name('approvals.index');
         Route::post('approvals/{approvalStep}/approve', [ApprovalController::class, 'approve'])->name('approvals.approve');

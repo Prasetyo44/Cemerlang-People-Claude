@@ -29,6 +29,8 @@ class User extends Authenticatable implements FilamentUser
 
     public const ROLE_EMPLOYEE = 'karyawan';
 
+    public const ROLE_FINANCE = 'finance';
+
     /**
      * @var array<string, mixed>
      */
