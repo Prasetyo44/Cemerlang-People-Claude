@@ -19,7 +19,7 @@ class ManageAttendanceMachines extends ManageRecords
                 ->after(function (AttendanceMachine $record): void {
                     Notification::make()
                         ->title('Mesin terdaftar')
-                        ->body('Kunci program penghubung (salin sekarang, hanya ditampilkan sekali): '.$record->rotateApiKey())
+                        ->body('Langkah berikutnya: klik "Unduh config.json" pada baris mesin ini, lalu pasang penghubung di komputer kantor.')
                         ->persistent()
                         ->success()
                         ->send();

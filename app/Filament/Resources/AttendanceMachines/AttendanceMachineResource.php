@@ -10,13 +10,13 @@ use Filament\Actions\EditAction;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
-use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 use UnitEnum;
 
 class AttendanceMachineResource extends Resource
@@ -43,7 +43,7 @@ class AttendanceMachineResource extends Resource
                 TextInput::make('name')->label('Nama mesin')->default('Magic Fiface')->required(),
                 TextInput::make('serial_number')->label('Nomor seri')->required()->unique(ignoreRecord: true)
                     ->helperText('Cocokkan dengan nomor seri di mesin. Program penghubung menolak kiriman jika berbeda.'),
-                TextInput::make('ip_address')->label('IP mesin di LAN')->placeholder('192.168.2.6'),
+                TextInput::make('ip_address')->label('IP mesin di LAN')->placeholder('192.168.2.6')->ipv4()->required(),
                 Toggle::make('is_active')->label('Aktif')->default(true),
             ]);
     }
@@ -62,20 +62,39 @@ class AttendanceMachineResource extends Resource
             ])
             ->recordActions([
                 EditAction::make(),
-                Action::make('rotateKey')
-                    ->label('Buat kunci baru')
-                    ->icon(Heroicon::OutlinedKey)
+                Action::make('downloadConfig')
+                    ->label('Unduh config.json')
+                    ->icon(Heroicon::OutlinedArrowDownTray)
                     ->requiresConfirmation()
-                    ->modalDescription('Kunci lama langsung tidak berlaku. Program penghubung di komputer kantor harus diisi kunci baru.')
-                    ->action(function (AttendanceMachine $record): void {
-                        Notification::make()
-                            ->title('Kunci baru untuk '.$record->name)
-                            ->body('Salin sekarang, kunci hanya ditampilkan sekali: '.$record->rotateApiKey())
-                            ->persistent()
-                            ->success()
-                            ->send();
-                    }),
+                    ->modalHeading('Unduh config.json dengan kunci baru?')
+                    ->modalDescription('Setiap unduhan membuat kunci baru dan kunci lama langsung tidak berlaku. Pasang ulang penghubung di komputer kantor memakai file ini. Simpan sebagai rahasia perusahaan.')
+                    ->modalSubmitActionLabel('Unduh')
+                    ->action(fn (AttendanceMachine $record): StreamedResponse => response()->streamDownload(
+                        fn () => print (json_encode(self::bridgeConfig($record, $record->rotateApiKey()), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES)),
+                        'config.json',
+                        ['Content-Type' => 'application/json'],
+                    )),
             ]);
+    }
+
+    /**
+     * Isi config.json untuk program penghubung di komputer kantor (folder machine-bridge).
+     *
+     * @return array{api_url: string, api_token: string, device_ip: string|null, device_port: int, device_password: int, transport: string, expected_serial: string, start_date: string, interval_seconds: int}
+     */
+    public static function bridgeConfig(AttendanceMachine $machine, string $apiKey): array
+    {
+        return [
+            'api_url' => route('api.v1.machine.logs'),
+            'api_token' => $apiKey,
+            'device_ip' => $machine->ip_address,
+            'device_port' => 4370,
+            'device_password' => 0,
+            'transport' => 'tcp',
+            'expected_serial' => $machine->serial_number,
+            'start_date' => today()->toDateString(),
+            'interval_seconds' => 180,
+        ];
     }
 
     public static function getPages(): array

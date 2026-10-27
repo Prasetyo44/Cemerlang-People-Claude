@@ -8,12 +8,15 @@ use App\Enums\RequestKind;
 use App\Filament\Pages\ApprovalInbox;
 use App\Filament\Resources\ApprovalRules\ApprovalRuleResource;
 use App\Filament\Resources\ApprovalRules\Pages\CreateApprovalRule;
+use App\Filament\Resources\AttendanceMachines\AttendanceMachineResource;
+use App\Filament\Resources\AttendanceMachines\Pages\ManageAttendanceMachines;
 use App\Filament\Resources\Attendances\AttendanceResource;
 use App\Filament\Resources\EmployeeRequests\EmployeeRequestResource;
 use App\Filament\Resources\Employees\EmployeeResource;
 use App\Filament\Resources\Users\Pages\EditUser;
 use App\Filament\Resources\Users\UserResource;
 use App\Models\ApprovalRule;
+use App\Models\AttendanceMachine;
 use App\Models\Employee;
 use App\Models\User;
 use Database\Seeders\RoleSeeder;
@@ -115,6 +118,22 @@ class AdminPanelTest extends TestCase
         $this->assertFalse($staff->refresh()->is_active);
         $this->assertSame(0, $staff->tokens()->count());
         $this->assertNotNull($staff->getAuthPassword(), 'Kata sandi lama tetap dipakai bila kolom dikosongkan.');
+    }
+
+    public function test_it_team_downloads_a_bridge_config_with_a_fresh_key(): void
+    {
+        $this->actingAs($this->userWithRole(User::ROLE_SUPER_ADMIN));
+        $machine = AttendanceMachine::factory()->create(['serial_number' => 'BRM9174960808', 'ip_address' => '192.168.2.6']);
+        $oldKey = $machine->rotateApiKey();
+
+        Livewire::test(ManageAttendanceMachines::class)
+            ->callTableAction('downloadConfig', $machine)
+            ->assertFileDownloaded('config.json');
+
+        $config = AttendanceMachineResource::bridgeConfig($machine, 'contoh');
+        $this->assertFalse($machine->refresh()->acceptsApiKey($oldKey), 'Kunci lama tidak berlaku lagi.');
+        $this->assertSame(route('api.v1.machine.logs'), $config['api_url']);
+        $this->assertSame('BRM9174960808', $config['expected_serial']);
     }
 
     private function userWithRole(string $role): User

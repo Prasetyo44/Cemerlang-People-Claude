@@ -1,0 +1,14 @@
+Cemerlang People Bridge 2.0
+
+Bridge source and installer scripts are provided under GPL-2.0-or-later.
+Third-party pyzk 0.9 by Fananimi is distributed under the GPL v2 license published in its upstream repository.
+A copy of GPL v2 is included as LICENSE.txt.
+License source: https://github.com/fananimi/pyzk/blob/master/LICENSE
+Original corresponding source archive is in vendor-source/.
+Source: https://pypi.org/project/pyzk/0.9/
+Project: https://github.com/fananimi/pyzk
+
+python-future 1.0.0 retains its license in the distributed wheel.
+Project: https://python-future.org/
+
+No warranty of compatibility with a particular device; test read-only before activation.
