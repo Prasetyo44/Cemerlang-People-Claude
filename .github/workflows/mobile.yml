@@ -66,10 +66,13 @@ jobs:
             echo "::warning::Kunci rilis belum diisi di Secrets. APK ditandatangani kunci debug, hanya untuk uji coba."
           fi
 
+      # Selama variabel API_BASE_URL belum diisi (server resmi belum ada), APK adalah versi uji coba:
+      # alamat server bisa diganti dari layar login, misalnya ke alamat GitHub Codespaces.
       - name: Build APK
         env:
           API_BASE_URL: ${{ vars.API_BASE_URL || 'https://api.ichiban.id' }}
-        run: flutter build apk --release --dart-define=API_BASE_URL="$API_BASE_URL"
+          ALLOW_SERVER_CHANGE: ${{ vars.API_BASE_URL == '' }}
+        run: flutter build apk --release --dart-define=API_BASE_URL="$API_BASE_URL" --dart-define=ALLOW_SERVER_CHANGE="$ALLOW_SERVER_CHANGE"
 
       - name: Hapus kunci rilis dari runner
         if: always()

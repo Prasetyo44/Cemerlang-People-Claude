@@ -9,7 +9,7 @@ import 'config.dart';
 
 /// Status login aplikasi: token dan ID perangkat disimpan terenkripsi di HP.
 class Session extends ChangeNotifier {
-  Session({ApiClient? api, FlutterSecureStorage? storage})
+  Session({ApiClient? api, FlutterSecureStorage? storage, this.canChangeServer = allowServerChange})
       : api = api ?? ApiClient(),
         _storage = storage ?? const FlutterSecureStorage() {
     this.api.onUnauthorized = () => _clear();
@@ -17,6 +17,9 @@ class Session extends ChangeNotifier {
 
   final ApiClient api;
   final FlutterSecureStorage _storage;
+
+  /// APK uji coba: alamat server bisa diganti dari layar login.
+  final bool canChangeServer;
 
   Map<String, dynamic>? employee;
   bool ready = false;
@@ -35,6 +38,9 @@ class Session extends ChangeNotifier {
       await _storage.write(key: 'device_id', value: deviceId);
     }
     api.deviceId = deviceId;
+    if (canChangeServer) {
+      api.baseUrl = await _storage.read(key: 'server_url') ?? apiBaseUrl;
+    }
     api.token = await _storage.read(key: 'token');
 
     if (api.token != null) {
@@ -64,6 +70,14 @@ class Session extends ChangeNotifier {
     employee = result['employee'] as Map<String, dynamic>;
     await _storage.write(key: 'token', value: api.token);
     notifyListeners();
+  }
+
+  /// Mengganti alamat server (APK uji coba). Login di server lama otomatis dilepas.
+  Future<void> changeServer(String url) async {
+    await api.checkServer(url);
+    api.baseUrl = url;
+    await _storage.write(key: 'server_url', value: url);
+    await _clear();
   }
 
   Future<void> refreshProfile() async {

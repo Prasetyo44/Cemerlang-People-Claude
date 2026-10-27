@@ -28,7 +28,7 @@ use Illuminate\Http\UploadedFile;
 /**
  * Isi contoh kegiatan dua minggu terakhir (absensi, cuti, lembur, reimbursement, kunjungan, payroll) supaya
  * semua menu langsung bisa dilihat saat uji coba. Dibuat lewat service yang sama dengan aplikasi, jadi aturan bisnis ikut berlaku.
- * Hanya untuk uji coba, dipanggil dari DemoSeeder.
+ * Hanya untuk uji coba, dipanggil dari DemoSeeder. HP contoh dilepas lagi di akhir agar akun bisa login dari HP penguji.
  */
 class DemoActivitySeeder extends Seeder
 {
@@ -96,6 +96,7 @@ class DemoActivitySeeder extends Seeder
             }
         } finally {
             CarbonImmutable::setTestNow();
+            $sales->user->device()->delete();
         }
     }
 
@@ -113,9 +114,10 @@ class DemoActivitySeeder extends Seeder
             $staffQc, LeaveType::query()->where('code', 'CT')->sole(), $nextMonday, $nextMonday->addDay(),
             'Acara keluarga di kampung', $staffQc->user,
         );
+        $staffHrd = $person('DEMO007');
         $requests->submitAbsence(
-            $sales, LeaveType::query()->where('code', 'SK')->sole(), $now->startOfDay(), $now->startOfDay(),
-            'Demam, istirahat sesuai surat dokter', $sales->user, [UploadedFile::fake()->image('surat-dokter.jpg', 600, 800)],
+            $staffHrd, LeaveType::query()->where('code', 'SK')->sole(), $now->startOfDay(), $now->startOfDay(),
+            'Demam, istirahat sesuai surat dokter', $staffHrd->user, [UploadedFile::fake()->image('surat-dokter.jpg', 600, 800)],
         );
         $requests->submitCorrection(
             $staffQc, $now->subDays(3)->startOfDay(), $now->subDays(3)->setTime(7, 55), $now->subDays(3)->setTime(17, 2),

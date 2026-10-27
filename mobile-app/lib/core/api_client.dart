@@ -35,17 +35,63 @@ class ApiClient {
   String? token;
   String deviceId = '';
 
+  /// Alamat server tanpa garis miring di akhir, misalnya https://api.ichiban.id.
+  String baseUrl = apiBaseUrl;
+
   /// Dipanggil bila server menolak token (misal akun dinonaktifkan), agar aplikasi kembali ke layar login.
   void Function()? onUnauthorized;
 
   Uri _uri(String path, [Map<String, String>? query]) =>
-      Uri.parse('$apiBaseUrl/api/v1/$path').replace(queryParameters: query == null || query.isEmpty ? null : query);
+      Uri.parse('$baseUrl/api/v1/$path').replace(queryParameters: query == null || query.isEmpty ? null : query);
 
   Map<String, String> get _headers => {
         'Accept': 'application/json',
         'X-Device-Id': deviceId,
         if (token != null) 'Authorization': 'Bearer $token',
       };
+
+  /// Merapikan alamat yang diketik pengguna: menambah https://, membuang /login, /api/v1 dan garis miring di akhir.
+  /// Mengembalikan null bila bukan alamat https yang valid.
+  static String? normalizeBaseUrl(String input) {
+    var text = input.trim();
+    if (text.isEmpty) {
+      return null;
+    }
+    if (!text.contains('://')) {
+      text = 'https://$text';
+    }
+    final uri = Uri.tryParse(text);
+    if (uri == null || uri.scheme != 'https' || uri.host.isEmpty || !uri.host.contains('.')) {
+      return null;
+    }
+    var path = uri.path.replaceAll(RegExp(r'/+$'), '');
+    for (final suffix in ['/login', '/api/v1', '/api']) {
+      if (path.endsWith(suffix)) {
+        path = path.substring(0, path.length - suffix.length);
+      }
+    }
+
+    return '${uri.scheme}://${uri.host}${uri.hasPort ? ':${uri.port}' : ''}$path';
+  }
+
+  /// Memastikan alamat server bisa dihubungi (memakai halaman cek kesehatan /up milik server).
+  Future<void> checkServer(String url) async {
+    try {
+      final response = await _http.get(Uri.parse('$url/up')).timeout(const Duration(seconds: 15));
+      if (response.statusCode != 200) {
+        throw ApiException('Server menjawab ${response.statusCode}. Periksa alamatnya, atau server belum dinyalakan.');
+      }
+      if (!response.body.contains('Application up')) {
+        throw ApiException('Alamat ini bukan server Cemerlang People. Bila memakai Codespaces, pastikan port 8000 sudah "Public".');
+      }
+    } on SocketException {
+      throw ApiException('Alamat server tidak ditemukan. Periksa ejaan dan koneksi internet.');
+    } on TimeoutException {
+      throw ApiException('Server tidak menjawab. Pastikan server uji coba sedang menyala.');
+    } on http.ClientException {
+      throw ApiException('Tidak dapat terhubung ke server tersebut.');
+    }
+  }
 
   Future<dynamic> get(String path, {Map<String, String>? query}) =>
       _send(() => _http.get(_uri(path, query), headers: _headers));

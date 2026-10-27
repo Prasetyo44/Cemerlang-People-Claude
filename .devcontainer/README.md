@@ -1,0 +1,35 @@
+# Server uji coba Cemerlang People (GitHub Codespaces)
+
+Server ini hanya untuk mencoba. Isinya data contoh, bukan data karyawan asli. Jangan memasukkan data asli ke sini.
+
+## Membuka web
+
+1. Tunggu sampai terminal di bawah selesai (sekitar 5 menit untuk pertama kali).
+2. Buka tab **PORTS** di bagian bawah, cari port **8000 (Cemerlang People)**, lalu klik ikon bola dunia untuk membuka web.
+3. Login memakai salah satu akun di bawah. Kata sandi semua akun: `password`.
+
+| Peran | Email | NIK (untuk aplikasi HP) |
+|---|---|---|
+| Tim IT (semua menu) | it@demo.cemerlang.test | - |
+| President Director | budi@demo.cemerlang.test | DEMO001 |
+| General Manager (Direksi) | sri@demo.cemerlang.test | DEMO002 |
+| Manager Tinta | andi@demo.cemerlang.test | DEMO003 |
+| Kepala QC Tinta | rina@demo.cemerlang.test | DEMO004 |
+| Staff QC | joko@demo.cemerlang.test | DEMO005 |
+| Kepala HRD | dewi@demo.cemerlang.test | DEMO006 |
+| Staff HRD | fajar@demo.cemerlang.test | DEMO007 |
+| Sales Retail (absen GPS, kunjungan) | agus@demo.cemerlang.test | DEMO008 |
+| Finance | maya@demo.cemerlang.test | DEMO009 |
+
+## Mencoba aplikasi Android
+
+1. Di tab **PORTS**, klik kanan port 8000, pilih **Port Visibility**, lalu **Public**.
+2. Salin alamat port 8000, misalnya `https://nama-codespace-8000.app.github.dev`.
+3. Pasang APK uji coba di HP, ketuk **Server: ...** di bawah tombol Masuk, tempel alamat tadi, lalu **Simpan**.
+4. Login dengan NIK, misalnya `DEMO008` untuk mencoba absen GPS dan kunjungan.
+
+## Mengulang dari awal
+
+Jalankan di terminal: `php artisan migrate:fresh --seed`
+
+Codespace berhenti sendiri bila tidak dipakai 30 menit. Buka lagi dari github.com/codespaces; data tetap tersimpan.

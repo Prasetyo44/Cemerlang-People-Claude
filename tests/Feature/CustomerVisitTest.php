@@ -55,8 +55,9 @@ class CustomerVisitTest extends TestCase
 
     public function test_retail_visit_with_photo_and_gps_is_recorded(): void
     {
-        $this->asPhone($this->salesman)->post(route('api.v1.visits.store'), $this->payload(), ['Accept' => 'application/json'])
+        $this->asPhone($this->salesman)->post(route('api.v1.visits.store'), $this->payload(['captured_at' => '2026-11-04T02:59:00.000Z']), ['Accept' => 'application/json'])
             ->assertCreated()
+            ->assertJsonPath('data.captured_at', '2026-11-04T09:59:00+07:00')
             ->assertJsonPath('data.category_label', 'Sales Retail')
             ->assertJsonPath('data.activities_label', 'Penagihan, Tukar faktur')
             ->assertJsonPath('data.outcome_label', 'Order');
