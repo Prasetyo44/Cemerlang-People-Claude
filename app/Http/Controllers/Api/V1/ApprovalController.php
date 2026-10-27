@@ -8,8 +8,10 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\DecideApprovalRequest;
 use App\Http\Resources\ApprovalStepResource;
 use App\Http\Resources\EmployeeRequestResource;
+use App\Http\Resources\OvertimeRequestResource;
 use App\Models\ApprovalStep;
 use App\Models\EmployeeRequest;
+use App\Models\OvertimeRequest;
 use App\Services\ApprovalWorkflow;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -64,6 +66,7 @@ class ApprovalController extends Controller
     {
         return match (true) {
             $subject instanceof EmployeeRequest => new EmployeeRequestResource($subject->load('approvalSteps')),
+            $subject instanceof OvertimeRequest => new OvertimeRequestResource($subject->load(['requester', 'department', 'participants.employee', 'approvalSteps'])),
             default => new JsonResource(['id' => $subject->getKey(), 'code' => $subject->code, 'status' => $subject->status->value]),
         };
     }

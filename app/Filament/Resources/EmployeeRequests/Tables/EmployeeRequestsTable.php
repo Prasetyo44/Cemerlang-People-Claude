@@ -33,7 +33,7 @@ class EmployeeRequestsTable
             ])
             ->filters([
                 SelectFilter::make('status')->label('Status')->options(RequestStatus::class),
-                SelectFilter::make('kind')->label('Jenis')->options(RequestKind::class),
+                SelectFilter::make('kind')->label('Jenis')->options(collect(RequestKind::absenceKinds())->mapWithKeys(fn (RequestKind $kind): array => [$kind->value => $kind->getLabel()])),
                 SelectFilter::make('employee')->label('Karyawan')->relationship('employee', 'name')->searchable(),
                 Filter::make('period')
                     ->schema([

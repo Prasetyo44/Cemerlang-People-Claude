@@ -1,0 +1,351 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Enums\AttendanceStatus;
+use App\Enums\OvertimeResult;
+use App\Enums\OvertimeTiming;
+use App\Enums\PositionLevel;
+use App\Enums\RequestStatus;
+use App\Exceptions\BusinessRuleException;
+use App\Filament\Pages\ApprovalInbox;
+use App\Filament\Pages\OvertimeSettings;
+use App\Filament\Resources\OvertimeRequests\OvertimeRequestResource;
+use App\Filament\Resources\OvertimeRequests\Pages\ListOvertimeRequests;
+use App\Models\Attendance;
+use App\Models\Department;
+use App\Models\Employee;
+use App\Models\OvertimeParticipant;
+use App\Models\OvertimeRequest;
+use App\Models\Position;
+use App\Models\Shift;
+use App\Models\User;
+use App\Services\ApprovalWorkflow;
+use App\Services\OvertimeCalculator;
+use App\Services\OvertimeService;
+use Carbon\CarbonImmutable;
+use Database\Seeders\ApprovalRuleSeeder;
+use Database\Seeders\RoleSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Notification;
+use Livewire\Livewire;
+use Tests\TestCase;
+
+class OvertimeTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private OvertimeService $service;
+
+    private ApprovalWorkflow $workflow;
+
+    private Shift $shift;
+
+    private Department $production;
+
+    private Employee $manager;
+
+    private Employee $head;
+
+    private Employee $operatorA;
+
+    private Employee $operatorB;
+
+    private User $hrdUser;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        CarbonImmutable::setTestNow('2026-11-04 10:00:00');
+        Notification::fake();
+        $this->seed([RoleSeeder::class, ApprovalRuleSeeder::class]);
+
+        $this->service = app(OvertimeService::class);
+        $this->workflow = app(ApprovalWorkflow::class);
+        $this->shift = Shift::factory()->create();
+        $this->production = Department::factory()->create(['name' => 'Produksi']);
+
+        $this->manager = $this->employee(PositionLevel::Manager);
+        $this->head = $this->employee(PositionLevel::Kepala, $this->manager);
+        $this->operatorA = $this->employee(PositionLevel::Staff, $this->head);
+        $this->operatorB = $this->employee(PositionLevel::Staff, $this->head);
+
+        $this->hrdUser = $this->employee(PositionLevel::Staff, $this->manager, Department::factory()->create(['name' => 'HRD']))->user;
+        $this->hrdUser->assignRole(User::ROLE_HRD);
+    }
+
+    protected function tearDown(): void
+    {
+        CarbonImmutable::setTestNow();
+
+        parent::tearDown();
+    }
+
+    public function test_head_submits_collective_overtime_that_goes_to_manager_then_hrd(): void
+    {
+        $request = $this->submitAfterShift([$this->operatorA, $this->operatorB]);
+
+        $this->assertSame('SPL/202611/0001', $request->code);
+        $this->assertSame(RequestStatus::Pending, $request->status);
+        $this->assertSame('2026-11-04 17:00', $request->start_at->format('Y-m-d H:i'));
+        $this->assertSame(['Manager', 'HRD'], $request->approvalSteps->pluck('label')->all());
+        $this->assertSame($this->manager->id, $request->currentStep()->approver_employee_id);
+        $this->assertSame(1, ApprovalInbox::pendingStepsFor($this->manager->user)->count());
+
+        $this->workflow->approve($request->currentStep(), $this->manager->user);
+        $this->workflow->approve($request->refresh()->currentStep(), $this->hrdUser);
+
+        $this->assertSame(RequestStatus::Approved, $request->refresh()->status);
+        $this->assertSame('Belum ada absen masuk', $request->participants->first()->calculation_note);
+    }
+
+    public function test_staff_cannot_submit_and_head_cannot_add_other_departments_or_managers(): void
+    {
+        $this->assertRefused(fn () => $this->service->submit($this->operatorA, $this->operatorA->user, $this->today(), OvertimeTiming::AfterShift, '17:00', '19:00', 0, 'Packing order', 'Gudang', [$this->operatorA->id]), 'Kepala bagian');
+
+        $outsider = $this->employee(PositionLevel::Staff, null, Department::factory()->create(['name' => 'Gudang']));
+        $this->assertRefused(fn () => $this->submitAfterShift([$outsider]), 'departemen Anda');
+        $this->assertRefused(fn () => $this->submitAfterShift([$this->manager]), 'jenjang Manager');
+    }
+
+    public function test_times_must_fit_the_shift_and_the_day_type(): void
+    {
+        $this->assertRefused(fn () => $this->submit(OvertimeTiming::AfterShift, '16:00', '19:00'), 'paling cepat 17:00');
+        $this->assertRefused(fn () => $this->submit(OvertimeTiming::BeforeShift, '06:00', '09:00', CarbonImmutable::parse('2026-11-05')), 'paling lambat 08:00');
+        $this->assertRefused(fn () => $this->submit(OvertimeTiming::DayOff, '08:00', '12:00', CarbonImmutable::parse('2026-11-05')), 'hari kerja');
+        $this->assertRefused(fn () => $this->submit(OvertimeTiming::BeforeShift, '05:00', '08:00'), 'sebelum lembur dimulai');
+    }
+
+    public function test_the_same_employee_cannot_be_booked_twice_at_overlapping_times(): void
+    {
+        $first = $this->submitAfterShift([$this->operatorA]);
+
+        $this->assertRefused(fn () => $this->submit(OvertimeTiming::AfterShift, '18:00', '21:00'), $first->code);
+    }
+
+    public function test_participants_cannot_approve_and_approval_must_happen_before_overtime_starts(): void
+    {
+        $request = $this->submitAfterShift([$this->operatorA]);
+        $this->assertFalse($this->workflow->canAct($request->currentStep(), $this->operatorA->user));
+
+        CarbonImmutable::setTestNow('2026-11-04 17:01:00');
+
+        $this->assertRefused(fn () => $this->workflow->approve($request->currentStep(), $this->manager->user), 'sebelum lembur dimulai');
+    }
+
+    public function test_after_shift_minutes_follow_actual_check_out_with_rounding_and_meal_allowance(): void
+    {
+        $request = $this->approved($this->submitAfterShift([$this->operatorA, $this->operatorB]));
+
+        $this->attend($this->operatorA, '07:55', '19:58');
+        $this->attend($this->operatorB, '07:50', '20:05');
+
+        $a = $this->participant($request, $this->operatorA);
+        $b = $this->participant($request, $this->operatorB);
+
+        $this->assertSame([178, 3, 0], [$a->actual_minutes, $a->paid_hours, $a->meal_allowance], '2 jam 58 menit dibulatkan 3 jam, belum dapat uang makan.');
+        $this->assertSame([185, 3, 15000], [$b->actual_minutes, $b->paid_hours, $b->meal_allowance]);
+        $this->assertSame(1.0, $b->multiplier);
+    }
+
+    public function test_delivery_staff_get_no_meal_allowance(): void
+    {
+        $delivery = Department::factory()->create(['name' => 'Delivery']);
+        $deliveryHead = $this->employee(PositionLevel::Kepala, $this->manager, $delivery);
+        $driver = $this->employee(PositionLevel::Staff, $deliveryHead, $delivery);
+
+        $request = $this->approved($this->service->submit($deliveryHead, $deliveryHead->user, $this->today(), OvertimeTiming::AfterShift, '17:00', '21:00', 0, 'Antar barang', 'Rute Tangerang', [$driver->id]));
+        $this->attend($driver, '08:00', '21:00');
+
+        $this->assertSame([240, 0], [$this->participant($request, $driver)->actual_minutes, $this->participant($request, $driver)->meal_allowance]);
+    }
+
+    public function test_before_shift_counts_only_until_the_regular_start(): void
+    {
+        $request = $this->approved($this->submit(OvertimeTiming::BeforeShift, '05:00', '08:00', CarbonImmutable::parse('2026-11-05')));
+
+        $this->attend($this->operatorA, '04:50', '17:05', '2026-11-05');
+
+        $participant = $this->participant($request, $this->operatorA);
+        $this->assertSame([180, 3, 15000], [$participant->actual_minutes, $participant->paid_hours, $participant->meal_allowance]);
+    }
+
+    public function test_sunday_overtime_counts_all_worked_time_minus_break_at_double_rate(): void
+    {
+        $request = $this->approved($this->submit(OvertimeTiming::DayOff, '08:00', '15:00', CarbonImmutable::parse('2026-11-08')));
+
+        $this->attend($this->operatorA, '08:02', '15:10', '2026-11-08');
+
+        $participant = $this->participant($request, $this->operatorA);
+        $this->assertSame([368, 6, 2.0], [$participant->actual_minutes, $participant->paid_hours, $participant->multiplier]);
+    }
+
+    public function test_rounding_rule(): void
+    {
+        $this->assertSame([0, 1, 1, 2, 3], array_map(OvertimeCalculator::roundHours(...), [29, 30, 89, 90, 178]));
+    }
+
+    public function test_requester_cancels_before_start_but_not_after(): void
+    {
+        $request = $this->submitAfterShift([$this->operatorA]);
+        $this->assertSame(RequestStatus::Cancelled, $this->service->cancel($request, $this->head->user, 'Order batal')->status);
+
+        $second = $this->submitAfterShift([$this->operatorA]);
+        CarbonImmutable::setTestNow('2026-11-04 17:30:00');
+        $this->assertRefused(fn () => $this->service->cancel($second, $this->head->user, 'Terlambat'), 'sebelum lembur dimulai');
+    }
+
+    public function test_result_is_recorded_after_overtime_and_unfinished_work_needs_a_follow_up(): void
+    {
+        $request = $this->approved($this->submitAfterShift([$this->operatorA]));
+        $participant = $this->participant($request, $this->operatorA);
+
+        $this->assertRefused(fn () => $this->service->recordResult($participant, $this->head->user, OvertimeResult::Done, 'Packing selesai', null), 'setelah lembur selesai');
+
+        CarbonImmutable::setTestNow('2026-11-04 20:30:00');
+        $this->assertRefused(fn () => $this->service->recordResult($participant, $this->head->user, OvertimeResult::Unfinished, 'Baru separuh', ''), 'tindak lanjut');
+
+        $this->service->recordResult($participant, $this->operatorA->user, OvertimeResult::Unfinished, 'Baru separuh', 'Lanjut besok pagi');
+        $this->assertSame(OvertimeResult::Unfinished, $participant->refresh()->result);
+    }
+
+    public function test_head_submits_from_the_panel_and_business_errors_show_as_a_notification(): void
+    {
+        $this->actingAs($this->head->user);
+
+        Livewire::test(ListOvertimeRequests::class)
+            ->callAction('submitOvertime', [
+                'work_date' => '2026-11-04',
+                'timing' => OvertimeTiming::AfterShift->value,
+                'start_time' => '17:00',
+                'end_time' => '19:00',
+                'break_minutes' => 0,
+                'location' => 'Gudang',
+                'work_description' => 'Stock opname',
+                'participant_ids' => [$this->operatorA->id],
+            ])
+            ->assertHasNoActionErrors()
+            ->assertNotified('SPL SPL/202611/0001 terkirim untuk 1 karyawan');
+
+        Livewire::test(ListOvertimeRequests::class)
+            ->callAction('submitOvertime', [
+                'work_date' => '2026-11-04',
+                'timing' => OvertimeTiming::AfterShift->value,
+                'start_time' => '18:00',
+                'end_time' => '20:00',
+                'break_minutes' => 0,
+                'location' => 'Gudang',
+                'work_description' => 'Stock opname',
+                'participant_ids' => [$this->operatorA->id],
+            ])
+            ->assertNotified("{$this->operatorA->name} sudah ada di SPL/202611/0001 pada jam yang bertabrakan.");
+
+        $request = OvertimeRequest::firstOrFail();
+        $this->actingAs($this->manager->user)->get(OvertimeRequestResource::getUrl('view', ['record' => $request]))->assertOk()->assertSee('Stock opname');
+        $this->actingAs($this->operatorB->user)->get(OvertimeRequestResource::getUrl('view', ['record' => $request]))->assertNotFound();
+    }
+
+    public function test_hrd_changes_meal_allowance_rules_from_the_panel(): void
+    {
+        $this->actingAs($this->hrdUser);
+
+        Livewire::test(OvertimeSettings::class)
+            ->fillForm(['meal_allowance' => 20000, 'meal_min_minutes' => 120, 'meal_excluded_departments' => ['Delivery', 'Security']])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $request = $this->approved($this->submitAfterShift([$this->operatorA]));
+        $this->attend($this->operatorA, '08:00', '19:00');
+
+        $this->assertSame(20000, $this->participant($request, $this->operatorA)->meal_allowance, '120 menit sudah dapat uang makan baru.');
+    }
+
+    public function test_head_uses_the_phone_api_to_submit_and_the_manager_approves(): void
+    {
+        $this->head->user->device()->create(['device_id' => 'hp-kepala']);
+        $this->actingAs($this->head->user, 'sanctum')->withHeader('X-Device-Id', 'hp-kepala');
+
+        $this->getJson(route('api.v1.overtime.participants'))->assertOk()->assertJsonCount(3, 'data');
+
+        $id = $this->postJson(route('api.v1.overtime.store'), [
+            'work_date' => '2026-11-04', 'timing' => 'setelah_shift', 'start_time' => '17:00', 'end_time' => '19:30',
+            'work_description' => 'Bongkar kontainer', 'location' => 'Gudang 1', 'participant_ids' => [$this->operatorA->id],
+        ])->assertCreated()->assertJsonPath('data.code', 'SPL/202611/0001')->json('data.id');
+
+        $this->getJson(route('api.v1.overtime.index'))->assertOk()->assertJsonPath('data.0.participants.0.employee.id', $this->operatorA->id);
+
+        $this->manager->user->device()->create(['device_id' => 'hp-manager']);
+        $this->actingAs($this->manager->user, 'sanctum')->withHeader('X-Device-Id', 'hp-manager');
+
+        $stepId = $this->getJson(route('api.v1.approvals.index'))->assertOk()
+            ->assertJsonPath('data.0.subject.kind', 'lembur')
+            ->json('data.0.id');
+
+        $this->postJson(route('api.v1.approvals.approve', $stepId))->assertOk()->assertJsonPath('data.id', $id)->assertJsonPath('data.status', 'menunggu');
+    }
+
+    /**
+     * @param  list<Employee>  $participants
+     */
+    private function submitAfterShift(array $participants): OvertimeRequest
+    {
+        return $this->service->submit($this->head, $this->head->user, $this->today(), OvertimeTiming::AfterShift, '17:00', '20:00', 0, 'Kejar order ekspor', 'Lini produksi 2', array_map(fn (Employee $employee): int => $employee->id, $participants));
+    }
+
+    private function submit(OvertimeTiming $timing, string $start, string $end, ?CarbonImmutable $date = null): OvertimeRequest
+    {
+        return $this->service->submit($this->head, $this->head->user, $date ?? $this->today(), $timing, $start, $end, 0, 'Kejar order ekspor', 'Lini produksi 2', [$this->operatorA->id]);
+    }
+
+    private function approved(OvertimeRequest $request): OvertimeRequest
+    {
+        $this->workflow->approve($request->currentStep(), $this->manager->user);
+        $this->workflow->approve($request->refresh()->currentStep(), $this->hrdUser);
+
+        return $request->refresh();
+    }
+
+    private function attend(Employee $employee, string $in, string $out, string $date = '2026-11-04'): void
+    {
+        Attendance::create([
+            'employee_id' => $employee->id,
+            'work_date' => $date,
+            'shift_id' => $this->shift->id,
+            'check_in_at' => "{$date} {$in}:00",
+            'check_out_at' => CarbonImmutable::parse("{$date} {$out}:00"),
+            'status' => AttendanceStatus::Present,
+        ]);
+    }
+
+    private function participant(OvertimeRequest $request, Employee $employee): OvertimeParticipant
+    {
+        return $request->participants()->where('employee_id', $employee->id)->firstOrFail();
+    }
+
+    private function assertRefused(callable $action, string $message): void
+    {
+        try {
+            $action();
+            $this->fail("Seharusnya ditolak: {$message}");
+        } catch (BusinessRuleException $exception) {
+            $this->assertStringContainsString($message, $exception->getMessage());
+        }
+    }
+
+    private function employee(PositionLevel $level, ?Employee $supervisor = null, ?Department $department = null): Employee
+    {
+        return Employee::factory()->create([
+            'user_id' => User::factory(),
+            'department_id' => ($department ?? $this->production)->id,
+            'position_id' => Position::factory()->level($level),
+            'shift_id' => $this->shift->id,
+            'supervisor_id' => $supervisor?->id,
+        ]);
+    }
+
+    private function today(): CarbonImmutable
+    {
+        return CarbonImmutable::parse('2026-11-04');
+    }
+}

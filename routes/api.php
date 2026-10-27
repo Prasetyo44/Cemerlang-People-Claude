@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\EmployeeRequestController;
 use App\Http\Controllers\Api\V1\LeaveTypeController;
 use App\Http\Controllers\Api\V1\MachineLogController;
+use App\Http\Controllers\Api\V1\OvertimeController;
 use App\Http\Controllers\Api\V1\ProfileController;
 use App\Http\Middleware\AuthenticateMachine;
 use App\Http\Middleware\EnsureDeviceIsBound;
@@ -31,6 +32,12 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         Route::post('requests/absence', [EmployeeRequestController::class, 'storeAbsence'])->name('requests.absence');
         Route::post('requests/correction', [EmployeeRequestController::class, 'storeCorrection'])->name('requests.correction');
         Route::post('requests/{employeeRequest}/cancel', [EmployeeRequestController::class, 'cancel'])->name('requests.cancel');
+
+        Route::get('overtime', [OvertimeController::class, 'index'])->name('overtime.index');
+        Route::get('overtime/participants', [OvertimeController::class, 'participants'])->name('overtime.participants');
+        Route::post('overtime', [OvertimeController::class, 'store'])->name('overtime.store');
+        Route::post('overtime/{overtimeRequest}/cancel', [OvertimeController::class, 'cancel'])->name('overtime.cancel');
+        Route::post('overtime/participants/{overtimeParticipant}/result', [OvertimeController::class, 'recordResult'])->name('overtime.result');
 
         Route::get('approvals', [ApprovalController::class, 'index'])->name('approvals.index');
         Route::post('approvals/{approvalStep}/approve', [ApprovalController::class, 'approve'])->name('approvals.approve');

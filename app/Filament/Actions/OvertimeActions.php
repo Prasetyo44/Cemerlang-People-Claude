@@ -1,0 +1,158 @@
+<?php
+
+namespace App\Filament\Actions;
+
+use App\Enums\OvertimeResult;
+use App\Enums\OvertimeTiming;
+use App\Enums\PositionLevel;
+use App\Enums\RequestStatus;
+use App\Models\Employee;
+use App\Models\OvertimeParticipant;
+use App\Models\OvertimeRequest;
+use App\Models\User;
+use App\Services\OvertimeService;
+use Carbon\CarbonImmutable;
+use Filament\Actions\Action;
+use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\TimePicker;
+use Filament\Notifications\Notification;
+use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Support\Icons\Heroicon;
+
+/**
+ * Tombol SPL lembur di panel web: ajukan, isi hasil pekerjaan, dan batalkan.
+ */
+class OvertimeActions
+{
+    public static function submit(): Action
+    {
+        return Action::make('submitOvertime')
+            ->label('Ajukan SPL')
+            ->icon(Heroicon::OutlinedPlus)
+            ->visible(fn (): bool => self::canSubmit(auth()->user()))
+            ->modalWidth('3xl')
+            ->schema([
+                Select::make('requester_employee_id')->label('Pemohon (kepala bagian)')
+                    ->visible(fn (): bool => auth()->user()->isHrd())
+                    ->options(fn (): array => Employee::query()->where('is_active', true)
+                        ->whereHas('position', fn ($query) => $query->where('level', '>=', PositionLevel::Kepala->value))
+                        ->orderBy('name')->get()
+                        ->mapWithKeys(fn (Employee $employee): array => [$employee->id => "{$employee->name} ({$employee->nik})"])->all())
+                    ->default(fn (): ?int => auth()->user()->employee?->id)
+                    ->searchable()
+                    ->live()
+                    ->required(),
+                Grid::make(3)->schema([
+                    DatePicker::make('work_date')->label('Tanggal kerja')->required()->minDate(today())->default(today()),
+                    Select::make('timing')->label('Jenis lembur')->options(OvertimeTiming::class)->default(OvertimeTiming::AfterShift)->required(),
+                    TextInput::make('break_minutes')->label('Istirahat (menit)')->numeric()->minValue(0)->default(0)->required(),
+                    TimePicker::make('start_time')->label('Jam mulai')->seconds(false)->required(),
+                    TimePicker::make('end_time')->label('Jam selesai')->seconds(false)->required()
+                        ->helperText('Lebih awal dari jam mulai berarti selesai besok.'),
+                    TextInput::make('location')->label('Lokasi')->required()->maxLength(255),
+                ]),
+                Textarea::make('work_description')->label('Pekerjaan yang dilemburkan')->required()->maxLength(2000),
+                Select::make('participant_ids')->label('Karyawan yang lembur')
+                    ->multiple()
+                    ->searchable()
+                    ->options(fn (Get $get, OvertimeService $service): array => ($requester = self::requester($get('requester_employee_id')))
+                        ? $service->eligibleParticipants($requester, auth()->user())
+                            ->mapWithKeys(fn (Employee $employee): array => [$employee->id => "{$employee->name} ({$employee->nik}) · {$employee->department?->name}"])->all()
+                        : [])
+                    ->helperText('Hanya karyawan aktif yang punya shift, satu departemen dengan pemohon, dan di bawah jenjang Manager.')
+                    ->required(),
+            ])
+            ->action(function (array $data, OvertimeService $service): void {
+                $request = $service->submit(
+                    self::requester($data['requester_employee_id'] ?? null) ?? abort(403, 'Akun ini belum terhubung ke data karyawan.'),
+                    auth()->user(),
+                    CarbonImmutable::parse($data['work_date']),
+                    OvertimeTiming::from($data['timing'] instanceof OvertimeTiming ? $data['timing']->value : $data['timing']),
+                    $data['start_time'],
+                    $data['end_time'],
+                    (int) $data['break_minutes'],
+                    $data['work_description'],
+                    $data['location'],
+                    array_map('intval', $data['participant_ids']),
+                );
+
+                Notification::make()->title("SPL {$request->code} terkirim untuk {$request->participants()->count()} karyawan")->success()->send();
+            });
+    }
+
+    public static function recordResult(): Action
+    {
+        return Action::make('recordResult')
+            ->label('Isi hasil pekerjaan')
+            ->icon(Heroicon::OutlinedClipboardDocumentCheck)
+            ->color('gray')
+            ->visible(fn (OvertimeRequest $record): bool => $record->status === RequestStatus::Approved && self::recordableParticipants($record) !== [])
+            ->schema([
+                Select::make('participant_id')->label('Karyawan')
+                    ->options(fn (OvertimeRequest $record): array => self::recordableParticipants($record))
+                    ->required(),
+                Select::make('result')->label('Status pekerjaan')->options(OvertimeResult::class)->live()->required(),
+                Textarea::make('note')->label('Hasil pekerjaan')->required()->maxLength(2000),
+                Textarea::make('follow_up')->label('Kendala & tindak lanjut')->maxLength(2000)
+                    ->required(fn (Get $get): bool => filled($get('result')) && $get('result') !== OvertimeResult::Done && $get('result') !== OvertimeResult::Done->value),
+            ])
+            ->action(function (OvertimeRequest $record, array $data, OvertimeService $service): void {
+                $participant = $record->participants()->findOrFail($data['participant_id']);
+                $result = $data['result'] instanceof OvertimeResult ? $data['result'] : OvertimeResult::from($data['result']);
+                $service->recordResult($participant, auth()->user(), $result, $data['note'], $data['follow_up'] ?? null);
+
+                Notification::make()->title("Hasil {$participant->employee->name} tersimpan")->success()->send();
+            });
+    }
+
+    public static function cancel(): Action
+    {
+        return Action::make('cancelOvertime')
+            ->label('Batalkan SPL')
+            ->icon(Heroicon::OutlinedNoSymbol)
+            ->color('gray')
+            ->visible(fn (OvertimeRequest $record, OvertimeService $service): bool => $service->canCancel($record, auth()->user()))
+            ->schema([
+                Textarea::make('note')->label('Alasan pembatalan')->required()->maxLength(2000),
+            ])
+            ->action(function (OvertimeRequest $record, array $data, OvertimeService $service): void {
+                $service->cancel($record, auth()->user(), $data['note']);
+
+                Notification::make()->title("{$record->code} dibatalkan")->success()->send();
+            });
+    }
+
+    public static function canSubmit(User $user): bool
+    {
+        return $user->isHrd() || ($user->employee !== null && $user->employee->positionLevel()->value >= PositionLevel::Kepala->value);
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private static function recordableParticipants(OvertimeRequest $record): array
+    {
+        $service = app(OvertimeService::class);
+
+        return $record->participants()->with(['employee', 'overtimeRequest'])->get()
+            ->filter(fn (OvertimeParticipant $participant): bool => $service->canRecordResult($participant, auth()->user()))
+            ->mapWithKeys(fn (OvertimeParticipant $participant): array => [$participant->id => $participant->employee->name.($participant->result ? ' (sudah diisi)' : '')])
+            ->all();
+    }
+
+    private static function requester(mixed $employeeId): ?Employee
+    {
+        /** @var User $user */
+        $user = auth()->user();
+
+        if ($user->isHrd() && filled($employeeId)) {
+            return Employee::find($employeeId);
+        }
+
+        return $user->employee;
+    }
+}

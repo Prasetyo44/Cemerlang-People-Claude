@@ -1,0 +1,320 @@
+<?php
+
+namespace App\Services;
+
+use App\Contracts\Approvable;
+use App\Contracts\ApprovalHandler;
+use App\Enums\OvertimeResult;
+use App\Enums\OvertimeTiming;
+use App\Enums\PositionLevel;
+use App\Enums\RequestKind;
+use App\Enums\RequestStatus;
+use App\Exceptions\BusinessRuleException;
+use App\Models\Attendance;
+use App\Models\Employee;
+use App\Models\OvertimeParticipant;
+use App\Models\OvertimeRequest;
+use App\Models\User;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Surat Perintah Lembur (SPL): diajukan kepala bagian sebelum lembur dimulai, disetujui Manager lalu HRD,
+ * kemudian jam lembur dihitung dari absensi aktual dan hasil pekerjaan diisi setelah selesai.
+ */
+class OvertimeService implements ApprovalHandler
+{
+    public const MAX_PARTICIPANTS = 200;
+
+    public function __construct(
+        private ApprovalWorkflow $workflow,
+        private WorkCalendar $calendar,
+        private OvertimeCalculator $calculator,
+    ) {}
+
+    /**
+     * @param  list<int>  $participantIds
+     */
+    public function submit(
+        Employee $requester,
+        User $actor,
+        CarbonImmutable $workDate,
+        OvertimeTiming $timing,
+        string $startTime,
+        string $endTime,
+        int $breakMinutes,
+        string $workDescription,
+        string $location,
+        array $participantIds,
+    ): OvertimeRequest {
+        if (! $actor->isHrd() && $requester->positionLevel()->value < PositionLevel::Kepala->value) {
+            throw new BusinessRuleException('SPL hanya bisa diajukan oleh Kepala bagian ke atas, atau oleh HRD.');
+        }
+
+        $participantIds = array_values(array_unique(array_map('intval', $participantIds)));
+
+        if ($participantIds === [] || count($participantIds) > self::MAX_PARTICIPANTS) {
+            throw new BusinessRuleException('Pilih 1 sampai '.self::MAX_PARTICIPANTS.' karyawan.');
+        }
+
+        $participants = Employee::query()->whereKey($participantIds)->with(['shift', 'department.parent', 'position'])->get();
+
+        if ($participants->count() !== count($participantIds)) {
+            throw new BusinessRuleException('Ada karyawan yang tidak ditemukan.');
+        }
+
+        [$startAt, $endAt] = $this->period($workDate, $timing, $startTime, $endTime, $participants);
+        $duration = (int) $startAt->diffInMinutes($endAt);
+
+        if (! $startAt->isFuture()) {
+            throw new BusinessRuleException('SPL harus diajukan sebelum lembur dimulai.');
+        }
+
+        if ($duration <= 0 || $duration > 24 * 60) {
+            throw new BusinessRuleException('Durasi lembur harus lebih dari 0 dan maksimal 24 jam.');
+        }
+
+        if ($breakMinutes < 0 || $breakMinutes >= $duration) {
+            throw new BusinessRuleException('Menit istirahat harus kurang dari durasi lembur.');
+        }
+
+        if (mb_strlen(trim($workDescription)) < 5 || mb_strlen(trim($location)) < 3) {
+            throw new BusinessRuleException('Isi pekerjaan dan lokasi lembur.');
+        }
+
+        $rows = $participants->map(fn (Employee $employee): array => $this->participantRow($employee, $requester, $actor, $workDate, $timing, $startAt, $endAt))->all();
+
+        return DB::transaction(function () use ($requester, $actor, $workDate, $timing, $startAt, $endAt, $breakMinutes, $workDescription, $location, $rows): OvertimeRequest {
+            $request = OvertimeRequest::create([
+                'code' => $this->nextCode(),
+                'requester_employee_id' => $requester->id,
+                'department_id' => $requester->department_id,
+                'work_date' => $workDate,
+                'timing' => $timing,
+                'start_at' => $startAt,
+                'end_at' => $endAt,
+                'break_minutes' => $breakMinutes,
+                'work_description' => trim($workDescription),
+                'location' => trim($location),
+                'status' => RequestStatus::Pending,
+                'created_by_user_id' => $actor->id,
+            ]);
+
+            $request->participants()->createMany($rows);
+            $this->workflow->start($request);
+
+            return $request->refresh();
+        });
+    }
+
+    /**
+     * Pemohon atau HRD membatalkan SPL sebelum lembur dimulai.
+     */
+    public function cancel(OvertimeRequest $request, User $actor, string $note): OvertimeRequest
+    {
+        if (! $this->canCancel($request, $actor)) {
+            throw new BusinessRuleException('SPL hanya bisa dibatalkan pemohon atau HRD sebelum lembur dimulai.');
+        }
+
+        if (trim($note) === '') {
+            throw new BusinessRuleException('Alasan pembatalan wajib diisi.');
+        }
+
+        DB::transaction(fn () => $this->workflow->cancel($request, $actor, $note));
+
+        return $request->refresh();
+    }
+
+    public function canCancel(OvertimeRequest $request, User $actor): bool
+    {
+        $isRequester = $actor->employee !== null && $actor->employee->id === $request->requester_employee_id;
+
+        return in_array($request->status, [RequestStatus::Pending, RequestStatus::Approved], true)
+            && $request->start_at->isFuture()
+            && ($isRequester || $actor->isHrd());
+    }
+
+    /**
+     * Mengisi realisasi pekerjaan satu peserta setelah lembur selesai.
+     */
+    public function recordResult(OvertimeParticipant $participant, User $actor, OvertimeResult $result, string $note, ?string $followUp): OvertimeParticipant
+    {
+        $request = $participant->overtimeRequest;
+
+        if ($request->status !== RequestStatus::Approved) {
+            throw new BusinessRuleException('Hasil pekerjaan hanya untuk SPL yang sudah disetujui.');
+        }
+
+        if (! $this->canRecordResult($participant, $actor)) {
+            throw new BusinessRuleException('Hasil pekerjaan diisi oleh peserta, pemohon SPL, atasan peserta, atau HRD.');
+        }
+
+        $checkedOut = Attendance::query()->where('employee_id', $participant->employee_id)->whereDate('work_date', $request->work_date)->whereNotNull('check_out_at')->exists();
+
+        if ($request->end_at->isFuture() && ! $checkedOut) {
+            throw new BusinessRuleException('Isi hasil setelah lembur selesai.');
+        }
+
+        if (mb_strlen(trim($note)) < 5) {
+            throw new BusinessRuleException('Isi hasil pekerjaan minimal 5 karakter.');
+        }
+
+        if ($result !== OvertimeResult::Done && mb_strlen(trim((string) $followUp)) < 5) {
+            throw new BusinessRuleException('Isi kendala dan tindak lanjut.');
+        }
+
+        $participant->update([
+            'result' => $result,
+            'result_note' => trim($note),
+            'follow_up' => $result === OvertimeResult::Done ? null : trim((string) $followUp),
+            'result_by_user_id' => $actor->id,
+            'result_at' => now(),
+        ]);
+
+        return $participant;
+    }
+
+    public function canRecordResult(OvertimeParticipant $participant, User $actor): bool
+    {
+        $actorEmployeeId = $actor->employee?->id;
+
+        return $actor->isHrd()
+            || $actorEmployeeId === $participant->employee_id
+            || $actorEmployeeId === $participant->overtimeRequest->requester_employee_id
+            || $actor->canSeeEmployee($participant->employee);
+    }
+
+    /**
+     * Karyawan yang boleh dimasukkan ke SPL oleh pemohon ini.
+     *
+     * @return Collection<int, Employee>
+     */
+    public function eligibleParticipants(Employee $requester, User $actor): Collection
+    {
+        return Employee::query()
+            ->where('is_active', true)
+            ->whereNotNull('shift_id')
+            ->with(['department.parent', 'position'])
+            ->orderBy('name')
+            ->get()
+            ->filter(fn (Employee $employee): bool => $this->isEligible($employee, $requester, $actor))
+            ->values();
+    }
+
+    /**
+     * SPL harus disetujui sebelum lembur dimulai, sama seperti aturan lama.
+     *
+     * @param  OvertimeRequest  $subject
+     */
+    public function beforeDecision(Approvable $subject): void
+    {
+        if (! $subject->start_at->isFuture()) {
+            throw new BusinessRuleException('Persetujuan SPL harus selesai sebelum lembur dimulai. Minta kepala bagian mengajukan SPL baru.');
+        }
+    }
+
+    /**
+     * @param  OvertimeRequest  $subject
+     */
+    public function approved(Approvable $subject): void
+    {
+        $subject->participants()->with(['overtimeRequest', 'employee.department', 'employee.shift'])->get()
+            ->each(fn (OvertimeParticipant $participant) => $this->calculator->refresh($participant));
+    }
+
+    private function isEligible(Employee $employee, Employee $requester, User $actor): bool
+    {
+        if (! $employee->is_active || $employee->shift_id === null) {
+            return false;
+        }
+
+        if ($employee->is($requester) || $actor->isHrd()) {
+            return true;
+        }
+
+        $inDepartment = in_array($requester->department_id, $employee->department?->lineageIds() ?? [], true);
+
+        return $inDepartment && $employee->positionLevel()->value < PositionLevel::Manager->value;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function participantRow(Employee $employee, Employee $requester, User $actor, CarbonImmutable $workDate, OvertimeTiming $timing, CarbonImmutable $startAt, CarbonImmutable $endAt): array
+    {
+        if (! $this->isEligible($employee, $requester, $actor)) {
+            throw new BusinessRuleException("{$employee->name} tidak bisa dimasukkan: peserta harus aktif, punya shift, berada di departemen Anda, dan di bawah jenjang Manager.");
+        }
+
+        $shift = $employee->shift;
+        $regularStart = $shift->startsAt($workDate);
+        $regularEnd = $shift->endsAt($workDate);
+        $isWorkDay = $this->calendar->isWorkDay($employee, $workDate);
+
+        match ($timing) {
+            OvertimeTiming::DayOff => $isWorkDay
+                ? throw new BusinessRuleException("{$workDate->translatedFormat('d M Y')} adalah hari kerja {$employee->name}. Pilih lembur sebelum atau setelah jam kerja.")
+                : null,
+            OvertimeTiming::BeforeShift => ! $isWorkDay || $endAt->greaterThan($regularStart)
+                ? throw new BusinessRuleException("Lembur sebelum jam kerja {$employee->name} harus pada hari kerja dan selesai paling lambat {$regularStart->format('H:i')}.")
+                : null,
+            OvertimeTiming::AfterShift => ! $isWorkDay || $startAt->lessThan($regularEnd)
+                ? throw new BusinessRuleException("Lembur setelah jam kerja {$employee->name} harus pada hari kerja dan mulai paling cepat {$regularEnd->format('H:i')}.")
+                : null,
+        };
+
+        $overlap = OvertimeParticipant::query()
+            ->where('employee_id', $employee->id)
+            ->whereHas('overtimeRequest', fn ($query) => $query
+                ->whereIn('status', [RequestStatus::Pending, RequestStatus::Approved])
+                ->where('start_at', '<', $endAt)
+                ->where('end_at', '>', $startAt))
+            ->with('overtimeRequest')
+            ->first();
+
+        if ($overlap !== null) {
+            throw new BusinessRuleException("{$employee->name} sudah ada di {$overlap->overtimeRequest->code} pada jam yang bertabrakan.");
+        }
+
+        return ['employee_id' => $employee->id, 'regular_start_at' => $regularStart, 'regular_end_at' => $regularEnd];
+    }
+
+    /**
+     * Lembur setelah shift malam bisa dimulai keesokan harinya; jam selesai yang lebih awal dari jam mulai berarti lewat tengah malam.
+     *
+     * @param  Collection<int, Employee>  $participants
+     * @return array{CarbonImmutable, CarbonImmutable}
+     */
+    private function period(CarbonImmutable $workDate, OvertimeTiming $timing, string $startTime, string $endTime, Collection $participants): array
+    {
+        $startAt = $workDate->setTimeFromTimeString($startTime);
+
+        if ($timing === OvertimeTiming::AfterShift) {
+            $latestRegularEnd = $participants->map(fn (Employee $employee): ?CarbonImmutable => $employee->shift?->endsAt($workDate))->filter()->max();
+
+            if ($latestRegularEnd !== null && $startAt->lessThan($latestRegularEnd) && $startAt->addDay()->greaterThanOrEqualTo($latestRegularEnd) && ! $latestRegularEnd->isSameDay($workDate)) {
+                $startAt = $startAt->addDay();
+            }
+        }
+
+        $endAt = $startAt->setTimeFromTimeString($endTime);
+
+        return [$startAt, $endAt->lessThanOrEqualTo($startAt) ? $endAt->addDay() : $endAt];
+    }
+
+    private function nextCode(): string
+    {
+        $prefix = RequestKind::Overtime->codePrefix().'/'.now()->format('Ym').'/';
+
+        $last = OvertimeRequest::withTrashed()
+            ->where('code', 'like', $prefix.'%')
+            ->lockForUpdate()
+            ->orderByDesc('code')
+            ->value('code');
+
+        $number = $last === null ? 1 : ((int) substr($last, strlen($prefix))) + 1;
+
+        return $prefix.str_pad((string) $number, 4, '0', STR_PAD_LEFT);
+    }
+}
