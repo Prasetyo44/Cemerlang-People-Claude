@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\V1\ApprovalController;
 use App\Http\Controllers\Api\V1\AttendanceController;
 use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\CustomerVisitController;
 use App\Http\Controllers\Api\V1\EmployeeRequestController;
 use App\Http\Controllers\Api\V1\LeaveTypeController;
 use App\Http\Controllers\Api\V1\MachineLogController;
@@ -43,6 +44,10 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         Route::get('reimbursements', [ReimbursementController::class, 'index'])->name('reimbursements.index');
         Route::post('reimbursements', [ReimbursementController::class, 'store'])->name('reimbursements.store');
         Route::post('reimbursements/{reimbursement}/cancel', [ReimbursementController::class, 'cancel'])->name('reimbursements.cancel');
+
+        Route::get('visits/options', [CustomerVisitController::class, 'options'])->name('visits.options');
+        Route::get('visits', [CustomerVisitController::class, 'index'])->name('visits.index');
+        Route::post('visits', [CustomerVisitController::class, 'store'])->middleware('throttle:60,60')->name('visits.store');
 
         Route::get('approvals', [ApprovalController::class, 'index'])->name('approvals.index');
         Route::post('approvals/{approvalStep}/approve', [ApprovalController::class, 'approve'])->name('approvals.approve');
