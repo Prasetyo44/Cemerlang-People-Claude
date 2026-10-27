@@ -1,0 +1,67 @@
+<?php
+
+namespace App\Filament\Resources\Positions;
+
+use App\Enums\PositionLevel;
+use App\Filament\Resources\Positions\Pages\ManagePositions;
+use App\Models\Position;
+use BackedEnum;
+use Filament\Actions\DeleteAction;
+use Filament\Actions\EditAction;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TextInput;
+use Filament\Resources\Resource;
+use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Table;
+use UnitEnum;
+
+class PositionResource extends Resource
+{
+    protected static ?string $model = Position::class;
+
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedIdentification;
+
+    protected static string|UnitEnum|null $navigationGroup = 'Pengaturan';
+
+    protected static ?string $modelLabel = 'jabatan';
+
+    protected static ?string $pluralModelLabel = 'Jabatan';
+
+    protected static ?string $slug = 'jabatan';
+
+    protected static ?int $navigationSort = 30;
+
+    public static function form(Schema $schema): Schema
+    {
+        return $schema
+            ->components([
+                TextInput::make('name')->label('Nama jabatan')->required()->unique(ignoreRecord: true),
+                Select::make('level')->label('Jenjang')->options(PositionLevel::class)->required()
+                    ->helperText('Dipakai aturan approval, misal "atasan pertama minimal GM".'),
+            ]);
+    }
+
+    public static function table(Table $table): Table
+    {
+        return $table
+            ->defaultSort('level', 'desc')
+            ->columns([
+                TextColumn::make('name')->label('Jabatan')->searchable(),
+                TextColumn::make('level')->label('Jenjang')->badge()->sortable(),
+                TextColumn::make('employees_count')->label('Karyawan')->counts('employees'),
+            ])
+            ->recordActions([
+                EditAction::make(),
+                DeleteAction::make(),
+            ]);
+    }
+
+    public static function getPages(): array
+    {
+        return [
+            'index' => ManagePositions::route('/'),
+        ];
+    }
+}

@@ -19,6 +19,13 @@ class AttendanceMachine extends Model
     /** @use HasFactory<AttendanceMachineFactory> */
     use HasFactory;
 
+    protected static function booted(): void
+    {
+        static::creating(function (AttendanceMachine $machine): void {
+            $machine->api_key_hash ??= Hash::make(Str::random(48));
+        });
+    }
+
     protected function casts(): array
     {
         return [

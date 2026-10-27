@@ -1,0 +1,132 @@
+<?php
+
+namespace App\Filament\Actions;
+
+use App\Enums\LeaveCategory;
+use App\Models\Employee;
+use App\Models\LeaveType;
+use App\Models\User;
+use App\Services\EmployeeRequestService;
+use Carbon\CarbonImmutable;
+use Filament\Actions\Action;
+use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TimePicker;
+use Filament\Forms\Components\Toggle;
+use Filament\Notifications\Notification;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Support\Icons\Heroicon;
+use Illuminate\Http\UploadedFile;
+
+/**
+ * Tombol pengajuan di panel web. HRD bisa mengajukan atas nama karyawan lain (misal karyawan tanpa HP).
+ */
+class SubmitRequestActions
+{
+    public static function absence(): Action
+    {
+        return Action::make('submitAbsence')
+            ->label('Ajukan cuti / izin / sakit')
+            ->icon(Heroicon::OutlinedPlus)
+            ->visible(fn (): bool => auth()->user()->employee !== null || auth()->user()->isHrd())
+            ->schema([
+                self::employeeField(),
+                Select::make('leave_type_id')->label('Jenis')
+                    ->options(fn (): array => LeaveType::query()->where('is_active', true)->orderBy('category')->orderBy('name')->get()
+                        ->groupBy(fn (LeaveType $type): string => $type->category->getLabel())
+                        ->map(fn ($types): array => $types->pluck('name', 'id')->all())
+                        ->all())
+                    ->live()
+                    ->required(),
+                DatePicker::make('start_date')->label('Tanggal mulai')->required()->default(now()),
+                DatePicker::make('end_date')->label('Tanggal selesai')->required()->afterOrEqual('start_date')->default(now()),
+                Textarea::make('reason')->label('Alasan')->required()->maxLength(2000),
+                FileUpload::make('attachments')->label('Lampiran (foto SKD / bukti)')
+                    ->multiple()->maxFiles(3)->maxSize(2048)->acceptedFileTypes(['image/jpeg', 'image/png', 'application/pdf'])
+                    ->storeFiles(false)
+                    ->required(fn (Get $get): bool => (bool) LeaveType::find($get('leave_type_id'))?->requires_attachment)
+                    ->helperText(fn (Get $get): ?string => LeaveType::find($get('leave_type_id'))?->category === LeaveCategory::Sick ? 'Sakit wajib melampirkan foto Surat Keterangan Dokter.' : null),
+            ])
+            ->action(function (array $data, EmployeeRequestService $service): void {
+                $request = $service->submitAbsence(
+                    self::targetEmployee($data),
+                    LeaveType::findOrFail($data['leave_type_id']),
+                    CarbonImmutable::parse($data['start_date']),
+                    CarbonImmutable::parse($data['end_date']),
+                    $data['reason'],
+                    auth()->user(),
+                    self::uploadedFiles($data['attachments'] ?? []),
+                );
+
+                Notification::make()->title("Pengajuan {$request->code} terkirim ({$request->status->getLabel()})")->success()->send();
+            });
+    }
+
+    public static function correction(): Action
+    {
+        return Action::make('submitCorrection')
+            ->label('Ajukan koreksi absensi')
+            ->icon(Heroicon::OutlinedPencilSquare)
+            ->color('gray')
+            ->visible(fn (): bool => auth()->user()->employee !== null || auth()->user()->isHrd())
+            ->schema([
+                self::employeeField(),
+                DatePicker::make('work_date')->label('Tanggal')->required()->maxDate(now()),
+                TimePicker::make('check_in')->label('Jam masuk yang benar')->seconds(false),
+                TimePicker::make('check_out')->label('Jam pulang yang benar')->seconds(false),
+                Toggle::make('check_out_next_day')->label('Jam pulang di hari berikutnya (shift malam)'),
+                Textarea::make('reason')->label('Alasan')->required()->maxLength(2000),
+            ])
+            ->action(function (array $data, EmployeeRequestService $service): void {
+                $date = CarbonImmutable::parse($data['work_date']);
+                $request = $service->submitCorrection(
+                    self::targetEmployee($data),
+                    $date,
+                    filled($data['check_in']) ? $date->setTimeFromTimeString($data['check_in']) : null,
+                    filled($data['check_out']) ? $date->addDays($data['check_out_next_day'] ? 1 : 0)->setTimeFromTimeString($data['check_out']) : null,
+                    $data['reason'],
+                    auth()->user(),
+                );
+
+                Notification::make()->title("Koreksi {$request->code} terkirim")->success()->send();
+            });
+    }
+
+    private static function employeeField(): Select
+    {
+        return Select::make('employee_id')
+            ->label('Karyawan')
+            ->visible(fn (): bool => auth()->user()->isHrd())
+            ->options(fn (): array => Employee::query()->where('is_active', true)->orderBy('name')->get()
+                ->mapWithKeys(fn (Employee $employee): array => [$employee->id => "{$employee->name} ({$employee->nik})"])->all())
+            ->default(fn (): ?int => auth()->user()->employee?->id)
+            ->searchable()
+            ->required(fn (): bool => auth()->user()->employee === null);
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    private static function targetEmployee(array $data): Employee
+    {
+        /** @var User $user */
+        $user = auth()->user();
+
+        if ($user->isHrd() && filled($data['employee_id'] ?? null)) {
+            return Employee::findOrFail($data['employee_id']);
+        }
+
+        return $user->employee ?? abort(403, 'Akun ini belum terhubung ke data karyawan.');
+    }
+
+    /**
+     * @param  array<int, mixed>  $files
+     * @return list<UploadedFile>
+     */
+    private static function uploadedFiles(array $files): array
+    {
+        return array_values(array_filter($files, fn ($file): bool => $file instanceof UploadedFile));
+    }
+}

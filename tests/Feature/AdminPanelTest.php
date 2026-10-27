@@ -1,0 +1,128 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Enums\ApproverType;
+use App\Enums\PositionLevel;
+use App\Enums\RequestKind;
+use App\Filament\Pages\ApprovalInbox;
+use App\Filament\Resources\ApprovalRules\ApprovalRuleResource;
+use App\Filament\Resources\ApprovalRules\Pages\CreateApprovalRule;
+use App\Filament\Resources\Attendances\AttendanceResource;
+use App\Filament\Resources\EmployeeRequests\EmployeeRequestResource;
+use App\Filament\Resources\Employees\EmployeeResource;
+use App\Filament\Resources\Users\Pages\EditUser;
+use App\Filament\Resources\Users\UserResource;
+use App\Models\ApprovalRule;
+use App\Models\Employee;
+use App\Models\User;
+use Database\Seeders\RoleSeeder;
+use Filament\Forms\Components\Repeater;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Livewire;
+use Tests\TestCase;
+
+class AdminPanelTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->seed(RoleSeeder::class);
+    }
+
+    public function test_guests_are_sent_to_the_login_page(): void
+    {
+        $this->get('/')->assertRedirect(route('filament.admin.auth.login'));
+    }
+
+    public function test_it_team_can_open_every_main_page(): void
+    {
+        $this->actingAs($this->userWithRole(User::ROLE_SUPER_ADMIN));
+
+        foreach ([
+            '/',
+            EmployeeResource::getUrl('index'),
+            EmployeeResource::getUrl('create'),
+            EmployeeRequestResource::getUrl('index'),
+            AttendanceResource::getUrl('index'),
+            ApprovalInbox::getUrl(),
+            ApprovalRuleResource::getUrl('index'),
+            ApprovalRuleResource::getUrl('create'),
+            UserResource::getUrl('index'),
+            '/cabang', '/departemen', '/jabatan', '/shift', '/hari-libur', '/jenis-cuti', '/saldo-cuti', '/mesin-absensi',
+        ] as $url) {
+            $this->get($url)->assertOk();
+        }
+    }
+
+    public function test_regular_employee_cannot_open_settings_or_accounts(): void
+    {
+        $this->actingAs($this->userWithRole(User::ROLE_EMPLOYEE));
+
+        $this->get(EmployeeRequestResource::getUrl('index'))->assertOk();
+        $this->get(ApprovalRuleResource::getUrl('index'))->assertForbidden();
+        $this->get(UserResource::getUrl('index'))->assertForbidden();
+    }
+
+    public function test_hrd_cannot_manage_accounts(): void
+    {
+        $this->actingAs($this->userWithRole(User::ROLE_HRD));
+
+        $this->get(ApprovalRuleResource::getUrl('index'))->assertOk();
+        $this->get(UserResource::getUrl('index'))->assertForbidden();
+    }
+
+    public function test_hrd_creates_an_approval_rule_with_ordered_steps(): void
+    {
+        $this->actingAs($this->userWithRole(User::ROLE_HRD));
+        $undoRepeaterFake = Repeater::fake();
+
+        Livewire::test(CreateApprovalRule::class)
+            ->fillForm([
+                'name' => 'Cuti manajer',
+                'request_kind' => RequestKind::Leave->value,
+                'priority' => 0,
+                'is_active' => true,
+                'steps' => [
+                    ['label' => 'Atasan', 'approver_type' => ApproverType::Supervisor->value],
+                    ['label' => 'GM/Direksi', 'approver_type' => ApproverType::FirstSupervisorAtLevel->value, 'position_level' => PositionLevel::GeneralManager->value],
+                ],
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $undoRepeaterFake();
+
+        $rule = ApprovalRule::with('steps')->firstWhere('name', 'Cuti manajer');
+        $this->assertSame(['Atasan', 'GM/Direksi'], $rule->steps->pluck('label')->all());
+        $this->assertSame(PositionLevel::GeneralManager, $rule->steps[1]->position_level);
+    }
+
+    public function test_deactivating_an_account_signs_it_out_of_the_phone_app(): void
+    {
+        $this->actingAs($this->userWithRole(User::ROLE_SUPER_ADMIN));
+        $staff = $this->userWithRole(User::ROLE_EMPLOYEE);
+        $staff->createToken('hp');
+
+        Livewire::test(EditUser::class, ['record' => $staff->getRouteKey()])
+            ->fillForm(['is_active' => false])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->assertFalse($staff->refresh()->is_active);
+        $this->assertSame(0, $staff->tokens()->count());
+        $this->assertNotNull($staff->getAuthPassword(), 'Kata sandi lama tetap dipakai bila kolom dikosongkan.');
+    }
+
+    private function userWithRole(string $role): User
+    {
+        $user = User::factory()->create();
+        $user->assignRole($role);
+        Employee::factory()->create(['user_id' => $user->id]);
+
+        return $user;
+    }
+}

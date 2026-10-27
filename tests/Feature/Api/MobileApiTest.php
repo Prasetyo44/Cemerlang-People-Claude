@@ -81,6 +81,13 @@ class MobileApiTest extends TestCase
         $this->withToken($token)->withHeader('X-Device-Id', 'hp-satu')->getJson(route('api.v1.me'))->assertOk();
     }
 
+    public function test_deactivated_account_is_blocked_even_with_a_valid_token(): void
+    {
+        $this->staff->user->update(['is_active' => false]);
+
+        $this->asStaff()->getJson(route('api.v1.me'))->assertForbidden()->assertJsonPath('message', 'Akun Anda sudah dinonaktifkan. Hubungi HRD.');
+    }
+
     public function test_field_employee_clocks_in_with_gps(): void
     {
         $this->asStaff()->postJson(route('api.v1.attendances.clock'), [
