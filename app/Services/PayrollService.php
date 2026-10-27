@@ -1,0 +1,195 @@
+<?php
+
+namespace App\Services;
+
+use App\Enums\PayFrequency;
+use App\Enums\PayrollStatus;
+use App\Exceptions\BusinessRuleException;
+use App\Models\Employee;
+use App\Models\PayrollLine;
+use App\Models\PayrollRun;
+use App\Models\User;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Alur penggajian: Direksi membuat periode dan mengisi angka, Direksi lain mengonfirmasi bila slipnya ikut, lalu Finance mencatat pembayaran.
+ */
+class PayrollService
+{
+    public const MAX_MONTHLY_PERIOD_DAYS = 31;
+
+    public function __construct(private PayrollCalculator $calculator) {}
+
+    public function create(PayFrequency $frequency, CarbonImmutable $periodStart, CarbonImmutable $periodEnd, CarbonImmutable $payDate, User $actor): PayrollRun
+    {
+        $this->ensureDirector($actor);
+
+        if ($frequency === PayFrequency::Weekly) {
+            if (! $periodStart->isFriday()) {
+                throw new BusinessRuleException('Periode Harian Lepas dimulai hari Jumat dan berakhir hari Kamis.');
+            }
+
+            $periodEnd = $periodStart->addDays(6);
+        }
+
+        if ($periodEnd->lessThan($periodStart) || $periodStart->diffInDays($periodEnd) + 1 > self::MAX_MONTHLY_PERIOD_DAYS) {
+            throw new BusinessRuleException('Periode gaji tidak valid. Tanggal akhir harus setelah tanggal awal dan paling lama '.self::MAX_MONTHLY_PERIOD_DAYS.' hari.');
+        }
+
+        $overlap = PayrollRun::query()
+            ->where('frequency', $frequency)
+            ->whereDate('period_start', '<=', $periodEnd)
+            ->whereDate('period_end', '>=', $periodStart)
+            ->first();
+
+        if ($overlap !== null) {
+            throw new BusinessRuleException("Periode ini bertabrakan dengan penggajian {$overlap->code} ({$overlap->periodLabel()}).");
+        }
+
+        return DB::transaction(function () use ($frequency, $periodStart, $periodEnd, $payDate, $actor): PayrollRun {
+            $run = PayrollRun::create([
+                'code' => ($frequency === PayFrequency::Weekly ? 'GJH/' : 'GJ/').$periodStart->format('Ymd'),
+                'frequency' => $frequency,
+                'period_start' => $periodStart,
+                'period_end' => $periodEnd,
+                'pay_date' => $payDate,
+                'status' => PayrollStatus::Draft,
+                'created_by_user_id' => $actor->id,
+            ]);
+
+            $this->generate($run, $actor);
+
+            return $run;
+        });
+    }
+
+    /**
+     * Membuat/menyegarkan slip untuk semua karyawan aktif yang punya data gaji dan sesuai jenis periode.
+     * Isian Direksi pada slip yang sudah ada dipertahankan.
+     *
+     * @return array{lines: int, missing_profiles: list<string>}
+     */
+    public function generate(PayrollRun $run, User $actor): array
+    {
+        $this->ensureDirector($actor);
+        $this->ensureDraft($run);
+
+        $employees = Employee::query()
+            ->with(['department', 'position', 'payrollProfile'])
+            ->where(fn ($query) => $query->whereNull('join_date')->orWhereDate('join_date', '<=', $run->period_end))
+            ->where(fn ($query) => $query->whereNull('resign_date')->orWhereDate('resign_date', '>=', $run->period_start))
+            ->where(fn ($query) => $query->where('is_active', true)->orWhereNotNull('resign_date'))
+            ->get()
+            ->filter(fn (Employee $employee): bool => PayFrequency::forEmploymentType($employee->employment_type) === $run->frequency);
+
+        $missingProfiles = $employees->filter(fn (Employee $employee): bool => $employee->payrollProfile === null)
+            ->map(fn (Employee $employee): string => "{$employee->name} ({$employee->nik})")->values()->all();
+        $included = $employees->filter(fn (Employee $employee): bool => $employee->payrollProfile?->is_included === true);
+
+        DB::transaction(function () use ($run, $included): void {
+            $run->lines()->whereNotIn('employee_id', $included->pluck('id'))->delete();
+
+            foreach ($included as $employee) {
+                $line = $run->lines()->firstOrNew(['employee_id' => $employee->id]);
+                $line->setRelation('employee', $employee);
+                $this->calculator->fillFromSystem($line, $run, $employee, $employee->payrollProfile);
+                $line->save();
+            }
+        });
+
+        return ['lines' => $included->count(), 'missing_profiles' => $missingProfiles];
+    }
+
+    /**
+     * @param  array{base_pay?: int, extra_allowance?: int, extra_allowance_note?: string|null, deduction?: int, deduction_note?: string|null, cooperative_deduction?: int, pph21_override?: int|null}  $data
+     */
+    public function updateLine(PayrollLine $line, array $data, User $actor): PayrollLine
+    {
+        $this->ensureDirector($actor);
+        $this->ensureDraft($line->payrollRun);
+
+        if ($line->employee_id === $actor->employee?->id) {
+            throw new BusinessRuleException('Anda tidak dapat mengubah slip gaji Anda sendiri. Minta Direksi lain.');
+        }
+
+        $line->fill(collect($data)->only(['base_pay', 'extra_allowance', 'extra_allowance_note', 'deduction', 'deduction_note', 'cooperative_deduction', 'pph21_override'])->all());
+        $this->calculator->recalculate($line, $line->payrollRun);
+        $line->save();
+
+        return $line;
+    }
+
+    public function finalize(PayrollRun $run, User $actor): PayrollRun
+    {
+        $this->ensureDirector($actor);
+        $this->ensureDraft($run);
+
+        $lines = $run->lines()->get();
+
+        if ($lines->isEmpty()) {
+            throw new BusinessRuleException('Belum ada slip gaji di periode ini.');
+        }
+
+        if ($actor->employee !== null && $lines->contains('employee_id', $actor->employee->id)) {
+            throw new BusinessRuleException('Periode ini memuat slip gaji Anda sendiri. Minta Direksi lain untuk mengonfirmasi.');
+        }
+
+        $negative = $lines->filter(fn (PayrollLine $line): bool => $line->net_pay < 0);
+
+        if ($negative->isNotEmpty()) {
+            throw new BusinessRuleException('Gaji bersih minus untuk: '.$negative->pluck('employee_name')->implode(', ').'. Perbaiki potongannya dulu.');
+        }
+
+        $run->update(['status' => PayrollStatus::Final, 'confirmed_by_user_id' => $actor->id, 'confirmed_at' => now()]);
+
+        return $run;
+    }
+
+    public function reopen(PayrollRun $run, User $actor): PayrollRun
+    {
+        $this->ensureDirector($actor);
+
+        if ($run->status !== PayrollStatus::Final) {
+            throw new BusinessRuleException('Hanya penggajian yang sudah dikonfirmasi dan belum dibayar yang bisa dibuka kembali.');
+        }
+
+        $run->update(['status' => PayrollStatus::Draft, 'confirmed_by_user_id' => null, 'confirmed_at' => null]);
+
+        return $run;
+    }
+
+    public function markPaid(PayrollRun $run, User $actor, CarbonImmutable $paidOn, string $reference): PayrollRun
+    {
+        if (! $actor->hasRole(User::ROLE_FINANCE)) {
+            throw new BusinessRuleException('Pembayaran gaji hanya dicatat oleh Finance.');
+        }
+
+        if ($run->status !== PayrollStatus::Final) {
+            throw new BusinessRuleException('Penggajian harus dikonfirmasi Direksi sebelum dibayar.');
+        }
+
+        $run->update([
+            'status' => PayrollStatus::Paid,
+            'paid_by_user_id' => $actor->id,
+            'paid_at' => $paidOn,
+            'payment_reference' => $reference,
+        ]);
+
+        return $run;
+    }
+
+    private function ensureDirector(User $actor): void
+    {
+        if (! $actor->hasRole(User::ROLE_DIRECTOR)) {
+            throw new BusinessRuleException('Penggajian hanya dapat diisi dan dikonfirmasi oleh Direksi.');
+        }
+    }
+
+    private function ensureDraft(PayrollRun $run): void
+    {
+        if (! $run->isDraft()) {
+            throw new BusinessRuleException('Penggajian sudah dikonfirmasi. Buka kembali dulu bila perlu diubah.');
+        }
+    }
+}

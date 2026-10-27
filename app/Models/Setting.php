@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Cache;
 
 /**
- * Pengaturan perusahaan yang diubah HRD/IT dari panel tanpa mengubah kode, misalnya uang makan lembur.
+ * Pengaturan perusahaan yang diubah HRD/IT dari panel tanpa mengubah kode, misalnya uang makan lembur dan persentase BPJS.
  */
 #[Fillable(['key', 'value'])]
 class Setting extends Model
@@ -23,6 +23,16 @@ class Setting extends Model
         'overtime.meal_excluded_departments' => ['Delivery'],
         'overtime.sunday_multiplier' => 2,
         'overtime.holiday_multiplier' => 1,
+        'payroll.bpjs_health_company_rate' => 4,
+        'payroll.bpjs_health_employee_rate' => 1,
+        'payroll.bpjs_health_wage_cap' => 12_000_000,
+        'payroll.bpjs_jht_company_rate' => 3.7,
+        'payroll.bpjs_jht_employee_rate' => 2,
+        'payroll.bpjs_jp_company_rate' => 2,
+        'payroll.bpjs_jp_employee_rate' => 1,
+        'payroll.bpjs_jp_wage_cap' => 10_547_400,
+        'payroll.bpjs_jkk_rate' => 0.24,
+        'payroll.bpjs_jkm_rate' => 0.3,
     ];
 
     private const CACHE_KEY = 'settings.all';

@@ -42,6 +42,7 @@ class AdminPanelProvider extends PanelProvider
                 NavigationGroup::make('Pengajuan'),
                 NavigationGroup::make('Absensi'),
                 NavigationGroup::make('Lapangan'),
+                NavigationGroup::make('Payroll'),
                 NavigationGroup::make('Karyawan'),
                 NavigationGroup::make('Pengaturan'),
                 NavigationGroup::make('Sistem'),

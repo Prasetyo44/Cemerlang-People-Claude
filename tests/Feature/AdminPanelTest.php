@@ -56,7 +56,7 @@ class AdminPanelTest extends TestCase
             ApprovalRuleResource::getUrl('create'),
             UserResource::getUrl('index'),
             '/cabang', '/departemen', '/jabatan', '/shift', '/hari-libur', '/jenis-cuti', '/saldo-cuti', '/mesin-absensi',
-            '/lembur', '/rekap-lembur', '/aturan-lembur', '/reimbursement', '/kunjungan',
+            '/lembur', '/rekap-lembur', '/aturan-lembur', '/reimbursement', '/kunjungan', '/slip-gaji',
         ] as $url) {
             $this->get($url)->assertOk();
         }

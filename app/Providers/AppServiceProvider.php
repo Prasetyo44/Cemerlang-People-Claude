@@ -10,11 +10,14 @@ use App\Models\Branch;
 use App\Models\CustomerVisit;
 use App\Models\Department;
 use App\Models\Employee;
+use App\Models\EmployeePayrollProfile;
 use App\Models\EmployeeRequest;
 use App\Models\Holiday;
 use App\Models\LeaveBalance;
 use App\Models\LeaveType;
 use App\Models\OvertimeRequest;
+use App\Models\PayrollLine;
+use App\Models\PayrollRun;
 use App\Models\Position;
 use App\Models\Reimbursement;
 use App\Models\ReimbursementItem;
@@ -22,10 +25,12 @@ use App\Models\Shift;
 use App\Models\User;
 use App\Policies\AttendancePolicy;
 use App\Policies\CustomerVisitPolicy;
+use App\Policies\EmployeePayrollProfilePolicy;
 use App\Policies\EmployeePolicy;
 use App\Policies\EmployeeRequestPolicy;
 use App\Policies\HrdManagedPolicy;
 use App\Policies\OvertimeRequestPolicy;
+use App\Policies\PayrollRunPolicy;
 use App\Policies\ReimbursementPolicy;
 use App\Policies\SuperAdminPolicy;
 use Filament\Notifications\Notification;
@@ -79,5 +84,8 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Reimbursement::class, ReimbursementPolicy::class);
         Gate::policy(ReimbursementItem::class, ReimbursementPolicy::class);
         Gate::policy(CustomerVisit::class, CustomerVisitPolicy::class);
+        Gate::policy(EmployeePayrollProfile::class, EmployeePayrollProfilePolicy::class);
+        Gate::policy(PayrollRun::class, PayrollRunPolicy::class);
+        Gate::policy(PayrollLine::class, PayrollRunPolicy::class);
     }
 }
