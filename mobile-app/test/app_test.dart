@@ -1,0 +1,105 @@
+import 'dart:convert';
+
+import 'package:cemerlang_people/core/api_client.dart';
+import 'package:cemerlang_people/core/session.dart';
+import 'package:cemerlang_people/main.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:intl/date_symbol_data_local.dart';
+
+Map<String, dynamic> employee({String mode = 'lapangan'}) => {
+      'id': 1,
+      'nik': 'TGR-0012',
+      'name': 'Agus Salim',
+      'department': 'Sales Retail',
+      'branch': 'Tangerang',
+      'position': 'Sales',
+      'attendance_mode': mode,
+      'attendance_mode_label': mode == 'lapangan' ? 'GPS (lapangan)' : 'Mesin',
+      'can_submit_overtime': false,
+      'shift': {'name': 'Pagi', 'start_time': '08:00', 'end_time': '17:00'},
+      'leave_balance': {'year': 2026, 'remaining_days': 12, 'used_days': 0},
+    };
+
+void main() {
+  setUpAll(() => initializeDateFormatting('id_ID'));
+
+  testWidgets('login with NIK binds this phone and opens the home menu', (tester) async {
+    FlutterSecureStorage.setMockInitialValues({});
+    late Map<String, dynamic> loginBody;
+    final session = Session(
+      api: ApiClient(client: MockClient((request) async {
+        loginBody = jsonDecode(request.body) as Map<String, dynamic>;
+        return http.Response(jsonEncode({'token': '1|token', 'employee': employee()}), 200);
+      })),
+    );
+    await session.init();
+
+    await tester.pumpWidget(CemerlangPeopleApp(session: session));
+    await tester.pumpAndSettle();
+    expect(find.text('Masuk dengan NIK atau email kantor'), findsOneWidget);
+
+    await tester.tap(find.text('Masuk'));
+    await tester.pump();
+    expect(find.text('Wajib diisi'), findsNWidgets(2));
+
+    await tester.enterText(find.byType(TextFormField).at(0), ' TGR-0012 ');
+    await tester.enterText(find.byType(TextFormField).at(1), 'rahasia123');
+    await tester.tap(find.text('Masuk'));
+    await tester.pumpAndSettle();
+
+    expect(loginBody['login'], 'TGR-0012');
+    expect(loginBody['device_id'], hasLength(32));
+    expect(find.text('Agus Salim'), findsOneWidget);
+    expect(find.text('Absen GPS'), findsOneWidget);
+    expect(find.text('Sisa cuti 2026: 12 hari'), findsOneWidget);
+  });
+
+  testWidgets('wrong password shows the server message', (tester) async {
+    FlutterSecureStorage.setMockInitialValues({});
+    final session = Session(
+      api: ApiClient(client: MockClient((_) async => http.Response(jsonEncode({'message': 'Email/NIK atau kata sandi salah.'}), 422))),
+    );
+    await session.init();
+
+    await tester.pumpWidget(CemerlangPeopleApp(session: session));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField).at(0), 'TGR-0012');
+    await tester.enterText(find.byType(TextFormField).at(1), 'salah');
+    await tester.tap(find.text('Masuk'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Email/NIK atau kata sandi salah.'), findsOneWidget);
+    expect(session.isLoggedIn, isFalse);
+  });
+
+  testWidgets('office staff see machine attendance history instead of GPS buttons', (tester) async {
+    FlutterSecureStorage.setMockInitialValues({'token': '1|token', 'device_id': 'abc'});
+    final session = Session(
+      api: ApiClient(client: MockClient((request) async {
+        if (request.url.path.endsWith('/me')) {
+          return http.Response(jsonEncode({'data': employee(mode: 'mesin')}), 200);
+        }
+        return http.Response(jsonEncode({
+          'data': [
+            {'work_date': '2026-11-03', 'status': 'terlambat', 'status_label': 'Terlambat', 'check_in_at': '2026-11-03T08:12:00+07:00', 'check_out_at': null, 'late_minutes': 12},
+          ],
+        }), 200);
+      })),
+    );
+    await session.init();
+
+    await tester.pumpWidget(CemerlangPeopleApp(session: session));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Absensi Saya'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Absen masuk'), findsNothing);
+    expect(find.textContaining('memakai mesin'), findsOneWidget);
+    expect(find.text('Terlambat'), findsOneWidget);
+    expect(find.textContaining('terlambat 12 menit'), findsOneWidget);
+  });
+}

@@ -59,7 +59,8 @@ class MobileApiTest extends TestCase
         $this->postJson(route('api.v1.auth.login'), $this->credentials('hp-satu'))
             ->assertOk()
             ->assertJsonPath('employee.nik', 'TGR-0012')
-            ->assertJsonPath('employee.leave_balance.remaining_days', 12);
+            ->assertJsonPath('employee.leave_balance.remaining_days', 12)
+            ->assertJsonPath('employee.can_submit_overtime', false);
 
         $this->postJson(route('api.v1.auth.login'), $this->credentials('hp-dua'))
             ->assertForbidden()

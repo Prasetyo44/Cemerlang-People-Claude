@@ -1,0 +1,347 @@
+import 'package:flutter/material.dart';
+
+import '../core/format.dart';
+import '../core/widgets.dart';
+import '../main.dart';
+import 'request_detail.dart';
+
+const Map<String, String> overtimeTimings = {
+  'setelah_shift': 'Setelah jam kerja',
+  'sebelum_shift': 'Sebelum jam kerja',
+  'hari_libur': 'Hari libur',
+};
+
+const Map<String, String> overtimeResults = {
+  'selesai': 'Selesai',
+  'belum_selesai': 'Belum selesai',
+  'tidak_terlaksana': 'Tidak terlaksana',
+};
+
+/// SPL lembur: daftar SPL yang Anda ajukan atau ikuti. Kepala ke atas bisa mengajukan SPL dan mengisi hasil lembur.
+class OvertimeScreen extends StatefulWidget {
+  const OvertimeScreen({super.key});
+
+  @override
+  State<OvertimeScreen> createState() => _OvertimeScreenState();
+}
+
+class _OvertimeScreenState extends State<OvertimeScreen> {
+  final _list = GlobalKey<RemoteListState>();
+
+  @override
+  Widget build(BuildContext context) {
+    final session = SessionScope.of(context);
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Lembur (SPL)')),
+      floatingActionButton: session.canSubmitOvertime
+          ? FloatingActionButton.extended(
+              icon: const Icon(Icons.add),
+              label: const Text('Ajukan SPL'),
+              onPressed: () async {
+                final created = await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => const OvertimeForm()));
+                if (created == true) {
+                  await _list.currentState?.reload();
+                }
+              },
+            )
+          : null,
+      body: RemoteList(
+        key: _list,
+        load: () async => dataOf(await session.api.get('overtime')),
+        emptyMessage: 'Belum ada SPL lembur.',
+        itemBuilder: (context, item) => ListTile(
+          title: Text('${item['code']} · ${dateLabel(item['work_date'] as String)}'),
+          subtitle: Text('${item['timing_label']} · ${timeLabel(item['start_at'] as String)}–${timeLabel(item['end_at'] as String)}\n${item['work_description']}'),
+          isThreeLine: true,
+          trailing: StatusChip(item['status'] as String?, item['status_label'] as String?),
+          onTap: () async {
+            final changed = await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => _OvertimeDetail(item: item)));
+            if (changed == true) {
+              await _list.currentState?.reload();
+            }
+          },
+        ),
+      ),
+    );
+  }
+}
+
+class _OvertimeDetail extends StatelessWidget {
+  const _OvertimeDetail({required this.item});
+
+  final Map<String, dynamic> item;
+
+  Future<void> _recordResult(BuildContext context, Map<String, dynamic> participant) async {
+    final changed = await showDialog<bool>(context: context, builder: (_) => _ResultDialog(participant: participant));
+    if (changed == true && context.mounted) {
+      Navigator.pop(context, true);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final session = SessionScope.of(context);
+    final participants = (item['participants'] as List<dynamic>? ?? const []).cast<Map<String, dynamic>>();
+    final isApproved = item['status'] == 'disetujui';
+
+    return RequestDetail(
+      item: {...item, 'kind_label': 'Lembur ${item['timing_label']}'},
+      cancelPath: 'overtime/${item['id']}/cancel',
+      extra: [
+        InfoRow('Tanggal', dateLabel(item['work_date'] as String)),
+        InfoRow('Jam', '${timeLabel(item['start_at'] as String)}–${timeLabel(item['end_at'] as String)} (istirahat ${item['break_minutes']} menit)'),
+        InfoRow('Lokasi', item['location'] as String),
+        InfoRow('Pekerjaan', item['work_description'] as String),
+        InfoRow('Diajukan oleh', '${item['requester']} · ${item['department']}'),
+        const Divider(height: 32),
+        Text('Peserta (${participants.length})', style: Theme.of(context).textTheme.titleSmall),
+        for (final participant in participants)
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text('${(participant['employee'] as Map)['name']}'),
+            subtitle: Text([
+              '${participant['paid_hours']} jam dibayar × ${participant['multiplier']}',
+              if ((participant['meal_allowance'] as int? ?? 0) > 0) 'uang makan ${rupiah(participant['meal_allowance'] as int)}',
+              if (participant['calculation_note'] != null) participant['calculation_note'],
+              if (participant['result_label'] != null) 'Hasil: ${participant['result_label']} · ${participant['result_note'] ?? ''}',
+            ].join('\n')),
+            trailing: isApproved && session.canSubmitOvertime
+                ? IconButton(tooltip: 'Isi hasil lembur', icon: const Icon(Icons.fact_check_outlined), onPressed: () => _recordResult(context, participant))
+                : null,
+          ),
+      ],
+    );
+  }
+}
+
+class _ResultDialog extends StatefulWidget {
+  const _ResultDialog({required this.participant});
+
+  final Map<String, dynamic> participant;
+
+  @override
+  State<_ResultDialog> createState() => _ResultDialogState();
+}
+
+class _ResultDialogState extends State<_ResultDialog> {
+  final _form = GlobalKey<FormState>();
+  late String _result = widget.participant['result'] as String? ?? 'selesai';
+  late final _note = TextEditingController(text: widget.participant['result_note'] as String?);
+  late final _followUp = TextEditingController(text: widget.participant['follow_up'] as String?);
+  bool _busy = false;
+
+  @override
+  void dispose() {
+    _note.dispose();
+    _followUp.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    if (!_form.currentState!.validate()) {
+      return;
+    }
+    setState(() => _busy = true);
+    try {
+      await SessionScope.of(context).api.post('overtime/participants/${widget.participant['id']}/result', {
+        'result': _result,
+        'note': _note.text.trim(),
+        if (_followUp.text.trim().isNotEmpty) 'follow_up': _followUp.text.trim(),
+      });
+      if (mounted) {
+        showMessage(context, 'Hasil lembur disimpan.');
+        Navigator.pop(context, true);
+      }
+    } on Object catch (error) {
+      if (mounted) {
+        showError(context, error);
+        setState(() => _busy = false);
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text('Hasil lembur ${(widget.participant['employee'] as Map)['name']}'),
+      content: Form(
+        key: _form,
+        child: SingleChildScrollView(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            DropdownButtonFormField<String>(
+              initialValue: _result,
+              decoration: const InputDecoration(labelText: 'Hasil'),
+              items: [for (final entry in overtimeResults.entries) DropdownMenuItem(value: entry.key, child: Text(entry.value))],
+              onChanged: (value) => setState(() => _result = value!),
+            ),
+            const SizedBox(height: 12),
+            TextFormField(controller: _note, decoration: const InputDecoration(labelText: 'Keterangan hasil'), maxLines: 2, validator: requiredText),
+            const SizedBox(height: 12),
+            TextFormField(controller: _followUp, decoration: const InputDecoration(labelText: 'Tindak lanjut (boleh kosong)'), maxLines: 2),
+          ]),
+        ),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Batal')),
+        FilledButton(onPressed: _busy ? null : _save, child: const Text('Simpan')),
+      ],
+    );
+  }
+}
+
+class OvertimeForm extends StatefulWidget {
+  const OvertimeForm({super.key});
+
+  @override
+  State<OvertimeForm> createState() => _OvertimeFormState();
+}
+
+class _OvertimeFormState extends State<OvertimeForm> {
+  final _form = GlobalKey<FormState>();
+  final _description = TextEditingController();
+  final _location = TextEditingController();
+  final _break = TextEditingController(text: '0');
+  late final Future<List<dynamic>> _candidates = SessionScope.of(context).api.get('overtime/participants').then(dataOf);
+  final Set<int> _participantIds = {};
+  String _timing = 'setelah_shift';
+  DateTime? _date;
+  TimeOfDay? _start;
+  TimeOfDay? _end;
+  bool _busy = false;
+
+  @override
+  void dispose() {
+    _description.dispose();
+    _location.dispose();
+    _break.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    if (!_form.currentState!.validate()) {
+      return;
+    }
+    if (_date == null || _start == null || _end == null) {
+      showMessage(context, 'Lengkapi tanggal, jam mulai, dan jam selesai.', error: true);
+      return;
+    }
+    if (_participantIds.isEmpty) {
+      showMessage(context, 'Pilih minimal satu peserta lembur.', error: true);
+      return;
+    }
+
+    setState(() => _busy = true);
+    try {
+      await SessionScope.of(context).api.post('overtime', {
+        'work_date': apiDate(_date!),
+        'timing': _timing,
+        'start_time': apiTime(_start!.hour, _start!.minute),
+        'end_time': apiTime(_end!.hour, _end!.minute),
+        'break_minutes': int.tryParse(_break.text) ?? 0,
+        'work_description': _description.text.trim(),
+        'location': _location.text.trim(),
+        'participant_ids': _participantIds.toList(),
+      });
+      if (mounted) {
+        showMessage(context, 'SPL terkirim untuk persetujuan.');
+        Navigator.pop(context, true);
+      }
+    } on Object catch (error) {
+      if (mounted) {
+        showError(context, error);
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _busy = false);
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Ajukan SPL')),
+      body: Form(
+        key: _form,
+        child: ListView(padding: const EdgeInsets.all(16), children: [
+          DropdownButtonFormField<String>(
+            initialValue: _timing,
+            decoration: const InputDecoration(labelText: 'Jenis lembur'),
+            items: [for (final entry in overtimeTimings.entries) DropdownMenuItem(value: entry.key, child: Text(entry.value))],
+            onChanged: (value) => setState(() => _timing = value!),
+          ),
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            icon: const Icon(Icons.event),
+            label: Text(_date == null ? 'Tanggal lembur' : dateLabel(_date!.toIso8601String())),
+            onPressed: () async {
+              final now = DateTime.now();
+              final date = await showDatePicker(context: context, firstDate: DateTime(now.year, now.month, now.day), lastDate: now.add(const Duration(days: 60)), initialDate: _date ?? now);
+              if (date != null) {
+                setState(() => _date = date);
+              }
+            },
+          ),
+          const SizedBox(height: 12),
+          Row(children: [
+            Expanded(
+              child: OutlinedButton(
+                onPressed: () async {
+                  final time = await showTimePicker(context: context, initialTime: _start ?? const TimeOfDay(hour: 17, minute: 0));
+                  if (time != null) {
+                    setState(() => _start = time);
+                  }
+                },
+                child: Text(_start == null ? 'Jam mulai' : 'Mulai ${_start!.format(context)}'),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: OutlinedButton(
+                onPressed: () async {
+                  final time = await showTimePicker(context: context, initialTime: _end ?? const TimeOfDay(hour: 20, minute: 0));
+                  if (time != null) {
+                    setState(() => _end = time);
+                  }
+                },
+                child: Text(_end == null ? 'Jam selesai' : 'Selesai ${_end!.format(context)}'),
+              ),
+            ),
+          ]),
+          const SizedBox(height: 12),
+          TextFormField(controller: _break, decoration: const InputDecoration(labelText: 'Istirahat (menit)'), keyboardType: TextInputType.number),
+          const SizedBox(height: 12),
+          TextFormField(controller: _description, decoration: const InputDecoration(labelText: 'Pekerjaan yang dilakukan'), maxLines: 3, validator: requiredText),
+          const SizedBox(height: 12),
+          TextFormField(controller: _location, decoration: const InputDecoration(labelText: 'Lokasi'), validator: requiredText),
+          const SizedBox(height: 16),
+          Text('Peserta (${_participantIds.length} dipilih)', style: Theme.of(context).textTheme.titleSmall),
+          FutureBuilder<List<dynamic>>(
+            future: _candidates,
+            builder: (context, snapshot) {
+              if (snapshot.hasError) {
+                return Text(snapshot.error.toString());
+              }
+              if (!snapshot.hasData) {
+                return const Padding(padding: EdgeInsets.all(16), child: Center(child: CircularProgressIndicator()));
+              }
+              return Column(children: [
+                for (final employee in snapshot.data!.cast<Map<String, dynamic>>())
+                  CheckboxListTile(
+                    contentPadding: EdgeInsets.zero,
+                    value: _participantIds.contains(employee['id']),
+                    title: Text(employee['name'] as String),
+                    subtitle: Text('${employee['nik']} · ${employee['department'] ?? ''}'),
+                    onChanged: (checked) => setState(() => checked == true ? _participantIds.add(employee['id'] as int) : _participantIds.remove(employee['id'])),
+                  ),
+              ]);
+            },
+          ),
+          const SizedBox(height: 16),
+          SubmitButton(label: 'Kirim SPL', busy: _busy, onPressed: _submit),
+        ]),
+      ),
+    );
+  }
+}
