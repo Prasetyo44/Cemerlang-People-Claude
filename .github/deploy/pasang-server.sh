@@ -14,6 +14,15 @@ RELEASE_DIR="$APP/releases/$RELEASE"
 export DEBIAN_FRONTEND=noninteractive COMPOSER_ALLOW_SUPERUSER=1
 
 echo "==> Paket server"
+# Server kecil (RAM < 2 GB) diberi swap 2 GB supaya pemasangan paket tidak kehabisan memori.
+if [ ! -f /swapfile ] && [ "$(awk '/MemTotal/ {print $2}' /proc/meminfo)" -lt 2000000 ]; then
+    fallocate -l 2G /swapfile
+    chmod 600 /swapfile
+    mkswap /swapfile > /dev/null
+    swapon /swapfile
+    echo '/swapfile none swap sw 0 0' >> /etc/fstab
+fi
+
 if ! command -v php8.3 > /dev/null || ! command -v nginx > /dev/null || ! command -v composer > /dev/null; then
     apt-get update -qq
     apt-get install -y -qq nginx composer unzip certbot python3-certbot-nginx \
