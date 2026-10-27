@@ -1,0 +1,59 @@
+name: Server uji coba
+
+# Memasang/memperbarui web Cemerlang People di VPS uji coba setiap ada perubahan di cabang uji coba atau main.
+# Butuh 2 Secrets di GitHub: VPS_HOST (IP server) dan VPS_ROOT_PASSWORD (kata sandi root dari penyedia VPS).
+# Selama Secrets belum diisi, alur ini dilewati tanpa error.
+
+on:
+  push:
+    branches: [main, fitur/uji-coba]
+  workflow_dispatch:
+    inputs:
+      reset_data:
+        description: Hapus semua data di server uji coba lalu isi ulang data contoh
+        type: boolean
+        default: false
+
+concurrency:
+  group: server-uji-coba
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Pasang ke VPS
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      VPS_HOST: ${{ secrets.VPS_HOST }}
+      VPS_ROOT_PASSWORD: ${{ secrets.VPS_ROOT_PASSWORD }}
+    steps:
+      - name: Cek Secrets
+        id: check
+        run: |
+          if [ -z "$VPS_HOST" ] || [ -z "$VPS_ROOT_PASSWORD" ]; then
+            echo "::notice::Secrets VPS_HOST dan VPS_ROOT_PASSWORD belum diisi. Server uji coba dilewati."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.check.outputs.ready == 'true'
+
+      - name: Kirim rilis ke server
+        if: steps.check.outputs.ready == 'true'
+        env:
+          RESET_DATA: ${{ inputs.reset_data || false }}
+        run: |
+          sudo apt-get install -y -qq sshpass > /dev/null
+          release="$(date -u +%Y%m%d%H%M%S)-${GITHUB_SHA::7}"
+          domain="$(echo "$VPS_HOST" | tr '.' '-').sslip.io"
+          git archive --format=tar.gz -o release.tar.gz HEAD
+          export SSHPASS="$VPS_ROOT_PASSWORD"
+          ssh_options="-o StrictHostKeyChecking=accept-new -o ServerAliveInterval=30"
+          sshpass -e scp $ssh_options release.tar.gz .github/deploy/pasang-server.sh "root@$VPS_HOST:/root/"
+          sshpass -e ssh $ssh_options "root@$VPS_HOST" "bash /root/pasang-server.sh /root/release.tar.gz '$release' '$domain' '$RESET_DATA'"
+          echo "### Server uji coba: https://$domain" >> "$GITHUB_STEP_SUMMARY"
