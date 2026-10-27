@@ -1,0 +1,90 @@
+import 'dart:io';
+import 'dart:math';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+
+import 'api_client.dart';
+import 'config.dart';
+
+/// Status login aplikasi: token dan ID perangkat disimpan terenkripsi di HP.
+class Session extends ChangeNotifier {
+  Session({ApiClient? api, FlutterSecureStorage? storage})
+      : api = api ?? ApiClient(),
+        _storage = storage ?? const FlutterSecureStorage() {
+    this.api.onUnauthorized = () => _clear();
+  }
+
+  final ApiClient api;
+  final FlutterSecureStorage _storage;
+
+  Map<String, dynamic>? employee;
+  bool ready = false;
+
+  bool get isLoggedIn => api.token != null && employee != null;
+
+  bool get isFieldEmployee => employee?['attendance_mode'] == 'lapangan';
+
+  bool get canSubmitOvertime => employee?['can_submit_overtime'] == true;
+
+  Future<void> init() async {
+    var deviceId = await _storage.read(key: 'device_id');
+    if (deviceId == null) {
+      final random = Random.secure();
+      deviceId = List.generate(16, (_) => random.nextInt(256).toRadixString(16).padLeft(2, '0')).join();
+      await _storage.write(key: 'device_id', value: deviceId);
+    }
+    api.deviceId = deviceId;
+    api.token = await _storage.read(key: 'token');
+
+    if (api.token != null) {
+      try {
+        await refreshProfile();
+      } on ApiException catch (error) {
+        if (error.statusCode == 401 || error.statusCode == 403) {
+          await _clear();
+        }
+      }
+    }
+
+    ready = true;
+    notifyListeners();
+  }
+
+  Future<void> login(String login, String password) async {
+    final result = await api.post('auth/login', {
+      'login': login.trim(),
+      'password': password,
+      'device_id': api.deviceId,
+      'device_name': 'Android ${Platform.operatingSystemVersion}',
+      'app_version': appVersion,
+    }) as Map<String, dynamic>;
+
+    api.token = result['token'] as String;
+    employee = result['employee'] as Map<String, dynamic>;
+    await _storage.write(key: 'token', value: api.token);
+    notifyListeners();
+  }
+
+  Future<void> refreshProfile() async {
+    final result = await api.get('me') as Map<String, dynamic>;
+    employee = result['data'] as Map<String, dynamic>;
+    notifyListeners();
+  }
+
+  Future<void> logout() async {
+    try {
+      await api.post('auth/logout');
+    } on ApiException {
+      // Token mungkin sudah tidak berlaku; tetap keluar di HP.
+    }
+    await _clear();
+  }
+
+  Future<void> _clear() async {
+    api.token = null;
+    employee = null;
+    await _storage.delete(key: 'token');
+    notifyListeners();
+  }
+}

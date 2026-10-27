@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Enums\PositionLevel;
 use App\Models\Employee;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -34,6 +35,7 @@ class EmployeeResource extends JsonResource
                 'start_time' => substr($this->shift->start_time, 0, 5),
                 'end_time' => substr($this->shift->end_time, 0, 5),
             ],
+            'can_submit_overtime' => $this->user?->isHrd() || $this->positionLevel()->value >= PositionLevel::Kepala->value,
             'leave_balance' => $balance === null ? null : [
                 'year' => $balance->year,
                 'remaining_days' => $balance->remainingDays(),
