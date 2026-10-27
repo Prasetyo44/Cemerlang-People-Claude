@@ -30,6 +30,10 @@ class ApprovalRuleSeeder extends Seeder
             ['label' => 'Manager', 'approver_type' => ApproverType::FirstSupervisorAtLevel, 'position_level' => PositionLevel::Manager],
             ['label' => 'HRD', 'approver_type' => ApproverType::Role, 'role_name' => User::ROLE_HRD],
         ]);
+        $this->rule('Reimbursement: Atasan lalu GM/Direksi', RequestKind::Reimbursement, [
+            ['label' => 'Atasan', 'approver_type' => ApproverType::Supervisor],
+            ['label' => 'GM/Direksi', 'approver_type' => ApproverType::FirstSupervisorAtLevel, 'position_level' => PositionLevel::GeneralManager],
+        ]);
     }
 
     /**

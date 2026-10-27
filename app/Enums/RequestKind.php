@@ -15,6 +15,7 @@ enum RequestKind: string implements HasLabel
     case FieldDuty = 'dinas_luar';
     case AttendanceCorrection = 'koreksi_absensi';
     case Overtime = 'lembur';
+    case Reimbursement = 'reimburse';
 
     public function getLabel(): string
     {
@@ -25,6 +26,7 @@ enum RequestKind: string implements HasLabel
             self::FieldDuty => 'Dinas Luar',
             self::AttendanceCorrection => 'Koreksi Absensi',
             self::Overtime => 'Lembur (SPL)',
+            self::Reimbursement => 'Reimbursement',
         };
     }
 
@@ -47,6 +49,7 @@ enum RequestKind: string implements HasLabel
             self::FieldDuty => 'DL',
             self::AttendanceCorrection => 'KA',
             self::Overtime => 'SPL',
+            self::Reimbursement => 'RB',
         };
     }
 }

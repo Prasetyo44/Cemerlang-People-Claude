@@ -15,6 +15,8 @@ use App\Models\LeaveBalance;
 use App\Models\LeaveType;
 use App\Models\OvertimeRequest;
 use App\Models\Position;
+use App\Models\Reimbursement;
+use App\Models\ReimbursementItem;
 use App\Models\Shift;
 use App\Models\User;
 use App\Policies\AttendancePolicy;
@@ -22,6 +24,7 @@ use App\Policies\EmployeePolicy;
 use App\Policies\EmployeeRequestPolicy;
 use App\Policies\HrdManagedPolicy;
 use App\Policies\OvertimeRequestPolicy;
+use App\Policies\ReimbursementPolicy;
 use App\Policies\SuperAdminPolicy;
 use Filament\Notifications\Notification;
 use Illuminate\Database\Eloquent\Relations\Relation;
@@ -56,6 +59,8 @@ class AppServiceProvider extends ServiceProvider
         Relation::morphMap([
             'employee_request' => EmployeeRequest::class,
             'overtime_request' => OvertimeRequest::class,
+            'reimbursement' => Reimbursement::class,
+            'reimbursement_item' => ReimbursementItem::class,
         ]);
 
         foreach ([Branch::class, Department::class, Position::class, Shift::class, Holiday::class, LeaveType::class, LeaveBalance::class, ApprovalRule::class] as $model) {
@@ -68,5 +73,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Attendance::class, AttendancePolicy::class);
         Gate::policy(EmployeeRequest::class, EmployeeRequestPolicy::class);
         Gate::policy(OvertimeRequest::class, OvertimeRequestPolicy::class);
+        Gate::policy(Reimbursement::class, ReimbursementPolicy::class);
+        Gate::policy(ReimbursementItem::class, ReimbursementPolicy::class);
     }
 }

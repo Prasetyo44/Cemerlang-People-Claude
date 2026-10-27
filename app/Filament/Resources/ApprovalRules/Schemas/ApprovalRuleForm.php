@@ -53,7 +53,7 @@ class ApprovalRuleForm
                                     ->visible(fn (Get $get): bool => in_array(self::approverType($get), [ApproverType::FirstSupervisorAtLevel, ApproverType::SupervisorChainToLevel], true))
                                     ->required(fn (Get $get): bool => in_array(self::approverType($get), [ApproverType::FirstSupervisorAtLevel, ApproverType::SupervisorChainToLevel], true)),
                                 Select::make('role_name')->label('Peran')
-                                    ->options([User::ROLE_HRD => 'HRD', User::ROLE_DIRECTOR => 'Direksi'])
+                                    ->options([User::ROLE_HRD => 'HRD', User::ROLE_DIRECTOR => 'Direksi', User::ROLE_FINANCE => 'Finance'])
                                     ->visible(fn (Get $get): bool => self::approverType($get) === ApproverType::Role)
                                     ->required(fn (Get $get): bool => self::approverType($get) === ApproverType::Role),
                                 Select::make('employee_id')->label('Karyawan')

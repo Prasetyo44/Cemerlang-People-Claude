@@ -42,6 +42,7 @@ class DemoSeeder extends Seeder
         $tinta = $department('TNT', 'Tinta');
         $qcTinta = $department('QCT', 'QC Tinta', $tinta);
         $sales = $department('SLS', 'Sales Retail');
+        $finance = $department('FIN', 'Finance');
 
         $position = fn (string $name, PositionLevel $level): Position => Position::query()->firstOrCreate(['name' => $name], ['level' => $level]);
 
@@ -54,6 +55,7 @@ class DemoSeeder extends Seeder
             ['DEMO006', 'Dewi Lestari', $hrd, $position('Kepala HRD', PositionLevel::Kepala), 'DEMO002', [User::ROLE_HRD]],
             ['DEMO007', 'Fajar Nugroho', $hrd, $position('Staff HRD', PositionLevel::Staff), 'DEMO006', [User::ROLE_HRD]],
             ['DEMO008', 'Agus Salim', $sales, $position('Sales Retail', PositionLevel::Staff), 'DEMO003', []],
+            ['DEMO009', 'Maya Puspita', $finance, $position('Staff Finance', PositionLevel::Staff), 'DEMO002', [User::ROLE_FINANCE]],
         ];
 
         foreach ($people as [$nik, $name, $dept, $pos, $supervisorNik, $roles]) {
