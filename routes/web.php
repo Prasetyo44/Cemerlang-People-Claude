@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AttachmentController;
+use App\Http\Controllers\PayslipPrintController;
 use App\Http\Controllers\ReimbursementPrintController;
 use Illuminate\Support\Facades\Route;
 
@@ -13,3 +14,7 @@ Route::get('lampiran/{attachment}', [AttachmentController::class, 'show'])
 Route::get('reimbursement/{reimbursement}/cetak', ReimbursementPrintController::class)
     ->middleware('auth')
     ->name('reimbursements.print');
+
+Route::get('slip-gaji/{payrollLine}/cetak', PayslipPrintController::class)
+    ->middleware('auth')
+    ->name('payslips.print');

@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\V1\EmployeeRequestController;
 use App\Http\Controllers\Api\V1\LeaveTypeController;
 use App\Http\Controllers\Api\V1\MachineLogController;
 use App\Http\Controllers\Api\V1\OvertimeController;
+use App\Http\Controllers\Api\V1\PayslipController;
 use App\Http\Controllers\Api\V1\ProfileController;
 use App\Http\Controllers\Api\V1\ReimbursementController;
 use App\Http\Middleware\AuthenticateMachine;
@@ -48,6 +49,9 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         Route::get('visits/options', [CustomerVisitController::class, 'options'])->name('visits.options');
         Route::get('visits', [CustomerVisitController::class, 'index'])->name('visits.index');
         Route::post('visits', [CustomerVisitController::class, 'store'])->middleware('throttle:60,60')->name('visits.store');
+
+        Route::get('payslips', [PayslipController::class, 'index'])->name('payslips.index');
+        Route::get('payslips/{payrollLine}', [PayslipController::class, 'show'])->name('payslips.show');
 
         Route::get('approvals', [ApprovalController::class, 'index'])->name('approvals.index');
         Route::post('approvals/{approvalStep}/approve', [ApprovalController::class, 'approve'])->name('approvals.approve');

@@ -10,6 +10,7 @@ use App\Models\ApprovalRule;
 use App\Models\Branch;
 use App\Models\Department;
 use App\Models\Employee;
+use App\Models\EmployeePayrollProfile;
 use App\Models\LeaveBalance;
 use App\Models\Position;
 use App\Models\Shift;
@@ -78,6 +79,17 @@ class DemoSeeder extends Seeder
             ]);
 
             LeaveBalance::query()->firstOrCreate(['employee_id' => $employee->id, 'year' => now()->year], ['entitled_days' => 12]);
+
+            EmployeePayrollProfile::query()->firstOrCreate(['employee_id' => $employee->id], [
+                'base_salary' => 5_500_000 + 500_000 * (9 - (int) substr($nik, 4)),
+                'fixed_allowance' => 500_000,
+                'overtime_hourly_rate' => 35_000,
+                'bpjs_health' => true,
+                'bpjs_employment' => true,
+                'bpjs_pension' => true,
+                'bank_account_number' => '00000000'.substr($nik, 5),
+                'bank_account_name' => $name,
+            ]);
         }
 
         $admin = User::query()->firstOrCreate(['email' => 'it@demo.cemerlang.test'], ['name' => 'Tim IT', 'password' => 'password']);
