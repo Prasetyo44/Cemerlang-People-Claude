@@ -28,3 +28,7 @@ _ide_helper.php
 Homestead.json
 Homestead.yaml
 Thumbs.db
+/machine-bridge/config.json
+/machine-bridge/queue.sqlite3*
+/machine-bridge/bridge.lock
+/machine-bridge/__pycache__
