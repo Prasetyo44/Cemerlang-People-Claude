@@ -20,6 +20,7 @@ use App\Policies\EmployeePolicy;
 use App\Policies\EmployeeRequestPolicy;
 use App\Policies\HrdManagedPolicy;
 use App\Policies\SuperAdminPolicy;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 
@@ -38,6 +39,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        Relation::morphMap([
+            'employee_request' => EmployeeRequest::class,
+        ]);
+
         foreach ([Branch::class, Department::class, Position::class, Shift::class, Holiday::class, LeaveType::class, LeaveBalance::class, ApprovalRule::class] as $model) {
             Gate::policy($model, HrdManagedPolicy::class);
         }

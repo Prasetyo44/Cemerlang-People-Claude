@@ -2,15 +2,17 @@
 
 namespace App\Models;
 
+use App\Contracts\Approvable;
 use App\Enums\ApprovalStepStatus;
 use App\Enums\RequestKind;
 use App\Enums\RequestStatus;
+use App\Filament\Resources\EmployeeRequests\EmployeeRequestResource;
+use App\Services\EmployeeRequestService;
 use Database\Factories\EmployeeRequestFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -21,7 +23,7 @@ use Spatie\Activitylog\Traits\LogsActivity;
  * Satu pengajuan karyawan (cuti, izin, sakit, dinas luar, koreksi absensi) beserta tahapan approval-nya.
  */
 #[Fillable(['code', 'employee_id', 'kind', 'leave_type_id', 'start_date', 'end_date', 'days', 'reason', 'status', 'created_by_user_id', 'decided_at'])]
-class EmployeeRequest extends Model
+class EmployeeRequest extends Model implements Approvable
 {
     /** @use HasFactory<EmployeeRequestFactory> */
     use HasFactory, LogsActivity, SoftDeletes;
@@ -60,11 +62,11 @@ class EmployeeRequest extends Model
     }
 
     /**
-     * @return HasMany<ApprovalStep, $this>
+     * @return MorphMany<ApprovalStep, $this>
      */
-    public function approvalSteps(): HasMany
+    public function approvalSteps(): MorphMany
     {
-        return $this->hasMany(ApprovalStep::class)->orderBy('sort_order');
+        return $this->morphMany(ApprovalStep::class, 'approvable')->orderBy('sort_order');
     }
 
     /**
@@ -86,5 +88,41 @@ class EmployeeRequest extends Model
     public function currentStep(): ?ApprovalStep
     {
         return $this->approvalSteps->firstWhere('status', ApprovalStepStatus::Pending);
+    }
+
+    public function approvalKind(): RequestKind
+    {
+        return $this->kind;
+    }
+
+    public function approvalRequester(): Employee
+    {
+        return $this->employee;
+    }
+
+    public function approvalExcludedEmployeeIds(): array
+    {
+        return [$this->employee_id];
+    }
+
+    public function approvalSummary(): string
+    {
+        $period = $this->start_date->equalTo($this->end_date)
+            ? $this->start_date->translatedFormat('d M Y')
+            : $this->start_date->translatedFormat('d M').' - '.$this->end_date->translatedFormat('d M Y');
+
+        return collect([$this->leaveType?->name ?? $this->kind->getLabel(), $period, $this->days > 0 ? rtrim(rtrim((string) $this->days, '0'), '.').' hari' : null, $this->reason])
+            ->filter()
+            ->implode(' · ');
+    }
+
+    public function approvalUrl(): string
+    {
+        return EmployeeRequestResource::getUrl('view', ['record' => $this]);
+    }
+
+    public function approvalHandler(): string
+    {
+        return EmployeeRequestService::class;
     }
 }
