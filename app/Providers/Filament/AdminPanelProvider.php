@@ -41,6 +41,7 @@ class AdminPanelProvider extends PanelProvider
             ->navigationGroups([
                 NavigationGroup::make('Pengajuan'),
                 NavigationGroup::make('Absensi'),
+                NavigationGroup::make('Lapangan'),
                 NavigationGroup::make('Karyawan'),
                 NavigationGroup::make('Pengaturan'),
                 NavigationGroup::make('Sistem'),

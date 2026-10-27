@@ -7,6 +7,7 @@ use App\Models\ApprovalRule;
 use App\Models\Attendance;
 use App\Models\AttendanceMachine;
 use App\Models\Branch;
+use App\Models\CustomerVisit;
 use App\Models\Department;
 use App\Models\Employee;
 use App\Models\EmployeeRequest;
@@ -20,6 +21,7 @@ use App\Models\ReimbursementItem;
 use App\Models\Shift;
 use App\Models\User;
 use App\Policies\AttendancePolicy;
+use App\Policies\CustomerVisitPolicy;
 use App\Policies\EmployeePolicy;
 use App\Policies\EmployeeRequestPolicy;
 use App\Policies\HrdManagedPolicy;
@@ -61,6 +63,7 @@ class AppServiceProvider extends ServiceProvider
             'overtime_request' => OvertimeRequest::class,
             'reimbursement' => Reimbursement::class,
             'reimbursement_item' => ReimbursementItem::class,
+            'customer_visit' => CustomerVisit::class,
         ]);
 
         foreach ([Branch::class, Department::class, Position::class, Shift::class, Holiday::class, LeaveType::class, LeaveBalance::class, ApprovalRule::class] as $model) {
@@ -75,5 +78,6 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(OvertimeRequest::class, OvertimeRequestPolicy::class);
         Gate::policy(Reimbursement::class, ReimbursementPolicy::class);
         Gate::policy(ReimbursementItem::class, ReimbursementPolicy::class);
+        Gate::policy(CustomerVisit::class, CustomerVisitPolicy::class);
     }
 }
