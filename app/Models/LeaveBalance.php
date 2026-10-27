@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Database\Factories\LeaveBalanceFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -12,7 +13,7 @@ use Spatie\Activitylog\Traits\LogsActivity;
 #[Fillable(['employee_id', 'year', 'entitled_days', 'carried_over_days', 'used_days'])]
 class LeaveBalance extends Model
 {
-    /** @use HasFactory<\Database\Factories\LeaveBalanceFactory> */
+    /** @use HasFactory<LeaveBalanceFactory> */
     use HasFactory, LogsActivity;
 
     protected function casts(): array

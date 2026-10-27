@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\ApprovalStepStatus;
+use Database\Factories\ApprovalStepFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -11,7 +12,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 #[Fillable(['employee_request_id', 'sort_order', 'label', 'approver_employee_id', 'approver_role', 'status', 'acted_by_user_id', 'acted_at', 'note'])]
 class ApprovalStep extends Model
 {
-    /** @use HasFactory<\Database\Factories\ApprovalStepFactory> */
+    /** @use HasFactory<ApprovalStepFactory> */
     use HasFactory;
 
     protected function casts(): array

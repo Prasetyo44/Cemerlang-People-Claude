@@ -1,0 +1,44 @@
+<?php
+
+namespace App\Http\Resources;
+
+use App\Models\Employee;
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
+
+/**
+ * @mixin Employee
+ */
+class EmployeeResource extends JsonResource
+{
+    /**
+     * @return array<string, mixed>
+     */
+    public function toArray(Request $request): array
+    {
+        $balance = $this->leaveBalances->firstWhere('year', now()->year);
+
+        return [
+            'id' => $this->id,
+            'nik' => $this->nik,
+            'name' => $this->name,
+            'email' => $this->email,
+            'branch' => $this->branch?->name,
+            'department' => $this->department?->name,
+            'position' => $this->position?->name,
+            'supervisor' => $this->supervisor?->name,
+            'attendance_mode' => $this->attendance_mode->value,
+            'attendance_mode_label' => $this->attendance_mode->getLabel(),
+            'shift' => $this->shift === null ? null : [
+                'name' => $this->shift->name,
+                'start_time' => substr($this->shift->start_time, 0, 5),
+                'end_time' => substr($this->shift->end_time, 0, 5),
+            ],
+            'leave_balance' => $balance === null ? null : [
+                'year' => $balance->year,
+                'remaining_days' => $balance->remainingDays(),
+                'used_days' => $balance->used_days,
+            ],
+        ];
+    }
+}

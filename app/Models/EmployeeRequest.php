@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\ApprovalStepStatus;
 use App\Enums\RequestKind;
 use App\Enums\RequestStatus;
+use Database\Factories\EmployeeRequestFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -22,7 +23,7 @@ use Spatie\Activitylog\Traits\LogsActivity;
 #[Fillable(['code', 'employee_id', 'kind', 'leave_type_id', 'start_date', 'end_date', 'days', 'reason', 'status', 'created_by_user_id', 'decided_at'])]
 class EmployeeRequest extends Model
 {
-    /** @use HasFactory<\Database\Factories\EmployeeRequestFactory> */
+    /** @use HasFactory<EmployeeRequestFactory> */
     use HasFactory, LogsActivity, SoftDeletes;
 
     protected function casts(): array

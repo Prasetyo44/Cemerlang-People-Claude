@@ -1,8 +1,39 @@
 <?php
 
-use Illuminate\Http\Request;
+use App\Http\Controllers\Api\V1\ApprovalController;
+use App\Http\Controllers\Api\V1\AttendanceController;
+use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\EmployeeRequestController;
+use App\Http\Controllers\Api\V1\LeaveTypeController;
+use App\Http\Controllers\Api\V1\MachineLogController;
+use App\Http\Controllers\Api\V1\ProfileController;
+use App\Http\Middleware\AuthenticateMachine;
+use App\Http\Middleware\EnsureDeviceIsBound;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/user', function (Request $request) {
-    return $request->user();
-})->middleware('auth:sanctum');
+Route::prefix('v1')->name('api.v1.')->group(function () {
+    Route::post('auth/login', [AuthController::class, 'login'])->name('auth.login');
+
+    Route::post('machine/logs', [MachineLogController::class, 'store'])
+        ->middleware([AuthenticateMachine::class, 'throttle:120,1'])
+        ->name('machine.logs');
+
+    Route::middleware(['auth:sanctum', EnsureDeviceIsBound::class])->group(function () {
+        Route::post('auth/logout', [AuthController::class, 'logout'])->name('auth.logout');
+        Route::get('me', [ProfileController::class, 'show'])->name('me');
+
+        Route::get('attendances', [AttendanceController::class, 'index'])->name('attendances.index');
+        Route::post('attendances/clock', [AttendanceController::class, 'clock'])->name('attendances.clock');
+
+        Route::get('leave-types', [LeaveTypeController::class, 'index'])->name('leave-types.index');
+
+        Route::get('requests', [EmployeeRequestController::class, 'index'])->name('requests.index');
+        Route::post('requests/absence', [EmployeeRequestController::class, 'storeAbsence'])->name('requests.absence');
+        Route::post('requests/correction', [EmployeeRequestController::class, 'storeCorrection'])->name('requests.correction');
+        Route::post('requests/{employeeRequest}/cancel', [EmployeeRequestController::class, 'cancel'])->name('requests.cancel');
+
+        Route::get('approvals', [ApprovalController::class, 'index'])->name('approvals.index');
+        Route::post('approvals/{approvalStep}/approve', [ApprovalController::class, 'approve'])->name('approvals.approve');
+        Route::post('approvals/{approvalStep}/reject', [ApprovalController::class, 'reject'])->name('approvals.reject');
+    });
+});

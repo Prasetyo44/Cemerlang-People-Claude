@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\ApproverType;
 use App\Enums\PositionLevel;
+use Database\Factories\ApprovalRuleStepFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -12,7 +13,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 #[Fillable(['approval_rule_id', 'sort_order', 'label', 'approver_type', 'position_level', 'role_name', 'employee_id'])]
 class ApprovalRuleStep extends Model
 {
-    /** @use HasFactory<\Database\Factories\ApprovalRuleStepFactory> */
+    /** @use HasFactory<ApprovalRuleStepFactory> */
     use HasFactory;
 
     protected function casts(): array

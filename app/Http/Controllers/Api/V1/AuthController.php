@@ -1,0 +1,73 @@
+<?php
+
+namespace App\Http\Controllers\Api\V1;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Api\LoginRequest;
+use App\Http\Resources\EmployeeResource;
+use App\Models\User;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\RateLimiter;
+
+class AuthController extends Controller
+{
+    /**
+     * Login aplikasi Android dengan email atau NIK. HP pertama yang login akan terikat ke akun.
+     */
+    public function login(LoginRequest $request): JsonResponse
+    {
+        $throttleKey = 'login:'.strtolower($request->string('login')).'|'.$request->ip();
+
+        if (RateLimiter::tooManyAttempts($throttleKey, 5)) {
+            return response()->json(['message' => 'Terlalu banyak percobaan. Coba lagi dalam '.RateLimiter::availableIn($throttleKey).' detik.'], 429);
+        }
+
+        $login = $request->string('login')->trim()->toString();
+        $user = User::query()
+            ->where('email', $login)
+            ->orWhereHas('employee', fn ($query) => $query->where('nik', $login))
+            ->first();
+
+        if ($user === null || ! Hash::check($request->string('password'), $user->password)) {
+            RateLimiter::hit($throttleKey, 300);
+
+            return response()->json(['message' => 'Email/NIK atau kata sandi salah.'], 422);
+        }
+
+        if (! $user->is_active || $user->employee === null || ! $user->employee->is_active) {
+            return response()->json(['message' => 'Akun tidak aktif atau belum terhubung ke data karyawan. Hubungi HRD.'], 403);
+        }
+
+        $device = $user->device;
+
+        if ($device !== null && ! hash_equals($device->device_id, $request->string('device_id')->toString())) {
+            return response()->json(['message' => 'Akun ini sudah terikat ke HP lain ('.($device->device_name ?? 'tidak dikenal').'). Minta HRD/IT mereset perangkat.'], 403);
+        }
+
+        RateLimiter::clear($throttleKey);
+
+        $user->device()->updateOrCreate([], [
+            'device_id' => $request->string('device_id')->toString(),
+            'device_name' => $request->input('device_name'),
+            'app_version' => $request->input('app_version'),
+            'last_used_at' => now(),
+        ]);
+
+        $user->tokens()->delete();
+        $token = $user->createToken('android')->plainTextToken;
+
+        return response()->json([
+            'token' => $token,
+            'employee' => new EmployeeResource($user->employee->load(['branch', 'department', 'position', 'supervisor', 'shift', 'leaveBalances'])),
+        ]);
+    }
+
+    public function logout(Request $request): JsonResponse
+    {
+        $request->user()->currentAccessToken()->delete();
+
+        return response()->json(['message' => 'Berhasil keluar.']);
+    }
+}

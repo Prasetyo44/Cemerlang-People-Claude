@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\AttendanceMode;
 use App\Enums\EmploymentType;
 use App\Enums\PositionLevel;
+use Database\Factories\EmployeeFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -21,7 +22,7 @@ use Spatie\Activitylog\Traits\LogsActivity;
 ])]
 class Employee extends Model
 {
-    /** @use HasFactory<\Database\Factories\EmployeeFactory> */
+    /** @use HasFactory<EmployeeFactory> */
     use HasFactory, LogsActivity, SoftDeletes;
 
     protected function casts(): array

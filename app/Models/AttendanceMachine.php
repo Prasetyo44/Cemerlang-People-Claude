@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Database\Factories\AttendanceMachineFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -15,7 +16,7 @@ use Illuminate\Support\Str;
 #[Hidden(['api_key_hash'])]
 class AttendanceMachine extends Model
 {
-    /** @use HasFactory<\Database\Factories\AttendanceMachineFactory> */
+    /** @use HasFactory<AttendanceMachineFactory> */
     use HasFactory;
 
     protected function casts(): array

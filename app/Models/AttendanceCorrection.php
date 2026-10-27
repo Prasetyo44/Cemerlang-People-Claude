@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Database\Factories\AttendanceCorrectionFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -10,7 +11,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 #[Fillable(['employee_request_id', 'work_date', 'check_in_at', 'check_out_at'])]
 class AttendanceCorrection extends Model
 {
-    /** @use HasFactory<\Database\Factories\AttendanceCorrectionFactory> */
+    /** @use HasFactory<AttendanceCorrectionFactory> */
     use HasFactory;
 
     protected function casts(): array

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\LeaveCategory;
+use Database\Factories\LeaveTypeFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -10,7 +11,7 @@ use Illuminate\Database\Eloquent\Model;
 #[Fillable(['code', 'name', 'category', 'deducts_balance', 'requires_attachment', 'max_days', 'is_active'])]
 class LeaveType extends Model
 {
-    /** @use HasFactory<\Database\Factories\LeaveTypeFactory> */
+    /** @use HasFactory<LeaveTypeFactory> */
     use HasFactory;
 
     protected function casts(): array

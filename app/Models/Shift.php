@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Carbon\CarbonImmutable;
+use Database\Factories\ShiftFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -11,7 +12,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 #[Fillable(['name', 'start_time', 'end_time', 'break_minutes', 'late_tolerance_minutes', 'work_days', 'is_active'])]
 class Shift extends Model
 {
-    /** @use HasFactory<\Database\Factories\ShiftFactory> */
+    /** @use HasFactory<ShiftFactory> */
     use HasFactory, SoftDeletes;
 
     protected function casts(): array

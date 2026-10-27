@@ -1,0 +1,163 @@
+<?php
+
+namespace Tests\Feature\Api;
+
+use App\Enums\PositionLevel;
+use App\Models\AttendanceMachine;
+use App\Models\Employee;
+use App\Models\LeaveBalance;
+use App\Models\LeaveType;
+use App\Models\Position;
+use App\Models\User;
+use Carbon\CarbonImmutable;
+use Database\Seeders\ApprovalRuleSeeder;
+use Database\Seeders\RoleSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Storage;
+use Tests\TestCase;
+
+class MobileApiTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private Employee $staff;
+
+    private Employee $manager;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        CarbonImmutable::setTestNow('2026-11-04 08:30:00');
+        Notification::fake();
+        Storage::fake('local');
+        $this->seed([RoleSeeder::class, ApprovalRuleSeeder::class]);
+
+        $this->manager = Employee::factory()->create([
+            'user_id' => User::factory(),
+            'position_id' => Position::factory()->level(PositionLevel::Manager),
+        ]);
+        $this->staff = Employee::factory()->field()->create([
+            'nik' => 'TGR-0012',
+            'user_id' => User::factory()->state(['password' => 'rahasia123']),
+            'supervisor_id' => $this->manager->id,
+        ]);
+        LeaveBalance::create(['employee_id' => $this->staff->id, 'year' => 2026, 'entitled_days' => 12]);
+    }
+
+    protected function tearDown(): void
+    {
+        CarbonImmutable::setTestNow();
+
+        parent::tearDown();
+    }
+
+    public function test_login_with_nik_binds_the_phone_and_refuses_a_second_phone(): void
+    {
+        $this->postJson(route('api.v1.auth.login'), $this->credentials('hp-satu'))
+            ->assertOk()
+            ->assertJsonPath('employee.nik', 'TGR-0012')
+            ->assertJsonPath('employee.leave_balance.remaining_days', 12);
+
+        $this->postJson(route('api.v1.auth.login'), $this->credentials('hp-dua'))
+            ->assertForbidden()
+            ->assertJsonPath('message', fn (string $message): bool => str_contains($message, 'terikat ke HP lain'));
+    }
+
+    public function test_wrong_password_is_rejected_with_a_generic_message(): void
+    {
+        $this->postJson(route('api.v1.auth.login'), [...$this->credentials('hp-satu'), 'password' => 'salah'])
+            ->assertUnprocessable()
+            ->assertJsonPath('message', 'Email/NIK atau kata sandi salah.');
+    }
+
+    public function test_requests_from_another_device_are_blocked_even_with_a_valid_token(): void
+    {
+        $token = $this->postJson(route('api.v1.auth.login'), $this->credentials('hp-satu'))->json('token');
+
+        $this->withToken($token)->withHeader('X-Device-Id', 'hp-lain')->getJson(route('api.v1.me'))->assertForbidden();
+        $this->withToken($token)->withHeader('X-Device-Id', 'hp-satu')->getJson(route('api.v1.me'))->assertOk();
+    }
+
+    public function test_field_employee_clocks_in_with_gps(): void
+    {
+        $this->asStaff()->postJson(route('api.v1.attendances.clock'), [
+            'direction' => 'in', 'latitude' => -6.2, 'longitude' => 106.8, 'accuracy' => 12, 'is_mock' => false,
+        ])->assertOk()->assertJsonPath('data.status', 'terlambat')->assertJsonPath('data.late_minutes', 30);
+
+        $this->asStaff()->getJson(route('api.v1.attendances.index'))->assertOk()->assertJsonCount(1, 'data');
+    }
+
+    public function test_fake_gps_returns_a_clear_error(): void
+    {
+        $this->asStaff()->postJson(route('api.v1.attendances.clock'), [
+            'direction' => 'in', 'latitude' => -6.2, 'longitude' => 106.8, 'is_mock' => true,
+        ])->assertUnprocessable()->assertJsonPath('message', fn (string $message): bool => str_contains($message, 'fake GPS'));
+    }
+
+    public function test_sick_request_with_doctor_note_is_recorded_immediately(): void
+    {
+        $sick = LeaveType::factory()->sick()->create();
+
+        $this->asStaff()->post(route('api.v1.requests.absence'), [
+            'leave_type_id' => $sick->id,
+            'start_date' => '2026-11-04',
+            'end_date' => '2026-11-04',
+            'reason' => 'Demam',
+            'attachments' => [UploadedFile::fake()->image('skd.jpg')],
+        ], ['Accept' => 'application/json'])->assertCreated()->assertJsonPath('data.status', 'disetujui');
+    }
+
+    public function test_supervisor_sees_and_approves_the_request_from_the_inbox(): void
+    {
+        $leaveTypeId = LeaveType::factory()->create()->id;
+        $this->asStaff()->postJson(route('api.v1.requests.absence'), [
+            'leave_type_id' => $leaveTypeId, 'start_date' => '2026-11-09', 'end_date' => '2026-11-10', 'reason' => 'Mudik',
+        ])->assertCreated()->assertJsonPath('data.days', 2);
+
+        $manager = $this->manager->user;
+        $manager->device()->create(['device_id' => 'hp-atasan']);
+        $this->actingAs($manager, 'sanctum')->withHeader('X-Device-Id', 'hp-atasan');
+
+        $stepId = $this->getJson(route('api.v1.approvals.index'))->assertOk()->assertJsonCount(1, 'data')->json('data.0.id');
+
+        $this->postJson(route('api.v1.approvals.approve', $stepId))->assertOk()->assertJsonPath('data.status', 'menunggu');
+        $this->postJson(route('api.v1.approvals.reject', $stepId), ['note' => 'Coba lagi'])->assertUnprocessable();
+    }
+
+    public function test_attendance_correction_can_be_submitted(): void
+    {
+        $this->asStaff()->postJson(route('api.v1.requests.correction'), [
+            'work_date' => '2026-11-03', 'check_in_time' => '07:55', 'check_out_time' => '17:10', 'reason' => 'Lupa absen',
+        ])->assertCreated()->assertJsonPath('data.kind', 'koreksi_absensi');
+    }
+
+    public function test_machine_bridge_posts_logs_with_its_key(): void
+    {
+        $machine = AttendanceMachine::factory()->create(['serial_number' => 'BRM9174960808']);
+        $key = $machine->rotateApiKey();
+        Employee::factory()->create(['machine_pin' => '5']);
+
+        $payload = ['serial' => 'BRM9174960808', 'events' => [['userId' => '5', 'timestamp' => '2026-11-04T07:51:00+07:00', 'punch' => 0]]];
+
+        $this->withToken('kunci-salah')->postJson(route('api.v1.machine.logs'), $payload)->assertUnauthorized();
+        $this->withToken($key)->postJson(route('api.v1.machine.logs'), $payload)->assertOk()->assertJson(['accepted' => 1, 'duplicates' => 0]);
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function credentials(string $deviceId): array
+    {
+        return ['login' => 'TGR-0012', 'password' => 'rahasia123', 'device_id' => $deviceId, 'device_name' => 'Samsung A15'];
+    }
+
+    private function asStaff(): static
+    {
+        $this->staff->user->device()->firstOrCreate([], ['device_id' => 'hp-satu']);
+
+        return $this->actingAs($this->staff->user, 'sanctum')->withHeader('X-Device-Id', 'hp-satu');
+    }
+}

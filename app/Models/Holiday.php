@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Database\Factories\HolidayFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -9,7 +10,7 @@ use Illuminate\Database\Eloquent\Model;
 #[Fillable(['date', 'name', 'is_collective_leave'])]
 class Holiday extends Model
 {
-    /** @use HasFactory<\Database\Factories\HolidayFactory> */
+    /** @use HasFactory<HolidayFactory> */
     use HasFactory;
 
     protected function casts(): array

@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\PositionLevel;
 use App\Enums\RequestKind;
+use Database\Factories\ApprovalRuleFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -18,7 +19,7 @@ use Spatie\Activitylog\Traits\LogsActivity;
 #[Fillable(['name', 'request_kind', 'department_id', 'min_position_level', 'max_position_level', 'priority', 'is_active'])]
 class ApprovalRule extends Model
 {
-    /** @use HasFactory<\Database\Factories\ApprovalRuleFactory> */
+    /** @use HasFactory<ApprovalRuleFactory> */
     use HasFactory, LogsActivity;
 
     protected function casts(): array

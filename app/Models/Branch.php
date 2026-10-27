@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Database\Factories\BranchFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -11,7 +12,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 #[Fillable(['code', 'name', 'address', 'latitude', 'longitude', 'radius_m', 'is_active'])]
 class Branch extends Model
 {
-    /** @use HasFactory<\Database\Factories\BranchFactory> */
+    /** @use HasFactory<BranchFactory> */
     use HasFactory, SoftDeletes;
 
     protected function casts(): array

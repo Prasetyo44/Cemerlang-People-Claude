@@ -13,6 +13,7 @@ use App\Models\ApprovalRule;
 use App\Models\Attendance;
 use App\Models\Department;
 use App\Models\Employee;
+use App\Models\Holiday;
 use App\Models\LeaveBalance;
 use App\Models\LeaveType;
 use App\Models\Position;
@@ -101,7 +102,7 @@ class ApprovalFlowTest extends TestCase
     public function test_leave_skips_weekends_and_holidays_when_counting_days(): void
     {
         $leave = LeaveType::factory()->create();
-        \App\Models\Holiday::create(['date' => '2026-11-10', 'name' => 'Hari Pahlawan (contoh)']);
+        Holiday::create(['date' => '2026-11-10', 'name' => 'Hari Pahlawan (contoh)']);
 
         $request = $this->service->submitAbsence($this->staff, $leave, $this->date('2026-11-06'), $this->date('2026-11-10'), 'Liburan', $this->staff->user);
 
