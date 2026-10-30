@@ -2,6 +2,7 @@
 # Menjalankan web Cemerlang People di port 8000 setiap Codespace dinyalakan.
 set -uo pipefail
 cd "$(dirname "$0")/.."
+export XDEBUG_MODE=off
 
 # Bila persiapan pertama belum selesai/gagal (paket atau database belum ada), ulangi dulu.
 if [ ! -f vendor/autoload.php ] || [ ! -s database/database.sqlite ]; then

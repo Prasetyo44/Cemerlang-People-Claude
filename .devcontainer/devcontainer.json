@@ -4,7 +4,9 @@
     "hostRequirements": {
         "cpus": 2
     },
-    "forwardPorts": [8000],
+    "forwardPorts": [
+        8000
+    ],
     "portsAttributes": {
         "8000": {
             "label": "Cemerlang People",
@@ -15,7 +17,12 @@
     "postStartCommand": "bash .devcontainer/jalankan.sh",
     "customizations": {
         "codespaces": {
-            "openFiles": [".devcontainer/README.md"]
+            "openFiles": [
+                ".devcontainer/README.md"
+            ]
         }
+    },
+    "containerEnv": {
+        "XDEBUG_MODE": "off"
     }
 }
