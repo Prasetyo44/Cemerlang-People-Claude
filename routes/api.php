@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\V1\AnnouncementController;
 use App\Http\Controllers\Api\V1\ApprovalController;
 use App\Http\Controllers\Api\V1\AttendanceController;
 use App\Http\Controllers\Api\V1\AuthController;
@@ -28,6 +29,8 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
 
         Route::get('attendances', [AttendanceController::class, 'index'])->name('attendances.index');
         Route::post('attendances/clock', [AttendanceController::class, 'clock'])->name('attendances.clock');
+
+        Route::get('announcements', [AnnouncementController::class, 'index'])->name('announcements.index');
 
         Route::get('leave-types', [LeaveTypeController::class, 'index'])->name('leave-types.index');
 

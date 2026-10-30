@@ -6,6 +6,7 @@ import '../core/format.dart';
 import '../core/theme.dart';
 import '../core/widgets.dart';
 import '../main.dart';
+import 'announcements_screen.dart';
 import 'approvals_screen.dart';
 import 'attendance_screen.dart';
 import 'overtime_screen.dart';
@@ -91,6 +92,7 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   Map<String, dynamic>? _today;
   int _pendingApprovals = 0;
+  List<Map<String, dynamic>> _announcements = const [];
 
   @override
   void didChangeDependencies() {
@@ -123,6 +125,14 @@ class _HomeScreenState extends State<HomeScreen> {
     } on Object {
       // Badge persetujuan cukup tidak ditampilkan.
     }
+    try {
+      final announcements = dataOf(await api.get('announcements'));
+      if (mounted) {
+        setState(() => _announcements = announcements.cast<Map<String, dynamic>>().take(2).toList());
+      }
+    } on Object {
+      // Kartu pengumuman cukup tidak ditampilkan.
+    }
   }
 
   Future<void> _refresh() async {
@@ -152,6 +162,7 @@ class _HomeScreenState extends State<HomeScreen> {
       _Menu(Icons.receipt_long, 'Reimburse', const Color(0xFFD97706), () => _push(const ReimbursementScreen())),
       _Menu(Icons.storefront, 'Kunjungan', const Color(0xFF0891B2), () => _push(const VisitScreen())),
       _Menu(Icons.payments_outlined, 'Slip Gaji', const Color(0xFF16A34A), () => _push(const PayslipScreen())),
+      _Menu(Icons.campaign_outlined, 'Pengumuman', const Color(0xFFDB2777), () => _push(const AnnouncementsScreen())),
     ];
 
     return RefreshIndicator(
@@ -160,7 +171,7 @@ class _HomeScreenState extends State<HomeScreen> {
         _Header(employee: employee),
         Transform.translate(
           offset: const Offset(0, -44),
-          child: Column(children: [
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             _TodayCard(today: _today, isFieldEmployee: session.isFieldEmployee, onClock: widget.onOpenAttendance ?? () => _push(const AttendanceScreen())),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
@@ -182,6 +193,25 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               ]),
             ),
+            if (_announcements.isNotEmpty) ...[
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 20, 8, 4),
+                child: Row(children: [
+                  Expanded(child: Text('Pengumuman terbaru', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700))),
+                  TextButton(onPressed: () => _push(const AnnouncementsScreen()), child: const Text('Lihat semua')),
+                ]),
+              ),
+              Card(
+                margin: const EdgeInsets.symmetric(horizontal: 16),
+                clipBehavior: Clip.antiAlias,
+                child: Column(children: [
+                  for (final (index, item) in _announcements.indexed) ...[
+                    if (index > 0) const Divider(height: 1, indent: 16, endIndent: 16),
+                    AnnouncementTile(item: item),
+                  ],
+                ]),
+              ),
+            ],
             const SectionTitle('Layanan'),
             GridView.count(
               crossAxisCount: 4,

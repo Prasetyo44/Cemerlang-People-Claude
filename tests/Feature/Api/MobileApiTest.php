@@ -3,6 +3,7 @@
 namespace Tests\Feature\Api;
 
 use App\Enums\PositionLevel;
+use App\Models\Announcement;
 use App\Models\AttendanceMachine;
 use App\Models\Employee;
 use App\Models\LeaveBalance;
@@ -157,6 +158,21 @@ class MobileApiTest extends TestCase
     /**
      * @return array<string, string>
      */
+    public function test_announcements_list_only_what_is_meant_for_the_employee(): void
+    {
+        Announcement::factory()->create(['title' => 'Untuk semua', 'published_at' => now()->subDay()]);
+        Announcement::factory()->create(['title' => 'Disematkan', 'is_pinned' => true, 'published_at' => now()->subWeek()]);
+        Announcement::factory()->create(['title' => 'Cabang lain', 'branch_id' => $this->manager->branch_id]);
+        Announcement::factory()->draft()->create(['title' => 'Draf']);
+
+        $this->asStaff()->getJson(route('api.v1.announcements.index'))
+            ->assertOk()
+            ->assertJsonCount(2, 'data')
+            ->assertJsonPath('data.0.title', 'Disematkan')
+            ->assertJsonPath('data.1.title', 'Untuk semua')
+            ->assertJsonPath('data.1.audience', 'Semua karyawan');
+    }
+
     private function credentials(string $deviceId): array
     {
         return ['login' => 'TGR-0012', 'password' => 'rahasia123', 'device_id' => $deviceId, 'device_name' => 'Samsung A15'];

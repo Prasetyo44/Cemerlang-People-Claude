@@ -95,6 +95,9 @@ void main() {
         if (request.url.path.endsWith('/me')) {
           return http.Response(jsonEncode({'data': employee(mode: 'mesin')}), 200);
         }
+        if (request.url.path.endsWith('/announcements')) {
+          return http.Response(jsonEncode({'data': []}), 200);
+        }
         return http.Response(jsonEncode({
           'data': [
             {'work_date': '2026-11-03', 'status': 'terlambat', 'status_label': 'Terlambat', 'check_in_at': '2026-11-03T08:12:00+07:00', 'check_out_at': null, 'late_minutes': 12},
@@ -113,6 +116,48 @@ void main() {
     expect(find.textContaining('memakai mesin'), findsOneWidget);
     expect(find.text('Terlambat'), findsOneWidget);
     expect(find.textContaining('terlambat 12 menit'), findsOneWidget);
+  });
+
+  testWidgets('home shows the latest announcements and opens the full text', (tester) async {
+    usePhoneScreen(tester);
+    FlutterSecureStorage.setMockInitialValues({'token': '1|token', 'device_id': 'abc'});
+    final session = Session(
+      api: ApiClient(client: MockClient((request) async {
+        if (request.url.path.endsWith('/me')) {
+          return http.Response(jsonEncode({'data': employee(mode: 'mesin')}), 200);
+        }
+        if (request.url.path.endsWith('/announcements')) {
+          return http.Response(jsonEncode({
+            'data': [
+              {'id': 2, 'title': 'Cuti bersama akhir tahun', 'body': 'Kantor libur 25 Desember.\nCuti bersama 26 Desember.', 'is_pinned': true, 'audience': 'Semua karyawan', 'published_at': '2026-11-02T09:00:00+07:00', 'expires_on': null},
+              {'id': 1, 'title': 'Pemeriksaan kesehatan', 'body': 'Kamis depan jam 08.00.', 'is_pinned': false, 'audience': 'Semua karyawan', 'published_at': '2026-11-03T13:30:00+07:00', 'expires_on': '2026-11-14'},
+            ],
+          }), 200);
+        }
+        return http.Response(jsonEncode({'data': []}), 200);
+      })),
+    );
+    await session.init();
+
+    await tester.pumpWidget(CemerlangPeopleApp(session: session));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Pengumuman terbaru'), findsOneWidget);
+    expect(find.text('Cuti bersama akhir tahun'), findsOneWidget);
+
+    await tester.tap(find.text('Cuti bersama akhir tahun'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Kantor libur 25 Desember.\nCuti bersama 26 Desember.'), findsOneWidget);
+    expect(find.textContaining('Semua karyawan'), findsOneWidget);
+
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Lihat semua'));
+    await tester.tap(find.text('Lihat semua'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Pemeriksaan kesehatan'), findsOneWidget);
   });
 
   testWidgets('trial build lets the tester point the app to another server', (tester) async {
