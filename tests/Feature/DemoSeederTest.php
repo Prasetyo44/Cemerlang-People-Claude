@@ -2,10 +2,12 @@
 
 namespace Tests\Feature;
 
+use App\Enums\CandidateStage;
 use App\Enums\PerformanceReviewStatus;
 use App\Enums\PurchaseStatus;
 use App\Enums\RepairTicketStatus;
 use App\Models\Announcement;
+use App\Models\Candidate;
 use App\Models\CollectiveLeave;
 use App\Models\InventoryLoan;
 use App\Models\OvertimeRequest;
@@ -37,5 +39,6 @@ class DemoSeederTest extends TestCase
         $this->assertSame([RepairTicketStatus::New, RepairTicketStatus::InProgress, RepairTicketStatus::AwaitingVerification], RepairTicket::query()->orderBy('id')->pluck('status')->all());
         $this->assertSame([PurchaseStatus::AwaitingSupervisor, PurchaseStatus::Processing], PurchaseRequest::query()->orderBy('id')->pluck('status')->all());
         $this->assertSame([PerformanceReviewStatus::Published, PerformanceReviewStatus::Draft], PerformanceReview::query()->orderBy('id')->pluck('status')->all());
+        $this->assertSame([CandidateStage::Applied, CandidateStage::Interview, CandidateStage::Hired, CandidateStage::Rejected], Candidate::query()->orderBy('id')->pluck('stage')->all());
     }
 }

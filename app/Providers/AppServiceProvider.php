@@ -8,6 +8,7 @@ use App\Models\ApprovalRule;
 use App\Models\Attendance;
 use App\Models\AttendanceMachine;
 use App\Models\Branch;
+use App\Models\Candidate;
 use App\Models\CollectiveLeave;
 use App\Models\CustomerVisit;
 use App\Models\Department;
@@ -90,9 +91,10 @@ class AppServiceProvider extends ServiceProvider
             'inventory_loan' => InventoryLoan::class,
             'repair_ticket' => RepairTicket::class,
             'purchase_request' => PurchaseRequest::class,
+            'candidate' => Candidate::class,
         ]);
 
-        foreach ([Branch::class, Department::class, Position::class, Shift::class, Holiday::class, LeaveType::class, LeaveBalance::class, ApprovalRule::class, CollectiveLeave::class, StationeryItem::class, KpiTemplate::class] as $model) {
+        foreach ([Branch::class, Department::class, Position::class, Shift::class, Holiday::class, LeaveType::class, LeaveBalance::class, ApprovalRule::class, CollectiveLeave::class, StationeryItem::class, KpiTemplate::class, Candidate::class] as $model) {
             Gate::policy($model, HrdManagedPolicy::class);
         }
 
