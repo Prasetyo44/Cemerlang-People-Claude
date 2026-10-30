@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Announcement;
 use App\Models\CollectiveLeave;
+use App\Models\InventoryLoan;
 use App\Models\OvertimeRequest;
 use Database\Seeders\DatabaseSeeder;
 use Database\Seeders\DemoSeeder;
@@ -26,5 +27,6 @@ class DemoSeederTest extends TestCase
         $this->assertTrue(OvertimeRequest::query()->sole()->work_date->isMonday());
         $this->assertSame(2, Announcement::query()->count());
         $this->assertSame(['2026-12-24'], CollectiveLeave::query()->sole()->dates);
+        $this->assertSame(2, InventoryLoan::query()->count());
     }
 }
