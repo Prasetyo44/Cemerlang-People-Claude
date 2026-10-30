@@ -20,6 +20,7 @@ Server ini hanya untuk mencoba. Isinya data contoh, bukan data karyawan asli. Ja
 | Staff HRD | fajar@demo.cemerlang.test | DEMO007 |
 | Sales Retail (absen GPS, kunjungan) | agus@demo.cemerlang.test | DEMO008 |
 | Finance | maya@demo.cemerlang.test | DEMO009 |
+| Teknisi Maintenance (e-Tiket perbaikan) | hendra@demo.cemerlang.test | DEMO010 |
 
 ## Mencoba aplikasi Android
 

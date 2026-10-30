@@ -32,6 +32,11 @@ class User extends Authenticatable implements FilamentUser
     public const ROLE_FINANCE = 'finance';
 
     /**
+     * Teknisi yang menangani e-tiket perbaikan.
+     */
+    public const ROLE_MAINTENANCE = 'maintenance';
+
+    /**
      * @var array<string, mixed>
      */
     protected $attributes = [
