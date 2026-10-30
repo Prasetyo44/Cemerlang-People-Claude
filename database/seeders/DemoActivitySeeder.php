@@ -26,6 +26,8 @@ use App\Models\KpiTemplate;
 use App\Models\LeaveType;
 use App\Models\PayrollRun;
 use App\Models\RepairTicket;
+use App\Models\SecurityGuard;
+use App\Models\Shift;
 use App\Models\User;
 use App\Services\CollectiveLeaveService;
 use App\Services\CustomerVisitService;
@@ -41,6 +43,7 @@ use App\Services\PurchaseService;
 use App\Services\RecruitmentService;
 use App\Services\ReimbursementService;
 use App\Services\RepairTicketService;
+use App\Services\SecurityAttendanceService;
 use App\Services\StationeryService;
 use App\Services\WorkCalendar;
 use Carbon\CarbonImmutable;
@@ -72,6 +75,7 @@ class DemoActivitySeeder extends Seeder
         PurchaseService $purchases,
         PerformanceReviewService $reviews,
         RecruitmentService $recruitment,
+        SecurityAttendanceService $security,
     ): void {
         if (EmployeeRequest::query()->exists()) {
             return;
@@ -127,6 +131,8 @@ class DemoActivitySeeder extends Seeder
             $this->purchases($purchases, $person, $now);
             $this->performance($reviews, $person, $now);
             $this->recruitment($recruitment, $person('DEMO006')->user, $now);
+            $this->security($security, $machineLogs, $machine, $person('DEMO006')->user, $now);
+            CarbonImmutable::setTestNow($now);
 
             $lastMonth = $now->subMonthNoOverflow()->startOfMonth();
 
@@ -427,6 +433,54 @@ class DemoActivitySeeder extends Seeder
 
         $rejected = $recruitment->register($candidate('Doni Kurniawan', 'Staf QC Tinta', 'JobStreet', 15), [], $hrd);
         $recruitment->move($rejected, $hrd, ['stage' => 'ditolak', 'rejection_reason' => 'Belum memenuhi syarat pendidikan']);
+    }
+
+    /**
+     * Tiga petugas dari vendor: Slamet absen GPS lewat HP (punya akun), Bambang jaga malam dan scan di mesin,
+     * Yusuf pernah dicatat manual oleh HRD karena HP-nya mati.
+     */
+    private function security(SecurityAttendanceService $security, MachineLogIngestor $machineLogs, AttendanceMachine $machine, User $hrd, CarbonImmutable $now): void
+    {
+        $branch = Branch::query()->where('code', 'TGR')->sole();
+        $dayShift = Shift::query()->where('name', 'Shift Pagi')->sole();
+        $nightShift = Shift::query()->where('name', 'Shift Malam')->sole();
+        $guard = fn (string $code, string $name, Shift $shift, ?string $pin = null): SecurityGuard => SecurityGuard::query()->create([
+            'guard_code' => $code, 'name' => $name, 'vendor_name' => 'PT Garda Aman Sentosa', 'phone' => sprintf('0813%08d', crc32($name) % 100_000_000),
+            'branch_id' => $branch->id, 'shift_id' => $shift->id, 'machine_pin' => $pin,
+        ]);
+
+        $slamet = $guard('GAS-0112', 'Slamet Riyadi', $dayShift);
+        $security->createLogin($slamet, 'slamet@demo.cemerlang.test', 'password', $hrd);
+        $bambang = $guard('GAS-0145', 'Bambang Hartono', $nightShift, '9001');
+        $yusuf = $guard('GAS-0150', 'Yusuf Maulana', $dayShift);
+
+        $scans = [];
+
+        foreach (range(6, 1) as $daysAgo) {
+            $date = $now->subDays($daysAgo)->startOfDay();
+
+            foreach ([['in', $daysAgo === 3 ? '08:22' : '07:5'.($daysAgo % 10)], ['out', '17:0'.($daysAgo % 10)]] as [$direction, $time]) {
+                CarbonImmutable::setTestNow($date->setTimeFromTimeString($time));
+                $security->clockByGps($slamet, $direction, (float) $branch->latitude + 0.0002, (float) $branch->longitude, 15);
+            }
+
+            $scans[] = ['userId' => '9001', 'timestamp' => $date->setTime(19, 48 + $daysAgo)->toIso8601String(), 'punch' => 0];
+            $scans[] = ['userId' => '9001', 'timestamp' => $date->addDay()->setTime(5, 6 + $daysAgo)->toIso8601String(), 'punch' => 1];
+        }
+
+        CarbonImmutable::setTestNow($now);
+        $machineLogs->ingest($machine, array_values(array_filter($scans, fn (array $scan): bool => CarbonImmutable::parse($scan['timestamp'])->isPast())));
+
+        $security->recordManually($yusuf, [
+            'check_in_at' => $now->subDays(2)->setTime(7, 55)->toDateTimeString(),
+            'check_out_at' => $now->subDays(2)->setTime(17, 0)->toDateTimeString(),
+            'note' => 'HP petugas mati, dikonfirmasi komandan regu',
+        ], $hrd);
+
+        if ($now->isAfter($now->setTime(7, 58))) {
+            CarbonImmutable::setTestNow($now->setTime(7, 58));
+            $security->clockByGps($slamet, 'in', (float) $branch->latitude, (float) $branch->longitude + 0.0003, 12);
+        }
     }
 
     private function visit(Employee $sales, CustomerVisitService $visits, CarbonImmutable $now): void

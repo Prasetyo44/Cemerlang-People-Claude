@@ -6,6 +6,7 @@ use App\Enums\AttendanceSource;
 use App\Models\AttendanceLog;
 use App\Models\AttendanceMachine;
 use App\Models\Employee;
+use App\Models\SecurityGuard;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
@@ -14,7 +15,7 @@ use Illuminate\Support\Facades\DB;
  */
 class MachineLogIngestor
 {
-    public function __construct(private AttendanceProcessor $processor) {}
+    public function __construct(private AttendanceProcessor $processor, private SecurityAttendanceService $securityAttendance) {}
 
     /**
      * @param  list<array{userId: string, timestamp: string, punch?: int|null}>  $events
@@ -30,12 +31,14 @@ class MachineLogIngestor
 
         $pins = array_values(array_unique(array_map(fn (array $event): string => (string) $event['userId'], $events)));
         $employees = Employee::query()->whereIn('machine_pin', $pins)->with('shift')->get()->keyBy('machine_pin');
+        $guards = SecurityGuard::query()->whereIn('machine_pin', $pins)->where('is_active', true)->with('shift')->get()->keyBy('machine_pin');
 
         $inserted = 0;
         $unmapped = 0;
         $touched = [];
+        $guardScans = [];
 
-        DB::transaction(function () use ($machine, $events, $employees, &$inserted, &$unmapped, &$touched): void {
+        DB::transaction(function () use ($machine, $events, $employees, $guards, &$inserted, &$unmapped, &$touched, &$guardScans): void {
             foreach ($events as $event) {
                 $pin = (string) $event['userId'];
                 $scannedAt = CarbonImmutable::parse($event['timestamp'])->setTimezone(config('app.timezone'));
@@ -54,6 +57,14 @@ class MachineLogIngestor
 
                 $inserted += $created;
 
+                if ($employee === null && $guards->has($pin)) {
+                    if ($created > 0) {
+                        $guardScans[] = [$guards->get($pin), $scannedAt];
+                    }
+
+                    continue;
+                }
+
                 if ($employee === null) {
                     $unmapped += $created;
 
@@ -66,6 +77,12 @@ class MachineLogIngestor
                 }
             }
         });
+
+        usort($guardScans, fn (array $first, array $second): int => $first[1] <=> $second[1]);
+
+        foreach ($guardScans as [$guard, $scannedAt]) {
+            $this->securityAttendance->recordScan($guard, $scannedAt);
+        }
 
         foreach ($touched as [$employee, $workDate]) {
             $this->processor->process($employee, CarbonImmutable::parse($workDate));

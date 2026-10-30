@@ -3,11 +3,14 @@
 namespace App\Providers\Filament;
 
 use App\Filament\AvatarProviders\InitialsAvatarProvider;
+use App\Filament\Pages\SecurityClock;
+use App\Http\Middleware\RestrictSecurityGuardAccess;
 use Filament\Auth\Pages\Login;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
+use Filament\Navigation\NavigationBuilder;
 use Filament\Navigation\NavigationGroup;
 use Filament\Panel;
 use Filament\PanelProvider;
@@ -71,6 +74,9 @@ class AdminPanelProvider extends PanelProvider
                 NavigationGroup::make('Pengaturan'),
                 NavigationGroup::make('Sistem'),
             ])
+            ->navigation(fn (NavigationBuilder $builder): NavigationBuilder|bool => auth()->user()?->isSecurityGuard() && ! auth()->user()->isHrd()
+                ? $builder->items(SecurityClock::getNavigationItems())
+                : true)
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\Filament\Pages')
             ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\Filament\Widgets')
@@ -87,6 +93,7 @@ class AdminPanelProvider extends PanelProvider
             ])
             ->authMiddleware([
                 Authenticate::class,
+                RestrictSecurityGuardAccess::class,
             ]);
     }
 }

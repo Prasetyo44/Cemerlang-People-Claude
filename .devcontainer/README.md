@@ -21,6 +21,7 @@ Server ini hanya untuk mencoba. Isinya data contoh, bukan data karyawan asli. Ja
 | Sales Retail (absen GPS, kunjungan) | agus@demo.cemerlang.test | DEMO008 |
 | Finance | maya@demo.cemerlang.test | DEMO009 |
 | Teknisi Maintenance (e-Tiket perbaikan) | hendra@demo.cemerlang.test | DEMO010 |
+| Security pihak ketiga (absen jaga lewat browser HP) | slamet@demo.cemerlang.test | - |
 
 ## Mencoba aplikasi Android
 

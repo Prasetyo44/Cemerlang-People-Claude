@@ -13,7 +13,7 @@ class RoleSeeder extends Seeder
      */
     public function run(): void
     {
-        foreach ([User::ROLE_SUPER_ADMIN, User::ROLE_HRD, User::ROLE_DIRECTOR, User::ROLE_FINANCE, User::ROLE_MAINTENANCE, User::ROLE_EMPLOYEE] as $role) {
+        foreach ([User::ROLE_SUPER_ADMIN, User::ROLE_HRD, User::ROLE_DIRECTOR, User::ROLE_FINANCE, User::ROLE_MAINTENANCE, User::ROLE_SECURITY, User::ROLE_EMPLOYEE] as $role) {
             Role::findOrCreate($role, 'web');
         }
     }

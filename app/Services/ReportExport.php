@@ -12,6 +12,7 @@ use App\Models\EmployeeRequest;
 use App\Models\LeaveBalance;
 use App\Models\OvertimeParticipant;
 use App\Models\Reimbursement;
+use App\Models\SecurityAttendance;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonPeriod;
 use Illuminate\Database\Eloquent\Builder;
@@ -30,6 +31,8 @@ class ReportExport
     public const OVERTIME = 'lembur';
 
     public const REIMBURSEMENT = 'reimbursement';
+
+    public const SECURITY = 'security';
 
     /**
      * Kode singkat per status untuk rekap bulanan, sama seperti di aplikasi lama.
@@ -57,6 +60,7 @@ class ReportExport
             self::LEAVE => 'Cuti, izin, sakit & saldo cuti',
             self::OVERTIME => 'Lembur & uang makan',
             self::REIMBURSEMENT => 'Reimbursement',
+            self::SECURITY => 'Absensi security pihak ketiga',
         ];
     }
 
@@ -86,6 +90,7 @@ class ReportExport
             self::LEAVE => $this->leave($start, $end, $departmentId),
             self::OVERTIME => $this->overtime($start, $end, $departmentId),
             self::REIMBURSEMENT => $this->reimbursement($start, $end, $departmentId),
+            self::SECURITY => $this->security($start, $end),
         };
     }
 
@@ -275,6 +280,46 @@ class ReportExport
         }
 
         return ['Reimbursement' => $summary, 'Rincian Nota' => $items];
+    }
+
+    /**
+     * Rekap jaga per petugas untuk mencocokkan tagihan vendor. Tidak tergantung departemen karena petugas bukan karyawan.
+     *
+     * @return array<string, list<list<string|int|float|null>>>
+     */
+    private function security(CarbonImmutable $start, CarbonImmutable $end): array
+    {
+        $attendances = SecurityAttendance::query()
+            ->with('securityGuard')
+            ->whereDate('work_date', '>=', $start)
+            ->whereDate('work_date', '<=', $end)
+            ->orderBy('check_in_at')
+            ->get();
+
+        $detail = [['Tanggal', 'ID petugas', 'Nama', 'Vendor', 'Masuk', 'Pulang', 'Lama jaga (jam)', 'Terlambat (menit)', 'Sumber masuk', 'Sumber pulang', 'Catatan']];
+
+        foreach ($attendances as $attendance) {
+            $guard = $attendance->securityGuard;
+            $detail[] = [
+                $attendance->work_date->format('d/m/Y'), $guard->guard_code, $guard->name, $guard->vendor_name,
+                $attendance->check_in_at->format('d/m/Y H:i'), $attendance->check_out_at?->format('d/m/Y H:i') ?? 'Tidak absen pulang',
+                $attendance->workedMinutes() === null ? null : round($attendance->workedMinutes() / 60, 2), $attendance->late_minutes,
+                $attendance->check_in_source->getLabel(), $attendance->check_out_source?->getLabel(), $attendance->note,
+            ];
+        }
+
+        $perGuard = [['Vendor', 'ID petugas', 'Nama', 'Jumlah giliran jaga', 'Total jam', 'Kali terlambat', 'Total menit terlambat', 'Tidak absen pulang']];
+
+        foreach ($attendances->sortBy(fn (SecurityAttendance $attendance): string => $attendance->securityGuard->vendor_name.'|'.$attendance->securityGuard->name)->groupBy('security_guard_id') as $rows) {
+            $guard = $rows->first()->securityGuard;
+            $perGuard[] = [
+                $guard->vendor_name, $guard->guard_code, $guard->name, $rows->count(),
+                round($rows->sum(fn (SecurityAttendance $attendance): int => $attendance->workedMinutes() ?? 0) / 60, 2),
+                $rows->where('late_minutes', '>', 0)->count(), (int) $rows->sum('late_minutes'), $rows->whereNull('check_out_at')->count(),
+            ];
+        }
+
+        return ['Per Petugas' => $perGuard, 'Detail' => $detail];
     }
 
     /**
