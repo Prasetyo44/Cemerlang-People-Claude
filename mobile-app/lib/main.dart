@@ -3,6 +3,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
 import 'core/session.dart';
+import 'core/theme.dart';
 import 'screens/home_screen.dart';
 import 'screens/login_screen.dart';
 
@@ -26,8 +27,6 @@ class CemerlangPeopleApp extends StatelessWidget {
 
   final Session session;
 
-  static const Color brand = Color(0xFF8A1538);
-
   @override
   Widget build(BuildContext context) {
     return SessionScope(
@@ -35,11 +34,7 @@ class CemerlangPeopleApp extends StatelessWidget {
       child: MaterialApp(
         title: 'Cemerlang People',
         debugShowCheckedModeBanner: false,
-        theme: ThemeData(
-          colorScheme: ColorScheme.fromSeed(seedColor: brand, primary: brand),
-          inputDecorationTheme: const InputDecorationTheme(border: OutlineInputBorder()),
-          useMaterial3: true,
-        ),
+        theme: AppTheme.light(),
         locale: const Locale('id', 'ID'),
         supportedLocales: const [Locale('id', 'ID')],
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
@@ -47,9 +42,9 @@ class CemerlangPeopleApp extends StatelessWidget {
           listenable: session,
           builder: (context, _) {
             if (!session.ready) {
-              return const Scaffold(body: Center(child: CircularProgressIndicator()));
+              return const Scaffold(body: Center(child: LogoMark(size: 72)));
             }
-            return session.isLoggedIn ? const HomeScreen() : const LoginScreen();
+            return session.isLoggedIn ? const MainShell() : const LoginScreen();
           },
         ),
       ),

@@ -83,7 +83,10 @@ class RemoteListState extends State<RemoteList> {
           } else if (snapshot.data!.isEmpty) {
             children.add(_Notice(icon: Icons.inbox_outlined, text: widget.emptyMessage));
           } else {
-            children.addAll(snapshot.data!.map((item) => widget.itemBuilder(context, item as Map<String, dynamic>)));
+            children.addAll(snapshot.data!.map((item) {
+              final tile = widget.itemBuilder(context, item as Map<String, dynamic>);
+              return tile is Card ? tile : Card(child: tile);
+            }));
           }
 
           children.add(const SizedBox(height: 88));
@@ -107,9 +110,13 @@ class _Notice extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.all(32),
       child: Column(children: [
-        Icon(icon, size: 48, color: Colors.grey),
-        const SizedBox(height: 12),
-        Text(text, textAlign: TextAlign.center),
+        Container(
+          padding: const EdgeInsets.all(18),
+          decoration: BoxDecoration(color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.07), shape: BoxShape.circle),
+          child: Icon(icon, size: 36, color: Theme.of(context).colorScheme.primary),
+        ),
+        const SizedBox(height: 14),
+        Text(text, textAlign: TextAlign.center, style: TextStyle(color: Colors.grey.shade700)),
         if (action != null) TextButton(onPressed: action, child: const Text('Coba lagi')),
       ]),
     );
@@ -128,11 +135,26 @@ class SubmitButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return SizedBox(
       width: double.infinity,
-      height: 48,
+      height: 52,
       child: FilledButton(
         onPressed: busy ? null : onPressed,
         child: busy ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2)) : Text(label),
       ),
+    );
+  }
+}
+
+/// Judul kecil di atas sekelompok kartu.
+class SectionTitle extends StatelessWidget {
+  const SectionTitle(this.text, {super.key});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
+      child: Text(text, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
     );
   }
 }
