@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -9,6 +11,7 @@ import '../main.dart';
 import 'announcements_screen.dart';
 import 'approvals_screen.dart';
 import 'attendance_screen.dart';
+import 'notifications_screen.dart';
 import 'overtime_screen.dart';
 import 'payslip_screen.dart';
 import 'reimbursement_screen.dart';
@@ -92,7 +95,34 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   Map<String, dynamic>? _today;
   int _pendingApprovals = 0;
+  int _unreadNotifications = 0;
   List<Map<String, dynamic>> _announcements = const [];
+  Timer? _poll;
+
+  @override
+  void initState() {
+    super.initState();
+    // Tanpa layanan push, jumlah notifikasi baru dicek tiap menit selama aplikasi terbuka.
+    _poll = Timer.periodic(const Duration(minutes: 1), (_) => _loadUnread());
+  }
+
+  @override
+  void dispose() {
+    _poll?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _loadUnread() async {
+    try {
+      final body = await SessionScope.of(context).api.get('notifications') as Map<String, dynamic>;
+      final count = (body['meta'] as Map<String, dynamic>?)?['unread_count'] as int? ?? 0;
+      if (mounted) {
+        setState(() => _unreadNotifications = count);
+      }
+    } on Object {
+      // Lonceng cukup tidak menampilkan angka.
+    }
+  }
 
   @override
   void didChangeDependencies() {
@@ -125,6 +155,7 @@ class _HomeScreenState extends State<HomeScreen> {
     } on Object {
       // Badge persetujuan cukup tidak ditampilkan.
     }
+    await _loadUnread();
     try {
       final announcements = dataOf(await api.get('announcements'));
       if (mounted) {
@@ -168,7 +199,7 @@ class _HomeScreenState extends State<HomeScreen> {
     return RefreshIndicator(
       onRefresh: _refresh,
       child: ListView(padding: EdgeInsets.zero, children: [
-        _Header(employee: employee),
+        _Header(employee: employee, unread: _unreadNotifications, onOpenNotifications: () => _push(const NotificationsScreen())),
         Transform.translate(
           offset: const Offset(0, -44),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -229,9 +260,11 @@ class _HomeScreenState extends State<HomeScreen> {
 }
 
 class _Header extends StatelessWidget {
-  const _Header({required this.employee});
+  const _Header({required this.employee, required this.unread, required this.onOpenNotifications});
 
   final Map<String, dynamic> employee;
+  final int unread;
+  final VoidCallback onOpenNotifications;
 
   @override
   Widget build(BuildContext context) {
@@ -264,7 +297,15 @@ class _Header extends StatelessWidget {
             ),
           ]),
         ),
-        const LogoMark(size: 36),
+        IconButton(
+          tooltip: 'Notifikasi',
+          onPressed: onOpenNotifications,
+          icon: Badge(
+            isLabelVisible: unread > 0,
+            label: Text(unread > 99 ? '99+' : '$unread'),
+            child: const Icon(Icons.notifications_outlined, color: Colors.white, size: 28),
+          ),
+        ),
       ]),
     );
   }

@@ -24,11 +24,13 @@ use App\Models\PayrollRun;
 use App\Models\Position;
 use App\Models\Setting;
 use App\Models\User;
+use App\Notifications\ActivityNotice;
 use App\Services\PayrollExport;
 use App\Services\PayrollService;
 use Carbon\CarbonImmutable;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Notification;
 use Livewire\Livewire;
 use Tests\TestCase;
 use ZipArchive;
@@ -151,12 +153,16 @@ class PayrollTest extends TestCase
         $this->assertBusinessRule('dikonfirmasi Direksi sebelum dibayar', fn () => $this->service->markPaid($run, $this->finance, CarbonImmutable::today(), 'REF1'));
 
         $this->assertTrue($run->lines()->where('employee_id', $this->presidentDirector->id)->exists(), 'Semua Direksi ikut digaji, jadi konfirmasi tidak boleh terkunci.');
+        Notification::fake();
         $this->service->finalize($run, $this->presidentDirector->user);
+        Notification::assertSentTo($this->finance, ActivityNotice::class, fn (ActivityNotice $notice): bool => $notice->title === "Penggajian {$run->code} siap dibayar");
+        Notification::assertSentTo($this->staff->user, ActivityNotice::class, fn (ActivityNotice $notice): bool => str_starts_with($notice->title, 'Slip gaji'));
         $this->assertBusinessRule('sudah dikonfirmasi', fn () => $this->service->generate($run, $this->generalManager->user));
         $this->assertBusinessRule('hanya dicatat oleh Finance', fn () => $this->service->markPaid($run, $this->generalManager->user, CarbonImmutable::today(), 'REF1'));
 
         $this->service->markPaid($run, $this->finance, CarbonImmutable::today(), 'KBB-778899');
         $this->assertSame(PayrollStatus::Paid, $run->refresh()->status);
+        Notification::assertSentTo($this->staff->user, ActivityNotice::class, fn (ActivityNotice $notice): bool => str_contains($notice->title, 'sudah ditransfer'));
 
         $this->assertBusinessRule('bertabrakan', fn () => $this->monthlyRun());
     }

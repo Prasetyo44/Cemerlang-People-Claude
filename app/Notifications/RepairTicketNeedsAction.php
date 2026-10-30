@@ -7,13 +7,12 @@ use App\Models\RepairTicket;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification as FilamentNotification;
 use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Notification;
 
 /**
  * Memberi tahu pihak berikutnya dalam alur tiket perbaikan (teknisi, PIC, atau pemohon).
  */
-class RepairTicketNeedsAction extends Notification implements ShouldQueue
+class RepairTicketNeedsAction extends Notification
 {
     use Queueable;
 

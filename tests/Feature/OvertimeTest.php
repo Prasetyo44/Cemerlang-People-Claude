@@ -20,6 +20,7 @@ use App\Models\OvertimeRequest;
 use App\Models\Position;
 use App\Models\Shift;
 use App\Models\User;
+use App\Notifications\ActivityNotice;
 use App\Services\ApprovalWorkflow;
 use App\Services\OvertimeCalculator;
 use App\Services\OvertimeService;
@@ -98,6 +99,7 @@ class OvertimeTest extends TestCase
 
         $this->assertSame(RequestStatus::Approved, $request->refresh()->status);
         $this->assertSame('Belum ada absen masuk', $request->participants->first()->calculation_note);
+        Notification::assertSentTo([$this->operatorA->user, $this->operatorB->user], ActivityNotice::class, fn (ActivityNotice $notice): bool => str_contains($notice->title, $request->code));
     }
 
     public function test_staff_cannot_submit_and_head_cannot_add_other_departments_or_managers(): void

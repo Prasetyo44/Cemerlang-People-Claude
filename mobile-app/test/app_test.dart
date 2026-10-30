@@ -160,6 +160,47 @@ void main() {
     expect(find.text('Pemeriksaan kesehatan'), findsOneWidget);
   });
 
+  testWidgets('bell shows unread notifications and opens the approval inbox', (tester) async {
+    usePhoneScreen(tester);
+    FlutterSecureStorage.setMockInitialValues({'token': '1|token', 'device_id': 'abc'});
+    final readPaths = <String>[];
+    final session = Session(
+      api: ApiClient(client: MockClient((request) async {
+        if (request.url.path.endsWith('/me')) {
+          return http.Response(jsonEncode({'data': employee(mode: 'mesin')}), 200);
+        }
+        if (request.url.path.endsWith('/notifications')) {
+          return http.Response(jsonEncode({
+            'data': [
+              {'id': 'n-2', 'title': 'Cuti CT/202611/0004 mohon persetujuan', 'body': 'Joko Staff · 9-10 Nov', 'status': null, 'screen': 'approvals', 'is_read': false, 'created_at': '2026-11-04T08:30:00+07:00'},
+              {'id': 'n-1', 'title': 'Gaji Oktober 2026 sudah ditransfer', 'body': null, 'status': 'success', 'screen': 'payslips', 'is_read': true, 'created_at': '2026-10-28T10:00:00+07:00'},
+            ],
+            'meta': {'unread_count': readPaths.isEmpty ? 1 : 0},
+          }), 200);
+        }
+        if (request.method == 'POST') {
+          readPaths.add(request.url.path);
+          return http.Response(jsonEncode({'unread_count': 0}), 200);
+        }
+        return http.Response(jsonEncode({'data': []}), 200);
+      })),
+    );
+    await session.init();
+
+    await tester.pumpWidget(CemerlangPeopleApp(session: session));
+    await tester.pumpAndSettle();
+    expect(find.descendant(of: find.byTooltip('Notifikasi'), matching: find.text('1')), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Notifikasi'));
+    await tester.pumpAndSettle();
+    expect(find.text('Gaji Oktober 2026 sudah ditransfer'), findsOneWidget);
+
+    await tester.tap(find.text('Cuti CT/202611/0004 mohon persetujuan'));
+    await tester.pumpAndSettle();
+    expect(readPaths, ['/api/v1/notifications/n-2/read']);
+    expect(find.text('Persetujuan'), findsWidgets);
+  });
+
   testWidgets('trial build lets the tester point the app to another server', (tester) async {
     usePhoneScreen(tester);
     FlutterSecureStorage.setMockInitialValues({});

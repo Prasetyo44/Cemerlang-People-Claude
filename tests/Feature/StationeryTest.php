@@ -12,10 +12,12 @@ use App\Models\Employee;
 use App\Models\StationeryItem;
 use App\Models\StationeryRequest;
 use App\Models\User;
+use App\Notifications\ActivityNotice;
 use App\Services\StationeryService;
 use Carbon\CarbonImmutable;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Notification;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -60,13 +62,16 @@ class StationeryTest extends TestCase
 
     public function test_stock_is_reserved_on_submit_and_the_shortfall_returns_on_issue(): void
     {
+        Notification::fake();
         $request = $this->submit([[$this->pen, 10], [$this->paper, 2]]);
+        Notification::assertSentTo($this->hrd, ActivityNotice::class, fn (ActivityNotice $notice): bool => $notice->title === "Bon ATK {$request->code} mohon disiapkan");
 
         $this->assertSame('2026-11-04', $request->service_date->toDateString(), 'Jadwal layanan hari Rabu berikutnya.');
         $this->assertSame(10, $this->pen->refresh()->stock);
         $this->assertSame(1, $this->paper->refresh()->stock);
 
         $this->service->prepare($request, $this->hrd);
+        Notification::assertSentTo($this->staff->user, ActivityNotice::class, fn (ActivityNotice $notice): bool => $notice->title === "Bon ATK {$request->code} sudah disiapkan");
 
         try {
             $this->issue($request, [10, 1]);
@@ -98,7 +103,9 @@ class StationeryTest extends TestCase
         $this->assertSame(20, $this->pen->refresh()->stock);
 
         $second = $this->submit([[$this->pen, 15]]);
+        Notification::fake();
         $this->service->reject($second, $this->hrd, 'Stok untuk kebutuhan kantor pusat');
+        Notification::assertSentTo($this->staff->user, ActivityNotice::class, fn (ActivityNotice $notice): bool => $notice->status === 'danger' && $notice->body === 'Stok untuk kebutuhan kantor pusat');
         $this->assertSame(20, $this->pen->refresh()->stock);
 
         $this->expectExceptionMessage('Stok Kertas A4 tidak cukup');

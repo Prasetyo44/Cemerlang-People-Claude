@@ -12,6 +12,7 @@ use App\Models\Employee;
 use App\Models\Position;
 use App\Models\Reimbursement;
 use App\Models\User;
+use App\Notifications\ActivityNotice;
 use App\Services\ApprovalWorkflow;
 use App\Services\ReimbursementService;
 use Carbon\CarbonImmutable;
@@ -91,6 +92,7 @@ class ReimbursementTest extends TestCase
         $this->assertSame(RequestStatus::Approved, $claim->refresh()->status);
         $this->assertSame(PaymentStatus::Unpaid, $claim->payment_status);
         $this->assertFalse($this->workflow->canAct($claim->approvalSteps->first(), $this->financeUser), 'Finance bukan penyetuju.');
+        Notification::assertSentTo($this->financeUser, ActivityNotice::class, fn (ActivityNotice $notice): bool => $notice->title === "Reimbursement {$claim->code} siap dibayar");
     }
 
     public function test_supervisor_who_is_already_gm_approves_only_once(): void
@@ -124,6 +126,7 @@ class ReimbursementTest extends TestCase
 
         $this->assertSame(PaymentStatus::Paid, $claim->refresh()->payment_status);
         $this->assertSame('TRF-001', $claim->payment_reference);
+        Notification::assertSentTo($this->salesman->user, ActivityNotice::class, fn (ActivityNotice $notice): bool => $notice->title === "Reimbursement {$claim->code} sudah dibayar");
 
         $own = $this->approved($this->submit($this->financeUser->employee));
         $this->assertRefused(fn () => $this->service->markPaid(collect([$own]), $this->financeUser, CarbonImmutable::today(), 'tunai', 'KW-01'), 'Anda sendiri');

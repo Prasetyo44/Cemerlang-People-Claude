@@ -4,13 +4,16 @@ namespace App\Services;
 
 use App\Enums\StationeryRequestStatus;
 use App\Exceptions\BusinessRuleException;
+use App\Filament\Resources\StationeryRequests\StationeryRequestResource;
 use App\Models\Employee;
 use App\Models\Setting;
 use App\Models\StationeryItem;
 use App\Models\StationeryRequest;
 use App\Models\User;
+use App\Notifications\ActivityNotice;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 
 /**
  * Katalog dan stok ATK serta bon ATK karyawan, mengikuti aplikasi lama:
@@ -78,6 +81,11 @@ class StationeryService
                 $this->move($item, -$quantity, 'Dipesan bon '.$request->code, $actor, $request);
             }
 
+            DB::afterCommit(fn () => Notification::send(
+                User::role(User::ROLE_HRD)->where('is_active', true)->whereKeyNot($actor->id)->get(),
+                $this->notice($request, 'mohon disiapkan', "{$employee->name} · {$request->purpose}", 'info'),
+            ));
+
             return $request;
         });
     }
@@ -103,6 +111,7 @@ class StationeryService
         $this->ensure(self::isProcessor($actor) && $request->status === StationeryRequestStatus::Submitted, 'Bon ini sudah diproses.');
 
         $request->update(['status' => StationeryRequestStatus::Prepared, 'prepared_at' => now(), 'processed_by_user_id' => $actor->id]);
+        $request->employee->user?->notify($this->notice($request, 'sudah disiapkan', 'Ambil pada '.$request->service_date->translatedFormat('l, j F Y').'.', 'success'));
     }
 
     public function reject(StationeryRequest $request, User $actor, string $note): void
@@ -110,6 +119,7 @@ class StationeryService
         $this->ensure(self::isProcessor($actor) && $request->isOpen(), 'Bon ini sudah ditutup.');
         $this->ensure(mb_strlen(trim($note)) >= 5, 'Isi alasan penolakan minimal 5 karakter.');
         $this->close($request, StationeryRequestStatus::Rejected, trim($note), $actor);
+        $request->employee->user?->notify($this->notice($request, 'ditolak', trim($note), 'danger'));
     }
 
     public function canIssueToday(StationeryRequest $request): bool
@@ -205,6 +215,14 @@ class StationeryService
             'user_id' => $actor->id,
         ]);
         $item->stock = $locked->stock;
+    }
+
+    /**
+     * @param  'success'|'danger'|'info'  $status
+     */
+    private function notice(StationeryRequest $request, string $message, string $body, string $status): ActivityNotice
+    {
+        return new ActivityNotice("Bon ATK {$request->code} {$message}", $body, StationeryRequestResource::getUrl('view', ['record' => $request]), 'heroicon-o-pencil-square', $status);
     }
 
     private function ensure(bool $condition, string $message): void
