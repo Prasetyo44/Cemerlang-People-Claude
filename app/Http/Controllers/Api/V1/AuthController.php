@@ -67,6 +67,7 @@ class AuthController extends Controller
     public function logout(Request $request): JsonResponse
     {
         $request->user()->currentAccessToken()->delete();
+        $request->user()->device?->update(['fcm_token' => null]);
 
         return response()->json(['message' => 'Berhasil keluar.']);
     }

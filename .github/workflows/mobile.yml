@@ -66,6 +66,16 @@ jobs:
             echo "::warning::Kunci rilis belum diisi di Secrets. APK ditandatangani kunci debug, hanya untuk uji coba."
           fi
 
+      - name: Siapkan Firebase untuk notifikasi push (bila ada)
+        env:
+          FIREBASE_ANDROID_CONFIG: ${{ secrets.FIREBASE_ANDROID_CONFIG }}
+        run: |
+          if [ -n "$FIREBASE_ANDROID_CONFIG" ]; then
+            printf '%s' "$FIREBASE_ANDROID_CONFIG" > android/app/google-services.json
+          else
+            echo "::warning::FIREBASE_ANDROID_CONFIG belum diisi di Secrets. Notifikasi hanya muncul saat aplikasi dibuka."
+          fi
+
       # Selama variabel API_BASE_URL belum diisi (server resmi belum ada), APK adalah versi uji coba:
       # alamat server bisa diganti dari layar login, misalnya ke alamat GitHub Codespaces.
       - name: Build APK
@@ -76,7 +86,7 @@ jobs:
 
       - name: Hapus kunci rilis dari runner
         if: always()
-        run: rm -f android/app/upload.jks android/key.properties
+        run: rm -f android/app/upload.jks android/key.properties android/app/google-services.json
 
       - name: Upload APK
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

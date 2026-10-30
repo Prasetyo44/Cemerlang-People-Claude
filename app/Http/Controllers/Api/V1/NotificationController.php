@@ -28,6 +28,17 @@ class NotificationController extends Controller
         return response()->json(['unread_count' => $request->user()->unreadNotifications()->count()]);
     }
 
+    /**
+     * Token Firebase dari aplikasi Android, supaya notifikasi juga muncul di HP saat aplikasi tertutup.
+     */
+    public function registerPushToken(Request $request): JsonResponse
+    {
+        $validated = $request->validate(['token' => ['required', 'string', 'max:4096']]);
+        $request->user()->device->update(['fcm_token' => $validated['token']]);
+
+        return response()->json(['message' => 'Notifikasi HP aktif.']);
+    }
+
     public function readAll(Request $request): JsonResponse
     {
         $request->user()->unreadNotifications()->update(['read_at' => now()]);

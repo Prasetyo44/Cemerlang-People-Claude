@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 
 import '../core/config.dart';
 import '../core/format.dart';
+import '../core/push.dart';
 import '../core/theme.dart';
 import '../core/widgets.dart';
 import '../main.dart';
@@ -37,6 +38,34 @@ class _MainShellState extends State<MainShell> {
         _index = index;
         _opened.add(index);
       });
+
+  bool _pushStarted = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_pushStarted) {
+      _pushStarted = true;
+      PushNotifications.start(SessionScope.of(context).api, onOpen: _openFromPush, onForeground: _showPush);
+    }
+  }
+
+  /// Notifikasi di bilah HP diketuk: buka layar terkait, atau daftar notifikasi bila layarnya hanya ada di website.
+  void _openFromPush(String? screen) {
+    if (mounted) {
+      Navigator.push(context, MaterialPageRoute<void>(builder: (_) => notificationTarget(screen) ?? const NotificationsScreen()));
+    }
+  }
+
+  void _showPush(String title, String? screen) {
+    if (!mounted) {
+      return;
+    }
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(title),
+      action: SnackBarAction(label: 'Buka', onPressed: () => _openFromPush(screen)),
+    ));
+  }
 
   @override
   Widget build(BuildContext context) {
