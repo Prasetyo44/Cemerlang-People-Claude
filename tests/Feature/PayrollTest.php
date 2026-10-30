@@ -115,6 +115,16 @@ class PayrollTest extends TestCase
         $this->assertSame(900_000, $line->net_pay);
     }
 
+    public function test_a_full_31_day_month_is_accepted_even_when_the_end_has_a_time(): void
+    {
+        $october = CarbonImmutable::parse('2026-10-01');
+
+        $run = $this->service->create(PayFrequency::Monthly, $october, $october->endOfMonth(), $october->endOfMonth(), $this->generalManager->user);
+
+        $this->assertSame('2026-10-31', $run->period_end->toDateString());
+        $this->assertBusinessRule('paling lama 31 hari', fn () => $this->service->create(PayFrequency::Monthly, CarbonImmutable::parse('2026-11-01'), CarbonImmutable::parse('2026-12-02'), CarbonImmutable::parse('2026-12-02'), $this->generalManager->user));
+    }
+
     public function test_director_inputs_survive_recalculation_but_not_on_own_slip(): void
     {
         $run = $this->monthlyRun();

@@ -24,10 +24,18 @@ Map<String, dynamic> employee({String mode = 'lapangan'}) => {
       'leave_balance': {'year': 2026, 'remaining_days': 12, 'used_days': 0},
     };
 
+/// Ukuran layar HP biasa (1080x2400), bukan layar uji bawaan 800x600.
+void usePhoneScreen(WidgetTester tester) {
+  tester.view.physicalSize = const Size(1080, 2400);
+  tester.view.devicePixelRatio = 3;
+  addTearDown(tester.view.reset);
+}
+
 void main() {
   setUpAll(() => initializeDateFormatting('id_ID'));
 
   testWidgets('login with NIK binds this phone and opens the home menu', (tester) async {
+    usePhoneScreen(tester);
     FlutterSecureStorage.setMockInitialValues({});
     late Map<String, dynamic> loginBody;
     final session = Session(
@@ -55,10 +63,13 @@ void main() {
     expect(loginBody['device_id'], hasLength(32));
     expect(find.text('Agus Salim'), findsOneWidget);
     expect(find.text('Absen GPS'), findsOneWidget);
-    expect(find.text('Sisa cuti 2026: 12 hari'), findsOneWidget);
+    expect(find.text('Sisa cuti 2026'), findsOneWidget);
+    expect(find.text('12 hari'), findsOneWidget);
+    expect(find.text('Absen dengan GPS'), findsOneWidget);
   });
 
   testWidgets('wrong password shows the server message', (tester) async {
+    usePhoneScreen(tester);
     FlutterSecureStorage.setMockInitialValues({});
     final session = Session(
       api: ApiClient(client: MockClient((_) async => http.Response(jsonEncode({'message': 'Email/NIK atau kata sandi salah.'}), 422))),
@@ -77,6 +88,7 @@ void main() {
   });
 
   testWidgets('office staff see machine attendance history instead of GPS buttons', (tester) async {
+    usePhoneScreen(tester);
     FlutterSecureStorage.setMockInitialValues({'token': '1|token', 'device_id': 'abc'});
     final session = Session(
       api: ApiClient(client: MockClient((request) async {
@@ -104,6 +116,7 @@ void main() {
   });
 
   testWidgets('trial build lets the tester point the app to another server', (tester) async {
+    usePhoneScreen(tester);
     FlutterSecureStorage.setMockInitialValues({});
     final requested = <String>[];
     final session = Session(
@@ -120,6 +133,8 @@ void main() {
 
     await tester.pumpWidget(CemerlangPeopleApp(session: session));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.textContaining('Server:'));
+    await tester.pumpAndSettle();
     await tester.tap(find.textContaining('Server:'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextFormField).last, 'uji-8000.app.github.dev');
@@ -134,10 +149,12 @@ void main() {
     await tester.tap(find.text('Masuk'));
     await tester.pumpAndSettle();
 
-    expect(requested.last, 'https://uji-8000.app.github.dev/api/v1/auth/login');
+    expect(requested, contains('https://uji-8000.app.github.dev/api/v1/auth/login'));
+    expect(requested.where((url) => !url.startsWith('https://uji-8000.app.github.dev/')), isEmpty);
   });
 
   testWidgets('official build hides the server setting', (tester) async {
+    usePhoneScreen(tester);
     FlutterSecureStorage.setMockInitialValues({});
     final session = Session(api: ApiClient(client: MockClient((_) async => http.Response('{}', 200))));
     await session.init();

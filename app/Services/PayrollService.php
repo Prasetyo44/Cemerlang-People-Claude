@@ -33,7 +33,7 @@ class PayrollService
             $periodEnd = $periodStart->addDays(6);
         }
 
-        if ($periodEnd->lessThan($periodStart) || $periodStart->diffInDays($periodEnd) + 1 > self::MAX_MONTHLY_PERIOD_DAYS) {
+        if ($periodEnd->lessThan($periodStart) || (int) $periodStart->startOfDay()->diffInDays($periodEnd->startOfDay()) + 1 > self::MAX_MONTHLY_PERIOD_DAYS) {
             throw new BusinessRuleException('Periode gaji tidak valid. Tanggal akhir harus setelah tanggal awal dan paling lama '.self::MAX_MONTHLY_PERIOD_DAYS.' hari.');
         }
 

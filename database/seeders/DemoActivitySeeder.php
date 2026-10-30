@@ -85,6 +85,8 @@ class DemoActivitySeeder extends Seeder
                 }
             }
 
+            $this->todayCheckIns($machineLogs, $machine, $gps, $calendar, $sales, $now);
+
             CarbonImmutable::setTestNow($now);
             $this->requestsAndClaims($person, $requests, $overtime, $reimbursements, $now);
             $this->visit($sales, $visits, $now);
@@ -92,11 +94,35 @@ class DemoActivitySeeder extends Seeder
             $lastMonth = $now->subMonthNoOverflow()->startOfMonth();
 
             if (! PayrollRun::query()->exists()) {
-                $payroll->create(PayFrequency::Monthly, $lastMonth, $lastMonth->endOfMonth(), $lastMonth->endOfMonth(), $person('DEMO002')->user);
+                $payroll->create(PayFrequency::Monthly, $lastMonth, $lastMonth->endOfMonth()->startOfDay(), $lastMonth->endOfMonth()->startOfDay(), $person('DEMO002')->user);
             }
         } finally {
             CarbonImmutable::setTestNow();
             $sales->user->device()->delete();
+        }
+    }
+
+    /**
+     * Absen masuk pagi ini (hanya yang jamnya sudah lewat), supaya beranda langsung menampilkan siapa yang sudah hadir.
+     */
+    private function todayCheckIns(MachineLogIngestor $machineLogs, AttendanceMachine $machine, GpsAttendanceService $gps, WorkCalendar $calendar, Employee $sales, CarbonImmutable $now): void
+    {
+        $today = $now->startOfDay();
+        $events = [];
+
+        foreach (Employee::query()->whereNotIn('nik', ['DEMO007', 'DEMO008'])->with('shift')->get() as $index => $employee) {
+            $checkIn = $today->setTime(7, 40 + ($index * 3) % 25)->addMinutes($index % 4 === 3 ? 25 : 0);
+
+            if ($calendar->isWorkDay($employee, $today) && $checkIn->lessThan($now) && $index % 6 !== 5) {
+                $events[] = ['userId' => $employee->machine_pin, 'timestamp' => $checkIn->toIso8601String(), 'punch' => 0];
+            }
+        }
+
+        $machineLogs->ingest($machine, $events);
+
+        if ($calendar->isWorkDay($sales, $today) && $today->setTime(7, 55)->lessThan($now)) {
+            CarbonImmutable::setTestNow($today->setTime(7, 55));
+            $gps->clock($sales, 'in', -6.2001, 106.6402, 12, false, self::DEVICE_ID);
         }
     }
 
