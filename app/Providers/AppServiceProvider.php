@@ -15,6 +15,8 @@ use App\Models\Employee;
 use App\Models\EmployeePayrollProfile;
 use App\Models\EmployeeRequest;
 use App\Models\Holiday;
+use App\Models\InventoryItem;
+use App\Models\InventoryLoan;
 use App\Models\LeaveBalance;
 use App\Models\LeaveType;
 use App\Models\OvertimeRequest;
@@ -32,6 +34,8 @@ use App\Policies\EmployeePayrollProfilePolicy;
 use App\Policies\EmployeePolicy;
 use App\Policies\EmployeeRequestPolicy;
 use App\Policies\HrdManagedPolicy;
+use App\Policies\InventoryItemPolicy;
+use App\Policies\InventoryLoanPolicy;
 use App\Policies\OvertimeRequestPolicy;
 use App\Policies\PayrollRunPolicy;
 use App\Policies\ReimbursementPolicy;
@@ -72,6 +76,8 @@ class AppServiceProvider extends ServiceProvider
             'reimbursement' => Reimbursement::class,
             'reimbursement_item' => ReimbursementItem::class,
             'customer_visit' => CustomerVisit::class,
+            'inventory_item' => InventoryItem::class,
+            'inventory_loan' => InventoryLoan::class,
         ]);
 
         foreach ([Branch::class, Department::class, Position::class, Shift::class, Holiday::class, LeaveType::class, LeaveBalance::class, ApprovalRule::class, CollectiveLeave::class] as $model) {
@@ -91,5 +97,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(PayrollRun::class, PayrollRunPolicy::class);
         Gate::policy(PayrollLine::class, PayrollRunPolicy::class);
         Gate::policy(Announcement::class, AnnouncementPolicy::class);
+        Gate::policy(InventoryItem::class, InventoryItemPolicy::class);
+        Gate::policy(InventoryLoan::class, InventoryLoanPolicy::class);
     }
 }

@@ -2,6 +2,9 @@
 
 namespace Database\Seeders;
 
+use App\Enums\InventoryCategory;
+use App\Enums\InventoryCondition;
+use App\Enums\InventoryStatus;
 use App\Enums\OvertimeTiming;
 use App\Enums\PayFrequency;
 use App\Enums\VisitActivity;
@@ -12,12 +15,14 @@ use App\Models\AttendanceMachine;
 use App\Models\Branch;
 use App\Models\Employee;
 use App\Models\EmployeeRequest;
+use App\Models\InventoryItem;
 use App\Models\LeaveType;
 use App\Models\PayrollRun;
 use App\Services\CollectiveLeaveService;
 use App\Services\CustomerVisitService;
 use App\Services\EmployeeRequestService;
 use App\Services\GpsAttendanceService;
+use App\Services\InventoryLoanService;
 use App\Services\MachineLogIngestor;
 use App\Services\OvertimeService;
 use App\Services\PayrollService;
@@ -46,6 +51,7 @@ class DemoActivitySeeder extends Seeder
         CustomerVisitService $visits,
         PayrollService $payroll,
         CollectiveLeaveService $collectiveLeaves,
+        InventoryLoanService $loans,
     ): void {
         if (EmployeeRequest::query()->exists()) {
             return;
@@ -95,6 +101,7 @@ class DemoActivitySeeder extends Seeder
             $this->visit($sales, $visits, $now);
             $this->announcements($person('DEMO006'), $now);
             $this->collectiveLeave($collectiveLeaves, $person('DEMO006'), $now);
+            $this->inventory($loans, $person, $now);
 
             $lastMonth = $now->subMonthNoOverflow()->startOfMonth();
 
@@ -199,6 +206,41 @@ class DemoActivitySeeder extends Seeder
         if ($christmasEve->isAfter($now) && $christmasEve->isWeekday()) {
             $collectiveLeaves->create("Natal {$now->year}", [$christmasEve->toDateString()], $hrd->user, announce: false);
         }
+    }
+
+    /**
+     * Beberapa barang inventaris, satu peminjaman yang sudah disetujui (menunggu diserahkan Joko)
+     * dan satu yang menunggu persetujuan Sri.
+     */
+    private function inventory(InventoryLoanService $loans, callable $person, CarbonImmutable $now): void
+    {
+        $qc = $person('DEMO004');
+        $hrd = $person('DEMO006');
+        $item = fn (Employee $owner, string $name, InventoryCategory $category, array $attributes = []): InventoryItem => InventoryItem::query()->create([
+            'name' => $name, 'department_id' => $owner->department_id, 'category' => $category, 'location' => 'Kantor Pusat Tangerang',
+            'custodian' => $owner->name, 'condition' => InventoryCondition::Good, 'status' => InventoryStatus::Spare, 'unit' => 'unit',
+            'quantity' => 1, 'acquired_on' => $now->subYear(), ...$attributes,
+        ]);
+
+        $laptop = $item($qc, 'Laptop Lenovo ThinkPad E14', InventoryCategory::ComputerIt, ['brand' => 'Lenovo', 'model' => 'E14 Gen 5', 'serial_number' => 'PF4DEMO01', 'unit_cost' => 11_500_000]);
+        $item($qc, 'Spektrofotometer warna', InventoryCategory::LabEquipment, ['brand' => 'X-Rite', 'status' => InventoryStatus::InUse, 'location' => 'Lab QC Tinta']);
+        $projector = $item($hrd, 'Proyektor ruang meeting', InventoryCategory::Electronics, ['brand' => 'Epson', 'model' => 'EB-X51']);
+        $item($hrd, 'Kursi lipat', InventoryCategory::Furniture, ['quantity' => 20, 'unit' => 'buah', 'location' => 'Gudang lantai 2']);
+
+        $approved = $loans->create([
+            'inventory_item_id' => $laptop->id, 'quantity' => 1, 'borrower_employee_id' => $person('DEMO008')->id,
+            'handover_employee_id' => $person('DEMO005')->id, 'approver_employee_id' => $person('DEMO002')->id,
+            'start_date' => $now->toDateString(), 'due_date' => $now->addDays(5)->toDateString(),
+            'purpose' => 'Presentasi warna tinta ke customer', 'location' => 'Toko customer area Bekasi', 'accessories' => 'Charger, tas',
+        ], $qc->user);
+        $loans->approve($approved, $person('DEMO002')->user, 'Kembalikan tepat waktu.');
+
+        $loans->create([
+            'inventory_item_id' => $projector->id, 'quantity' => 1, 'borrower_employee_id' => $person('DEMO003')->id,
+            'handover_employee_id' => $person('DEMO007')->id, 'approver_employee_id' => $person('DEMO002')->id,
+            'start_date' => $now->addDay()->toDateString(), 'due_date' => $now->addDays(2)->toDateString(),
+            'purpose' => 'Training operator mesin', 'location' => 'Ruang produksi Tinta',
+        ], $hrd->user);
     }
 
     private function visit(Employee $sales, CustomerVisitService $visits, CarbonImmutable $now): void
