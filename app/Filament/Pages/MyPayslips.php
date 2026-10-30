@@ -5,6 +5,7 @@ namespace App\Filament\Pages;
 use App\Enums\PayrollStatus;
 use App\Models\PayrollLine;
 use App\Models\User;
+use App\Services\MenuAccess;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Pages\Page;
@@ -42,7 +43,7 @@ class MyPayslips extends Page implements HasTable
         /** @var User|null $user */
         $user = auth()->user();
 
-        return $user?->employee !== null;
+        return $user?->employee !== null && MenuAccess::allows($user, 'payslips');
     }
 
     public function content(Schema $schema): Schema

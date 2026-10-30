@@ -56,6 +56,7 @@ use App\Policies\ReimbursementPolicy;
 use App\Policies\RepairTicketPolicy;
 use App\Policies\StationeryRequestPolicy;
 use App\Policies\SuperAdminPolicy;
+use App\Services\MenuAccess;
 use Filament\Notifications\Notification;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Facades\Gate;
@@ -102,6 +103,14 @@ class AppServiceProvider extends ServiceProvider
         foreach ([Branch::class, Department::class, Position::class, Shift::class, Holiday::class, LeaveType::class, LeaveBalance::class, ApprovalRule::class, CollectiveLeave::class, StationeryItem::class, KpiTemplate::class, Candidate::class, SecurityGuard::class, SecurityAttendance::class, PeriodLock::class] as $model) {
             Gate::policy($model, HrdManagedPolicy::class);
         }
+
+        Gate::before(function (User $user, string $ability, array $arguments): ?bool {
+            $subject = $arguments[0] ?? null;
+            $class = is_object($subject) ? $subject::class : (is_string($subject) && class_exists($subject) ? $subject : null);
+            $feature = $class === null ? null : MenuAccess::featureForModel($class);
+
+            return $feature !== null && ! MenuAccess::allows($user, $feature) ? false : null;
+        });
 
         Gate::policy(User::class, SuperAdminPolicy::class);
         Gate::policy(PayrollAdjustment::class, PayrollAdjustmentPolicy::class);
