@@ -17,11 +17,13 @@ use App\Models\EmployeeRequest;
 use App\Models\Holiday;
 use App\Models\InventoryItem;
 use App\Models\InventoryLoan;
+use App\Models\KpiTemplate;
 use App\Models\LeaveBalance;
 use App\Models\LeaveType;
 use App\Models\OvertimeRequest;
 use App\Models\PayrollLine;
 use App\Models\PayrollRun;
+use App\Models\PerformanceReview;
 use App\Models\Position;
 use App\Models\PurchaseRequest;
 use App\Models\Reimbursement;
@@ -42,6 +44,7 @@ use App\Policies\InventoryItemPolicy;
 use App\Policies\InventoryLoanPolicy;
 use App\Policies\OvertimeRequestPolicy;
 use App\Policies\PayrollRunPolicy;
+use App\Policies\PerformanceReviewPolicy;
 use App\Policies\PurchaseRequestPolicy;
 use App\Policies\ReimbursementPolicy;
 use App\Policies\RepairTicketPolicy;
@@ -89,7 +92,7 @@ class AppServiceProvider extends ServiceProvider
             'purchase_request' => PurchaseRequest::class,
         ]);
 
-        foreach ([Branch::class, Department::class, Position::class, Shift::class, Holiday::class, LeaveType::class, LeaveBalance::class, ApprovalRule::class, CollectiveLeave::class, StationeryItem::class] as $model) {
+        foreach ([Branch::class, Department::class, Position::class, Shift::class, Holiday::class, LeaveType::class, LeaveBalance::class, ApprovalRule::class, CollectiveLeave::class, StationeryItem::class, KpiTemplate::class] as $model) {
             Gate::policy($model, HrdManagedPolicy::class);
         }
 
@@ -111,5 +114,6 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(StationeryRequest::class, StationeryRequestPolicy::class);
         Gate::policy(RepairTicket::class, RepairTicketPolicy::class);
         Gate::policy(PurchaseRequest::class, PurchaseRequestPolicy::class);
+        Gate::policy(PerformanceReview::class, PerformanceReviewPolicy::class);
     }
 }
