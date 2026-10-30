@@ -84,7 +84,36 @@ class XlsxWriter
         }
 
         return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
-            .'<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>'.$xml.'</sheetData></worksheet>';
+            .'<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'.$this->columnsXml($rows).'<sheetData>'.$xml.'</sheetData></worksheet>';
+    }
+
+    /**
+     * Lebar kolom mengikuti isi terpanjang (maksimal 60 karakter) supaya file langsung enak dibaca.
+     *
+     * @param  list<list<string|int|float|null>>  $rows
+     */
+    private function columnsXml(array $rows): string
+    {
+        $widths = [];
+
+        foreach ($rows as $row) {
+            foreach (array_values($row) as $columnIndex => $value) {
+                $widths[$columnIndex] = max($widths[$columnIndex] ?? 4, min(60, mb_strlen((string) $value) + 2));
+            }
+        }
+
+        if ($widths === []) {
+            return '';
+        }
+
+        $columns = '';
+
+        foreach ($widths as $columnIndex => $width) {
+            $number = $columnIndex + 1;
+            $columns .= '<col min="'.$number.'" max="'.$number.'" width="'.$width.'" customWidth="1"/>';
+        }
+
+        return '<cols>'.$columns.'</cols>';
     }
 
     private function columnName(int $index): string
