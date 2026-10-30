@@ -14,6 +14,7 @@ use App\Models\Employee;
 use App\Models\EmployeeRequest;
 use App\Models\LeaveType;
 use App\Models\PayrollRun;
+use App\Services\CollectiveLeaveService;
 use App\Services\CustomerVisitService;
 use App\Services\EmployeeRequestService;
 use App\Services\GpsAttendanceService;
@@ -44,6 +45,7 @@ class DemoActivitySeeder extends Seeder
         ReimbursementService $reimbursements,
         CustomerVisitService $visits,
         PayrollService $payroll,
+        CollectiveLeaveService $collectiveLeaves,
     ): void {
         if (EmployeeRequest::query()->exists()) {
             return;
@@ -92,6 +94,7 @@ class DemoActivitySeeder extends Seeder
             $this->requestsAndClaims($person, $calendar, $requests, $overtime, $reimbursements, $now);
             $this->visit($sales, $visits, $now);
             $this->announcements($person('DEMO006'), $now);
+            $this->collectiveLeave($collectiveLeaves, $person('DEMO006'), $now);
 
             $lastMonth = $now->subMonthNoOverflow()->startOfMonth();
 
@@ -172,7 +175,7 @@ class DemoActivitySeeder extends Seeder
     {
         Announcement::query()->create([
             'title' => 'Libur dan cuti bersama akhir tahun',
-            'body' => "Kantor libur tanggal 25 Desember.\nCuti bersama tanggal 26 Desember memotong saldo cuti tahunan.\nMohon serahkan pekerjaan yang mendesak sebelum tanggal 24 Desember.",
+            'body' => "Kantor libur tanggal 25 Desember.\nTanggal 24 Desember cuti bersama dan memotong saldo cuti tahunan.\nMohon serahkan pekerjaan yang mendesak sebelum tanggal 24 Desember.",
             'is_pinned' => true,
             'published_at' => $now->subDays(2)->setTime(9, 0),
             'created_by_user_id' => $hrd->user_id,
@@ -184,6 +187,18 @@ class DemoActivitySeeder extends Seeder
             'expires_on' => $now->addDays(10),
             'created_by_user_id' => $hrd->user_id,
         ]);
+    }
+
+    /**
+     * Cuti bersama malam Natal tahun ini, selama tanggalnya masih akan datang dan jatuh di hari kerja.
+     */
+    private function collectiveLeave(CollectiveLeaveService $collectiveLeaves, Employee $hrd, CarbonImmutable $now): void
+    {
+        $christmasEve = $now->setDate($now->year, 12, 24)->startOfDay();
+
+        if ($christmasEve->isAfter($now) && $christmasEve->isWeekday()) {
+            $collectiveLeaves->create("Natal {$now->year}", [$christmasEve->toDateString()], $hrd->user, announce: false);
+        }
     }
 
     private function visit(Employee $sales, CustomerVisitService $visits, CarbonImmutable $now): void

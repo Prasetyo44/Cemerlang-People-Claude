@@ -8,6 +8,7 @@ use App\Models\ApprovalRule;
 use App\Models\Attendance;
 use App\Models\AttendanceMachine;
 use App\Models\Branch;
+use App\Models\CollectiveLeave;
 use App\Models\CustomerVisit;
 use App\Models\Department;
 use App\Models\Employee;
@@ -73,7 +74,7 @@ class AppServiceProvider extends ServiceProvider
             'customer_visit' => CustomerVisit::class,
         ]);
 
-        foreach ([Branch::class, Department::class, Position::class, Shift::class, Holiday::class, LeaveType::class, LeaveBalance::class, ApprovalRule::class] as $model) {
+        foreach ([Branch::class, Department::class, Position::class, Shift::class, Holiday::class, LeaveType::class, LeaveBalance::class, ApprovalRule::class, CollectiveLeave::class] as $model) {
             Gate::policy($model, HrdManagedPolicy::class);
         }
 
