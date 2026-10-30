@@ -28,6 +28,11 @@ return [
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
 
+    'firebase' => [
+        // Isi file JSON service account Firebase (atau path ke file itu). Kosong = notifikasi push ke HP tidak aktif.
+        'service_account' => env('FIREBASE_SERVICE_ACCOUNT'),
+    ],
+
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),

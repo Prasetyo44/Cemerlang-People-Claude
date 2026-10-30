@@ -6,6 +6,12 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+// Notifikasi push aktif bila google-services.json ada (diisi otomatis dari GitHub Secret FIREBASE_ANDROID_CONFIG).
+// Tanpa file itu aplikasi tetap bisa dibangun; notifikasi hanya muncul saat aplikasi dibuka.
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+}
+
 android {
     namespace = "com.warnatamacemerlang.cemerlang_people"
     compileSdk = flutter.compileSdkVersion

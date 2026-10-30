@@ -36,6 +36,7 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         Route::get('notifications', [NotificationController::class, 'index'])->name('notifications.index');
         Route::post('notifications/read-all', [NotificationController::class, 'readAll'])->name('notifications.read-all');
         Route::post('notifications/{notification}/read', [NotificationController::class, 'read'])->name('notifications.read');
+        Route::post('notifications/push-token', [NotificationController::class, 'registerPushToken'])->name('notifications.push-token');
 
         Route::get('leave-types', [LeaveTypeController::class, 'index'])->name('leave-types.index');
 

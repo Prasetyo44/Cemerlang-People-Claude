@@ -12,6 +12,18 @@ import 'reimbursement_screen.dart';
 import 'requests_screen.dart';
 import 'visit_screen.dart';
 
+/// Layar tujuan untuk setiap jenis pemberitahuan (dikirim server sebagai "screen"). null = hanya ada di website.
+Widget? notificationTarget(String? screen) => switch (screen) {
+      'approvals' => const ApprovalsScreen(),
+      'requests' => const RequestsScreen(),
+      'overtime' => const OvertimeScreen(),
+      'reimbursements' => const ReimbursementScreen(),
+      'payslips' => const PayslipScreen(),
+      'announcements' => const AnnouncementsScreen(),
+      'visits' => const VisitScreen(),
+      _ => null,
+    };
+
 /// Pemberitahuan yang sama dengan lonceng di web: minta persetujuan, pengajuan disetujui/ditolak, slip gaji, dan lainnya.
 class NotificationsScreen extends StatefulWidget {
   const NotificationsScreen({super.key});
@@ -23,17 +35,6 @@ class NotificationsScreen extends StatefulWidget {
 class _NotificationsScreenState extends State<NotificationsScreen> {
   final _list = GlobalKey<RemoteListState>();
 
-  /// Layar tujuan untuk setiap jenis pemberitahuan (dikirim server sebagai "screen").
-  static final Map<String, Widget Function()> _screens = {
-    'approvals': () => const ApprovalsScreen(),
-    'requests': () => const RequestsScreen(),
-    'overtime': () => const OvertimeScreen(),
-    'reimbursements': () => const ReimbursementScreen(),
-    'payslips': () => const PayslipScreen(),
-    'announcements': () => const AnnouncementsScreen(),
-    'visits': () => const VisitScreen(),
-  };
-
   Future<void> _open(Map<String, dynamic> item) async {
     final api = SessionScope.of(context).api;
     if (item['is_read'] != true) {
@@ -43,12 +44,12 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         // Tetap dibuka walau status baca gagal disimpan.
       }
     }
-    final screen = _screens[item['screen']];
+    final screen = notificationTarget(item['screen'] as String?);
     if (!mounted) {
       return;
     }
     if (screen != null) {
-      await Navigator.push(context, MaterialPageRoute<void>(builder: (_) => screen()));
+      await Navigator.push(context, MaterialPageRoute<void>(builder: (_) => screen));
     } else {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Detailnya bisa dilihat di website HRIS.')));
     }
