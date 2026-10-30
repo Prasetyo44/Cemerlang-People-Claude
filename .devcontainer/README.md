@@ -33,3 +33,7 @@ Server ini hanya untuk mencoba. Isinya data contoh, bukan data karyawan asli. Ja
 Jalankan di terminal: `php artisan migrate:fresh --seed`
 
 Codespace berhenti sendiri bila tidak dipakai 30 menit. Buka lagi dari github.com/codespaces; data tetap tersimpan.
+
+## Bila web tidak terbuka (error 502)
+
+Artinya server web belum menyala. Jalankan di terminal: `bash .devcontainer/jalankan.sh`, tunggu sampai muncul "Cemerlang People sudah berjalan di port 8000", lalu muat ulang halaman web.
