@@ -15,6 +15,7 @@ use App\Models\Employee;
 use App\Models\OvertimeParticipant;
 use App\Models\OvertimeRequest;
 use App\Models\User;
+use App\Notifications\ActivityNotice;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -220,7 +221,19 @@ class OvertimeService implements ApprovalHandler
     public function approved(Approvable $subject): void
     {
         $subject->participants()->with(['overtimeRequest', 'employee.department', 'employee.shift'])->get()
-            ->each(fn (OvertimeParticipant $participant) => $this->calculator->refresh($participant));
+            ->each(function (OvertimeParticipant $participant) use ($subject): void {
+                $this->calculator->refresh($participant);
+
+                if ($participant->employee_id !== $subject->requester_employee_id) {
+                    $participant->employee->user?->notify(new ActivityNotice(
+                        "Anda dijadwalkan lembur ({$subject->code})",
+                        $subject->start_at->translatedFormat('l, j M Y H:i').' - '.$subject->end_at->format('H:i').' · '.$subject->work_description,
+                        $subject->approvalUrl(),
+                        'heroicon-o-clock',
+                        'success',
+                    ));
+                }
+            });
     }
 
     private function isEligible(Employee $employee, Employee $requester, User $actor): bool

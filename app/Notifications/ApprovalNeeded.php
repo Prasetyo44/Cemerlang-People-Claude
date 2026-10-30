@@ -6,14 +6,13 @@ use App\Contracts\Approvable;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification as FilamentNotification;
 use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Notifications\Notification;
 
 /**
  * Memberi tahu penyetuju bahwa ada pengajuan yang menunggu keputusannya.
  */
-class ApprovalNeeded extends Notification implements ShouldQueue
+class ApprovalNeeded extends Notification
 {
     use Queueable;
 

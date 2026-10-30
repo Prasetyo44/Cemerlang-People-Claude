@@ -7,13 +7,12 @@ use App\Models\PerformanceReview;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification as FilamentNotification;
 use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Notification;
 
 /**
  * Memberi tahu karyawan bahwa penilaian kinerjanya sudah terbit.
  */
-class PerformanceReviewPublished extends Notification implements ShouldQueue
+class PerformanceReviewPublished extends Notification
 {
     use Queueable;
 

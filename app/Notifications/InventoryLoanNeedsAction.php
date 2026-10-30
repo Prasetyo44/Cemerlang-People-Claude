@@ -7,13 +7,12 @@ use App\Models\InventoryLoan;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification as FilamentNotification;
 use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Notification;
 
 /**
  * Memberi tahu pihak berikutnya dalam alur peminjaman inventaris (pejabat, penyerah, peminjam, atau pembuat).
  */
-class InventoryLoanNeedsAction extends Notification implements ShouldQueue
+class InventoryLoanNeedsAction extends Notification
 {
     use Queueable;
 

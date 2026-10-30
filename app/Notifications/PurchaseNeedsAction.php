@@ -8,13 +8,12 @@ use App\Services\RepairTicketService;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification as FilamentNotification;
 use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Notification;
 
 /**
  * Memberi tahu pihak berikutnya dalam alur purchase (atasan, GM/Direksi, HRD/GA, pemohon, atau PIC tiket).
  */
-class PurchaseNeedsAction extends Notification implements ShouldQueue
+class PurchaseNeedsAction extends Notification
 {
     use Queueable;
 

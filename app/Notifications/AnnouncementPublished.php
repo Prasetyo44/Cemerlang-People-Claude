@@ -7,14 +7,13 @@ use App\Models\Announcement;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification as FilamentNotification;
 use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Notification;
 use Illuminate\Support\Str;
 
 /**
  * Memberi tahu karyawan bahwa ada pengumuman baru untuknya.
  */
-class AnnouncementPublished extends Notification implements ShouldQueue
+class AnnouncementPublished extends Notification
 {
     use Queueable;
 

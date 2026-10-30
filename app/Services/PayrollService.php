@@ -5,12 +5,16 @@ namespace App\Services;
 use App\Enums\PayFrequency;
 use App\Enums\PayrollStatus;
 use App\Exceptions\BusinessRuleException;
+use App\Filament\Pages\MyPayslips;
+use App\Filament\Resources\PayrollRuns\PayrollRunResource;
 use App\Models\Employee;
 use App\Models\PayrollLine;
 use App\Models\PayrollRun;
 use App\Models\User;
+use App\Notifications\ActivityNotice;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 
 /**
  * Alur penggajian: Direksi membuat periode dan mengisi angka, Direksi lain mengonfirmasi bila slipnya ikut, lalu Finance mencatat pembayaran.
@@ -140,6 +144,12 @@ class PayrollService
 
         $run->update(['status' => PayrollStatus::Final, 'confirmed_by_user_id' => $actor->id, 'confirmed_at' => now()]);
 
+        Notification::send(
+            User::role(User::ROLE_FINANCE)->where('is_active', true)->get(),
+            new ActivityNotice("Penggajian {$run->code} siap dibayar", 'Dikonfirmasi Direksi. Unduh file transfer bank lalu catat pembayarannya.', PayrollRunResource::getUrl('view', ['record' => $run]), 'heroicon-o-banknotes'),
+        );
+        $this->notifyEmployees($run, 'Slip gaji '.$run->periodLabel().' sudah tersedia', 'Gaji dibayar '.$run->pay_date->translatedFormat('j F Y').'.');
+
         return $run;
     }
 
@@ -173,7 +183,18 @@ class PayrollService
             'payment_reference' => $reference,
         ]);
 
+        $this->notifyEmployees($run, 'Gaji '.$run->periodLabel().' sudah ditransfer', 'Dibayar '.$paidOn->translatedFormat('j F Y').'.');
+
         return $run;
+    }
+
+    private function notifyEmployees(PayrollRun $run, string $title, string $body): void
+    {
+        $users = User::query()->where('is_active', true)
+            ->whereHas('employee', fn ($query) => $query->whereIn('id', $run->lines()->select('employee_id')))
+            ->get();
+
+        Notification::send($users, new ActivityNotice($title, $body, MyPayslips::getUrl(), 'heroicon-o-document-currency-dollar', 'success'));
     }
 
     private function ensureDirector(User $actor): void

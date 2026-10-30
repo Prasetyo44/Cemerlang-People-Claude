@@ -7,14 +7,13 @@ use App\Enums\RequestStatus;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification as FilamentNotification;
 use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Notifications\Notification;
 
 /**
  * Memberi tahu pemohon bahwa pengajuannya sudah disetujui atau ditolak.
  */
-class RequestDecided extends Notification implements ShouldQueue
+class RequestDecided extends Notification
 {
     use Queueable;
 

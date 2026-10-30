@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\V1\CustomerVisitController;
 use App\Http\Controllers\Api\V1\EmployeeRequestController;
 use App\Http\Controllers\Api\V1\LeaveTypeController;
 use App\Http\Controllers\Api\V1\MachineLogController;
+use App\Http\Controllers\Api\V1\NotificationController;
 use App\Http\Controllers\Api\V1\OvertimeController;
 use App\Http\Controllers\Api\V1\PayslipController;
 use App\Http\Controllers\Api\V1\ProfileController;
@@ -31,6 +32,10 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         Route::post('attendances/clock', [AttendanceController::class, 'clock'])->name('attendances.clock');
 
         Route::get('announcements', [AnnouncementController::class, 'index'])->name('announcements.index');
+
+        Route::get('notifications', [NotificationController::class, 'index'])->name('notifications.index');
+        Route::post('notifications/read-all', [NotificationController::class, 'readAll'])->name('notifications.read-all');
+        Route::post('notifications/{notification}/read', [NotificationController::class, 'read'])->name('notifications.read');
 
         Route::get('leave-types', [LeaveTypeController::class, 'index'])->name('leave-types.index');
 

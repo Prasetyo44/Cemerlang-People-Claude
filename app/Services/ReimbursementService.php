@@ -11,10 +11,12 @@ use App\Exceptions\BusinessRuleException;
 use App\Models\Employee;
 use App\Models\Reimbursement;
 use App\Models\User;
+use App\Notifications\ActivityNotice;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 
 /**
  * Reimbursement: karyawan mengajukan beberapa nota dengan foto bukti, disetujui Atasan lalu GM/Direksi,
@@ -132,6 +134,16 @@ class ReimbursementService implements ApprovalHandler
             'paid_by_user_id' => $actor->id,
         ])));
 
+        foreach ($reimbursements as $reimbursement) {
+            $reimbursement->employee->user?->notify(new ActivityNotice(
+                "Reimbursement {$reimbursement->code} sudah dibayar",
+                RepairTicketService::rupiah($reimbursement->total_amount).' · '.($method === 'transfer' ? 'Transfer' : 'Tunai').' '.$paidOn->translatedFormat('j M Y'),
+                $reimbursement->approvalUrl(),
+                'heroicon-o-banknotes',
+                'success',
+            ));
+        }
+
         return $reimbursements->count();
     }
 
@@ -148,6 +160,11 @@ class ReimbursementService implements ApprovalHandler
     public function approved(Approvable $subject): void
     {
         $subject->update(['payment_status' => PaymentStatus::Unpaid]);
+
+        Notification::send(
+            User::role(User::ROLE_FINANCE)->where('is_active', true)->get()->reject(fn (User $user): bool => $user->employee?->id === $subject->employee_id),
+            new ActivityNotice("Reimbursement {$subject->code} siap dibayar", $subject->employee->name.' · '.RepairTicketService::rupiah($subject->total_amount), $subject->approvalUrl(), 'heroicon-o-banknotes'),
+        );
     }
 
     /**
