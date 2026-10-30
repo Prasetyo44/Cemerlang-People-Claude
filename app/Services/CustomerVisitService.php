@@ -40,7 +40,7 @@ class CustomerVisitService
             throw new BusinessRuleException('Sinyal GPS belum akurat (lebih dari '.self::MAX_ACCURACY_METERS.' meter). Tunggu sebentar di tempat terbuka lalu ambil ulang foto.');
         }
 
-        $capturedAt = CarbonImmutable::parse($data['captured_at']);
+        $capturedAt = CarbonImmutable::parse($data['captured_at'])->setTimezone(config('app.timezone'));
         $now = CarbonImmutable::now();
 
         if ($capturedAt->greaterThan($now->addMinute()) || $capturedAt->lessThan($now->subMinutes(self::MAX_PHOTO_AGE_MINUTES))) {

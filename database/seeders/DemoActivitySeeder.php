@@ -1,0 +1,159 @@
+<?php
+
+namespace Database\Seeders;
+
+use App\Enums\OvertimeTiming;
+use App\Enums\PayFrequency;
+use App\Enums\VisitActivity;
+use App\Enums\VisitCategory;
+use App\Enums\VisitOutcome;
+use App\Models\AttendanceMachine;
+use App\Models\Branch;
+use App\Models\Employee;
+use App\Models\EmployeeRequest;
+use App\Models\LeaveType;
+use App\Models\PayrollRun;
+use App\Services\CustomerVisitService;
+use App\Services\EmployeeRequestService;
+use App\Services\GpsAttendanceService;
+use App\Services\MachineLogIngestor;
+use App\Services\OvertimeService;
+use App\Services\PayrollService;
+use App\Services\ReimbursementService;
+use App\Services\WorkCalendar;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Seeder;
+use Illuminate\Http\UploadedFile;
+
+/**
+ * Isi contoh kegiatan dua minggu terakhir (absensi, cuti, lembur, reimbursement, kunjungan, payroll) supaya
+ * semua menu langsung bisa dilihat saat uji coba. Dibuat lewat service yang sama dengan aplikasi, jadi aturan bisnis ikut berlaku.
+ * Hanya untuk uji coba, dipanggil dari DemoSeeder. HP contoh dilepas lagi di akhir agar akun bisa login dari HP penguji.
+ */
+class DemoActivitySeeder extends Seeder
+{
+    private const DEVICE_ID = 'demo-hp-agus';
+
+    public function run(
+        MachineLogIngestor $machineLogs,
+        GpsAttendanceService $gps,
+        WorkCalendar $calendar,
+        EmployeeRequestService $requests,
+        OvertimeService $overtime,
+        ReimbursementService $reimbursements,
+        CustomerVisitService $visits,
+        PayrollService $payroll,
+    ): void {
+        if (EmployeeRequest::query()->exists()) {
+            return;
+        }
+
+        $now = CarbonImmutable::now();
+        $person = fn (string $nik): Employee => Employee::query()->where('nik', $nik)->with('user', 'shift')->sole();
+        $sales = $person('DEMO008');
+        $sales->user->device()->firstOrCreate([], ['device_id' => self::DEVICE_ID, 'device_name' => 'HP contoh']);
+
+        $machine = AttendanceMachine::query()->firstOrCreate(['serial_number' => 'DEMO0000000001'], [
+            'branch_id' => Branch::query()->where('code', 'TGR')->value('id'),
+            'name' => 'Magic Fiface Lobby (contoh)',
+            'ip_address' => '192.168.2.6',
+            'is_active' => true,
+        ]);
+
+        try {
+            foreach (range(14, 1) as $daysAgo) {
+                $date = $now->subDays($daysAgo)->startOfDay();
+                $events = [];
+
+                foreach (Employee::query()->where('nik', '!=', 'DEMO008')->with('shift')->get() as $index => $employee) {
+                    if (! $calendar->isWorkDay($employee, $date) || ($daysAgo + $index) % 11 === 0) {
+                        continue;
+                    }
+
+                    $lateMinutes = ($daysAgo + $index) % 7 === 0 ? 20 : 0;
+                    $events[] = ['userId' => $employee->machine_pin, 'timestamp' => $date->setTime(7, 45 + ($index % 10))->addMinutes($lateMinutes)->toIso8601String(), 'punch' => 0];
+                    $events[] = ['userId' => $employee->machine_pin, 'timestamp' => $date->setTime(17, 5 + $index)->toIso8601String(), 'punch' => 1];
+                }
+
+                $machineLogs->ingest($machine, $events);
+
+                if ($calendar->isWorkDay($sales, $date)) {
+                    CarbonImmutable::setTestNow($date->setTime(7, 52));
+                    $gps->clock($sales, 'in', -6.2001, 106.6402, 12, false, self::DEVICE_ID);
+                    CarbonImmutable::setTestNow($date->setTime(17, 10));
+                    $gps->clock($sales, 'out', -6.1785, 106.6321, 9, false, self::DEVICE_ID);
+                }
+            }
+
+            CarbonImmutable::setTestNow($now);
+            $this->requestsAndClaims($person, $requests, $overtime, $reimbursements, $now);
+            $this->visit($sales, $visits, $now);
+
+            $lastMonth = $now->subMonthNoOverflow()->startOfMonth();
+
+            if (! PayrollRun::query()->exists()) {
+                $payroll->create(PayFrequency::Monthly, $lastMonth, $lastMonth->endOfMonth(), $lastMonth->endOfMonth(), $person('DEMO002')->user);
+            }
+        } finally {
+            CarbonImmutable::setTestNow();
+            $sales->user->device()->delete();
+        }
+    }
+
+    /**
+     * @param  callable(string): Employee  $person
+     */
+    private function requestsAndClaims(callable $person, EmployeeRequestService $requests, OvertimeService $overtime, ReimbursementService $reimbursements, CarbonImmutable $now): void
+    {
+        $staffQc = $person('DEMO005');
+        $headQc = $person('DEMO004');
+        $sales = $person('DEMO008');
+        $nextMonday = $now->next(CarbonImmutable::MONDAY);
+
+        $requests->submitAbsence(
+            $staffQc, LeaveType::query()->where('code', 'CT')->sole(), $nextMonday, $nextMonday->addDay(),
+            'Acara keluarga di kampung', $staffQc->user,
+        );
+        $staffHrd = $person('DEMO007');
+        $requests->submitAbsence(
+            $staffHrd, LeaveType::query()->where('code', 'SK')->sole(), $now->startOfDay(), $now->startOfDay(),
+            'Demam, istirahat sesuai surat dokter', $staffHrd->user, [UploadedFile::fake()->image('surat-dokter.jpg', 600, 800)],
+        );
+        $requests->submitCorrection(
+            $staffQc, $now->subDays(3)->startOfDay(), $now->subDays(3)->setTime(7, 55), $now->subDays(3)->setTime(17, 2),
+            'Lupa absen di mesin, ada di gudang sejak pagi', $staffQc->user,
+        );
+
+        $overtime->submit(
+            $headQc, $headQc->user, $now->addDay()->startOfDay(), OvertimeTiming::AfterShift, '17:00', '20:00', 0,
+            'Cek kualitas batch tinta untuk pengiriman besok', 'Lab QC Tinta', [$staffQc->id],
+        );
+
+        $reimbursements->submit($sales, $sales->user, 'Bensin dan parkir kunjungan toko minggu ini', [
+            ['expense_date' => $now->subDays(2)->toDateString(), 'description' => 'Bensin Pertalite', 'amount' => 150000, 'receipts' => [UploadedFile::fake()->image('nota-bensin.jpg', 600, 800)]],
+            ['expense_date' => $now->subDay()->toDateString(), 'description' => 'Parkir Toko Sinar Jaya', 'amount' => 5000, 'receipts' => [UploadedFile::fake()->image('nota-parkir.jpg', 600, 800)]],
+        ]);
+    }
+
+    private function visit(Employee $sales, CustomerVisitService $visits, CarbonImmutable $now): void
+    {
+        $visits->record($sales, $sales->user, [
+            'category' => VisitCategory::SalesRetail->value,
+            'activities' => [VisitActivity::Collection->value, VisitActivity::Order->value],
+            'customer_name' => 'Toko Sinar Jaya',
+            'address' => 'Jl. Merdeka No. 12, Tangerang',
+            'contact_person' => 'Pak Hendra',
+            'store_code' => 'SJ-001',
+            'reference_no' => null,
+            'outcome' => VisitOutcome::Ordered->value,
+            'notes' => 'Tagihan bulan lalu dibayar, order 20 dus tinta hitam.',
+            'next_action' => null,
+            'follow_up_on' => null,
+            'latitude' => -6.1772,
+            'longitude' => 106.6299,
+            'accuracy_m' => 8,
+            'is_mock' => false,
+            'captured_at' => $now->subMinute()->toIso8601String(),
+        ], UploadedFile::fake()->image('foto-toko.jpg', 800, 600), self::DEVICE_ID);
+    }
+}

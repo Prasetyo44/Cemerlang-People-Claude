@@ -102,4 +102,49 @@ void main() {
     expect(find.text('Terlambat'), findsOneWidget);
     expect(find.textContaining('terlambat 12 menit'), findsOneWidget);
   });
+
+  testWidgets('trial build lets the tester point the app to another server', (tester) async {
+    FlutterSecureStorage.setMockInitialValues({});
+    final requested = <String>[];
+    final session = Session(
+      canChangeServer: true,
+      api: ApiClient(client: MockClient((request) async {
+        requested.add(request.url.toString());
+        if (request.url.path == '/up') {
+          return http.Response('<p>Application up</p>', 200);
+        }
+        return http.Response(jsonEncode({'token': '1|token', 'employee': employee()}), 200);
+      })),
+    );
+    await session.init();
+
+    await tester.pumpWidget(CemerlangPeopleApp(session: session));
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining('Server:'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField).last, 'uji-8000.app.github.dev');
+    await tester.tap(find.text('Simpan'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Server: uji-8000.app.github.dev'), findsOneWidget);
+    expect(requested.single, 'https://uji-8000.app.github.dev/up');
+
+    await tester.enterText(find.byType(TextFormField).at(0), 'TGR-0012');
+    await tester.enterText(find.byType(TextFormField).at(1), 'rahasia123');
+    await tester.tap(find.text('Masuk'));
+    await tester.pumpAndSettle();
+
+    expect(requested.last, 'https://uji-8000.app.github.dev/api/v1/auth/login');
+  });
+
+  testWidgets('official build hides the server setting', (tester) async {
+    FlutterSecureStorage.setMockInitialValues({});
+    final session = Session(api: ApiClient(client: MockClient((_) async => http.Response('{}', 200))));
+    await session.init();
+
+    await tester.pumpWidget(CemerlangPeopleApp(session: session));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Server:'), findsNothing);
+  });
 }

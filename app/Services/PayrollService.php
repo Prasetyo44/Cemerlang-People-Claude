@@ -131,10 +131,6 @@ class PayrollService
             throw new BusinessRuleException('Belum ada slip gaji di periode ini.');
         }
 
-        if ($actor->employee !== null && $lines->contains('employee_id', $actor->employee->id)) {
-            throw new BusinessRuleException('Periode ini memuat slip gaji Anda sendiri. Minta Direksi lain untuk mengonfirmasi.');
-        }
-
         $negative = $lines->filter(fn (PayrollLine $line): bool => $line->net_pay < 0);
 
         if ($negative->isNotEmpty()) {

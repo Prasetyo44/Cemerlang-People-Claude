@@ -28,8 +28,8 @@ class ReimbursementsTable
                     ->description(fn (Reimbursement $record): string => $record->employee->department?->name ?? ''),
                 TextColumn::make('purpose')->label('Kebutuhan')->limit(40)->wrap()
                     ->description(fn (Reimbursement $record): string => $record->items_count.' nota'),
-                TextColumn::make('total_amount')->label('Total')->money('IDR', locale: 'id')->sortable()
-                    ->summarize(Sum::make()->label('Total')->money('IDR', locale: 'id')),
+                TextColumn::make('total_amount')->label('Total')->money('IDR', locale: 'id', decimalPlaces: 0)->sortable()
+                    ->summarize(Sum::make()->label('Total')->money('IDR', locale: 'id', decimalPlaces: 0)),
                 TextColumn::make('status')->label('Persetujuan')->badge(),
                 TextColumn::make('payment_status')->label('Pencairan')->badge()->placeholder('-'),
             ])

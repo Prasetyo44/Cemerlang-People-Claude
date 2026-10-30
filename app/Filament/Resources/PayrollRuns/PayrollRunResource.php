@@ -55,7 +55,7 @@ class PayrollRunResource extends Resource
                     ->description(fn (PayrollRun $record): string => $record->frequency->getLabel()),
                 TextColumn::make('pay_date')->label('Tanggal bayar')->date('d M Y'),
                 TextColumn::make('lines_count')->label('Slip'),
-                TextColumn::make('lines_sum_net_pay')->label('Total transfer')->money('IDR', locale: 'id'),
+                TextColumn::make('lines_sum_net_pay')->label('Total transfer')->money('IDR', locale: 'id', decimalPlaces: 0),
                 TextColumn::make('status')->label('Status')->badge(),
             ])
             ->filters([

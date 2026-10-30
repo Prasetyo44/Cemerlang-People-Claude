@@ -9,6 +9,7 @@ use App\Enums\PayrollStatus;
 use App\Enums\PositionLevel;
 use App\Enums\RequestStatus;
 use App\Exceptions\BusinessRuleException;
+use App\Filament\Pages\PayrollSettings;
 use App\Filament\Resources\PayrollRuns\Pages\ListPayrollRuns;
 use App\Filament\Resources\PayrollRuns\Pages\ViewPayrollRun;
 use App\Filament\Resources\PayrollRuns\RelationManagers\LinesRelationManager;
@@ -21,6 +22,7 @@ use App\Models\OvertimeRequest;
 use App\Models\PayrollLine;
 use App\Models\PayrollRun;
 use App\Models\Position;
+use App\Models\Setting;
 use App\Models\User;
 use App\Services\PayrollExport;
 use App\Services\PayrollService;
@@ -132,14 +134,14 @@ class PayrollTest extends TestCase
         $this->assertBusinessRule('hanya dapat diisi', fn () => $this->service->updateLine($staffLine, ['deduction' => 0], $this->finance));
     }
 
-    public function test_confirmation_by_another_director_then_finance_records_payment(): void
+    public function test_director_confirms_even_with_own_slip_then_finance_records_payment(): void
     {
         $run = $this->monthlyRun();
 
-        $this->assertBusinessRule('Minta Direksi lain', fn () => $this->service->finalize($run, $this->presidentDirector->user));
         $this->assertBusinessRule('dikonfirmasi Direksi sebelum dibayar', fn () => $this->service->markPaid($run, $this->finance, CarbonImmutable::today(), 'REF1'));
 
-        $this->service->finalize($run, $this->generalManager->user);
+        $this->assertTrue($run->lines()->where('employee_id', $this->presidentDirector->id)->exists(), 'Semua Direksi ikut digaji, jadi konfirmasi tidak boleh terkunci.');
+        $this->service->finalize($run, $this->presidentDirector->user);
         $this->assertBusinessRule('sudah dikonfirmasi', fn () => $this->service->generate($run, $this->generalManager->user));
         $this->assertBusinessRule('hanya dicatat oleh Finance', fn () => $this->service->markPaid($run, $this->generalManager->user, CarbonImmutable::today(), 'REF1'));
 
@@ -187,24 +189,65 @@ class PayrollTest extends TestCase
         $this->actingAs($this->finance, 'web')->get(route('payslips.print', $line))->assertOk();
     }
 
-    public function test_bca_excel_lists_transfers_and_slips_without_account(): void
+    public function test_bca_excel_matches_the_converter_columns_and_skips_bad_accounts(): void
     {
+        Setting::put('payroll.bca_debit_account', '0987654321');
+        Setting::put('payroll.bca_corporate_id', 'ICHIBAN01');
         $this->presidentDirector->payrollProfile->update(['bank_account_number' => null]);
+        EmployeePayrollProfile::factory()->for($this->generalManager)->create(['base_salary' => 20_000_000, 'bank_account_number' => '12345']);
         $run = $this->monthlyRun();
         $export = app(PayrollExport::class);
+        $staffLine = $run->lines()->where('employee_id', $this->staff->id)->sole();
 
         $zip = new ZipArchive;
         $zip->open($export->write($run));
-        $transfer = $zip->getFromName('xl/worksheets/sheet1.xml');
-        $withoutAccount = $zip->getFromName('xl/worksheets/sheet2.xml');
-        $workbook = $zip->getFromName('xl/workbook.xml');
+        $sheet = fn (int $number): string => $zip->getFromName("xl/worksheets/sheet{$number}.xml");
+        $cells = fn (string $xml, int $row): array => $this->rowValues($xml, $row);
 
-        $this->assertStringContainsString('<t xml:space="preserve">1234567890</t>', $transfer);
-        $this->assertStringContainsString('<v>'.$run->lines()->where('employee_id', $this->staff->id)->value('net_pay').'</v>', $transfer);
-        $this->assertStringNotContainsString($this->presidentDirector->name, $transfer);
-        $this->assertStringContainsString($this->presidentDirector->name, $withoutAccount);
-        $this->assertStringContainsString('Transfer BCA', $workbook);
-        $this->assertSame('gaji-GJ-20261101.xlsx', $export->fileName($run));
+        $this->assertSame(PayrollExport::MULTI_PAYROLL_HEADERS, $cells($sheet(1), 1));
+        $multiPayroll = $cells($sheet(1), 2);
+        $this->assertSame(['1', 'BCA', '1234567890', mb_strtoupper($staffLine->bank_account_name ?: $staffLine->employee_name), (string) $staffLine->net_pay, $staffLine->employee_nik, 'Gaji Nov 2026'], $multiPayroll);
+        $this->assertSame(1, substr_count($sheet(1), '<row ') - 1, 'Hanya karyawan dengan rekening benar yang ikut transfer, tanpa baris total.');
+
+        $this->assertSame(PayrollExport::MFTS_HEADERS, $cells($sheet(2), 1));
+        $this->assertSame(['GJ202611010001', $run->pay_date->format('d/m/Y'), '0987654321', '1234567890'], array_slice($cells($sheet(2), 2), 0, 4));
+
+        $this->assertStringContainsString('ICHIBAN01', $sheet(3));
+        $this->assertStringContainsString('Rekening BCA belum diisi', $sheet(4));
+        $this->assertStringContainsString('Nomor rekening bukan 10 angka', $sheet(4));
+        $this->assertStringContainsString('<sheet name="Multi Payroll"', $zip->getFromName('xl/workbook.xml'));
+        $this->assertSame('DRAF-gaji-GJ-20261101.xlsx', $export->fileName($run));
+    }
+
+    public function test_director_saves_klikbca_details_from_the_settings_page(): void
+    {
+        $this->actingAs($this->generalManager->user);
+
+        Livewire::test(PayrollSettings::class)
+            ->fillForm(['bca_debit_account' => '12AB'])
+            ->call('save')
+            ->assertHasFormErrors(['bca_debit_account' => 'regex']);
+
+        Livewire::test(PayrollSettings::class)
+            ->fillForm(['bca_debit_account' => '0987654321', 'bca_corporate_id' => ' ICHIBAN01 ', 'bca_company_code' => 'KD01'])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->assertSame('0987654321', Setting::get('payroll.bca_debit_account'));
+        $this->assertSame('ICHIBAN01', Setting::get('payroll.bca_corporate_id'));
+        $this->assertSame('BCA', Setting::get('payroll.bca_transfer_type'));
+        $this->assertSame(4, Setting::get('payroll.bpjs_health_company_rate'));
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function rowValues(string $sheetXml, int $row): array
+    {
+        preg_match('/<row r="'.$row.'">(.*?)<\/row>/s', $sheetXml, $match);
+        preg_match_all('/<(?:t xml:space="preserve"|v)>(.*?)<\/(?:t|v)>/s', $match[1] ?? '', $values);
+
+        return array_map(fn (string $value): string => html_entity_decode($value, ENT_XML1), $values[1]);
     }
 
     public function test_payroll_pages_are_for_directors_and_finance_only(): void

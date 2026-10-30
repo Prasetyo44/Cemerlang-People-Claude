@@ -63,8 +63,8 @@ class MyPayslips extends Page implements HasTable
                 TextColumn::make('payrollRun.period_start')->label('Periode')
                     ->state(fn (PayrollLine $record): string => $record->payrollRun->periodLabel()),
                 TextColumn::make('payrollRun.pay_date')->label('Tanggal bayar')->date('d M Y'),
-                TextColumn::make('gross_pay')->label('Pendapatan')->money('IDR', locale: 'id'),
-                TextColumn::make('net_pay')->label('Diterima')->money('IDR', locale: 'id')->weight('bold'),
+                TextColumn::make('gross_pay')->label('Pendapatan')->money('IDR', locale: 'id', decimalPlaces: 0),
+                TextColumn::make('net_pay')->label('Diterima')->money('IDR', locale: 'id', decimalPlaces: 0)->weight('bold'),
                 TextColumn::make('payrollRun.status')->label('Status')->badge(),
             ])
             ->recordActions([

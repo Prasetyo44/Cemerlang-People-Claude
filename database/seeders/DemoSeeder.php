@@ -13,6 +13,7 @@ use App\Models\Employee;
 use App\Models\EmployeePayrollProfile;
 use App\Models\LeaveBalance;
 use App\Models\Position;
+use App\Models\Setting;
 use App\Models\Shift;
 use App\Models\User;
 use Illuminate\Database\Seeder;
@@ -108,5 +109,11 @@ class DemoSeeder extends Seeder
                 'position_level' => PositionLevel::GeneralManager,
             ]);
         }
+
+        foreach (['payroll.bca_debit_account' => '1234567890', 'payroll.bca_corporate_id' => 'DEMOCORP01', 'payroll.bca_company_code' => 'DEMO1'] as $key => $value) {
+            Setting::query()->firstOrCreate(['key' => $key], ['value' => $value]);
+        }
+
+        $this->call(DemoActivitySeeder::class);
     }
 }

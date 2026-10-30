@@ -25,9 +25,9 @@ class PayrollRunInfolist
                         TextEntry::make('period_start')->label('Periode')->state(fn (PayrollRun $record): string => $record->periodLabel()),
                         TextEntry::make('pay_date')->label('Tanggal bayar')->date('d M Y'),
                         TextEntry::make('status')->label('Status')->badge(),
-                        TextEntry::make('gross')->label('Total pendapatan')->state($total('gross_pay'))->money('IDR', locale: 'id'),
-                        TextEntry::make('pph21')->label('Total PPh 21')->state($total('pph21'))->money('IDR', locale: 'id'),
-                        TextEntry::make('net')->label('Total transfer')->state($total('net_pay'))->money('IDR', locale: 'id')->weight('bold'),
+                        TextEntry::make('gross')->label('Total pendapatan')->state($total('gross_pay'))->money('IDR', locale: 'id', decimalPlaces: 0),
+                        TextEntry::make('pph21')->label('Total PPh 21')->state($total('pph21'))->money('IDR', locale: 'id', decimalPlaces: 0),
+                        TextEntry::make('net')->label('Total transfer')->state($total('net_pay'))->money('IDR', locale: 'id', decimalPlaces: 0)->weight('bold'),
                         TextEntry::make('without_account')->label('Slip tanpa rekening')
                             ->state(fn (PayrollRun $record): int => $record->lines()->whereNull('bank_account_number')->where('net_pay', '>', 0)->count())
                             ->color(fn (int $state): string => $state > 0 ? 'danger' : 'success'),

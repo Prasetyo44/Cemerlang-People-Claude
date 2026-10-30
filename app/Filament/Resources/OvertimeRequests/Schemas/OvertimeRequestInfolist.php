@@ -59,7 +59,7 @@ class OvertimeRequestInfolist
                                     ->formatStateUsing(fn (OvertimeParticipant $record): string => $record->actual_minutes > 0 ? "{$record->actual_minutes} menit" : ($record->calculation_note ?? '-')),
                                 TextEntry::make('paid_hours')->label('Jam dibayar')
                                     ->formatStateUsing(fn (OvertimeParticipant $record): string => "{$record->paid_hours} jam × {$record->multiplier}"),
-                                TextEntry::make('meal_allowance')->label('Uang makan')->money('IDR', locale: 'id'),
+                                TextEntry::make('meal_allowance')->label('Uang makan')->money('IDR', locale: 'id', decimalPlaces: 0),
                                 TextEntry::make('result')->label('Hasil')->badge()->placeholder('Belum diisi'),
                                 TextEntry::make('result_note')->label('Keterangan')->placeholder('-')
                                     ->formatStateUsing(fn (OvertimeParticipant $record): string => collect([$record->result_note, $record->follow_up ? 'Tindak lanjut: '.$record->follow_up : null])->filter()->implode(' · ')),

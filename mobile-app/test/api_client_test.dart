@@ -47,4 +47,31 @@ void main() {
     await expectLater(api.get('me'), throwsA(isA<ApiException>()));
     expect(signedOut, isTrue);
   });
+
+  test('server address typed by a person is tidied to an https base URL', () {
+    expect(ApiClient.normalizeBaseUrl(' cemerlang-abc-8000.app.github.dev/login '), 'https://cemerlang-abc-8000.app.github.dev');
+    expect(ApiClient.normalizeBaseUrl('https://hr.ichiban.id/api/v1/'), 'https://hr.ichiban.id');
+    expect(ApiClient.normalizeBaseUrl('http://hr.ichiban.id'), isNull, reason: 'Hanya https agar kata sandi tidak terkirim tanpa enkripsi.');
+    expect(ApiClient.normalizeBaseUrl('bukan alamat'), isNull);
+  });
+
+  test('requests go to the chosen server', () async {
+    final sent = <String>[];
+    final api = ApiClient(client: MockClient((request) async {
+      sent.add(request.url.toString());
+      return http.Response(request.url.path == '/up' ? '<p>Application up</p>' : '{}', 200);
+    }))
+      ..baseUrl = 'https://uji-8000.app.github.dev';
+
+    await api.get('me');
+    await api.checkServer('https://uji-8000.app.github.dev');
+
+    expect(sent, ['https://uji-8000.app.github.dev/api/v1/me', 'https://uji-8000.app.github.dev/up']);
+  });
+
+  test('a private Codespaces port (GitHub sign-in page) is not accepted as the server', () {
+    final api = ApiClient(client: MockClient((_) async => http.Response('<title>Sign in to GitHub</title>', 200)));
+
+    expect(() => api.checkServer('https://uji-8000.app.github.dev'), throwsA(isA<ApiException>().having((e) => e.message, 'message', contains('Public'))));
+  });
 }
