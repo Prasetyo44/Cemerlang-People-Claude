@@ -26,6 +26,8 @@ use App\Models\Position;
 use App\Models\Reimbursement;
 use App\Models\ReimbursementItem;
 use App\Models\Shift;
+use App\Models\StationeryItem;
+use App\Models\StationeryRequest;
 use App\Models\User;
 use App\Policies\AnnouncementPolicy;
 use App\Policies\AttendancePolicy;
@@ -39,6 +41,7 @@ use App\Policies\InventoryLoanPolicy;
 use App\Policies\OvertimeRequestPolicy;
 use App\Policies\PayrollRunPolicy;
 use App\Policies\ReimbursementPolicy;
+use App\Policies\StationeryRequestPolicy;
 use App\Policies\SuperAdminPolicy;
 use Filament\Notifications\Notification;
 use Illuminate\Database\Eloquent\Relations\Relation;
@@ -80,7 +83,7 @@ class AppServiceProvider extends ServiceProvider
             'inventory_loan' => InventoryLoan::class,
         ]);
 
-        foreach ([Branch::class, Department::class, Position::class, Shift::class, Holiday::class, LeaveType::class, LeaveBalance::class, ApprovalRule::class, CollectiveLeave::class] as $model) {
+        foreach ([Branch::class, Department::class, Position::class, Shift::class, Holiday::class, LeaveType::class, LeaveBalance::class, ApprovalRule::class, CollectiveLeave::class, StationeryItem::class] as $model) {
             Gate::policy($model, HrdManagedPolicy::class);
         }
 
@@ -99,5 +102,6 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Announcement::class, AnnouncementPolicy::class);
         Gate::policy(InventoryItem::class, InventoryItemPolicy::class);
         Gate::policy(InventoryLoan::class, InventoryLoanPolicy::class);
+        Gate::policy(StationeryRequest::class, StationeryRequestPolicy::class);
     }
 }

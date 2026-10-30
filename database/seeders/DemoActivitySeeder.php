@@ -27,6 +27,7 @@ use App\Services\MachineLogIngestor;
 use App\Services\OvertimeService;
 use App\Services\PayrollService;
 use App\Services\ReimbursementService;
+use App\Services\StationeryService;
 use App\Services\WorkCalendar;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Seeder;
@@ -52,6 +53,7 @@ class DemoActivitySeeder extends Seeder
         PayrollService $payroll,
         CollectiveLeaveService $collectiveLeaves,
         InventoryLoanService $loans,
+        StationeryService $stationery,
     ): void {
         if (EmployeeRequest::query()->exists()) {
             return;
@@ -102,6 +104,7 @@ class DemoActivitySeeder extends Seeder
             $this->announcements($person('DEMO006'), $now);
             $this->collectiveLeave($collectiveLeaves, $person('DEMO006'), $now);
             $this->inventory($loans, $person, $now);
+            $this->stationery($stationery, $person);
 
             $lastMonth = $now->subMonthNoOverflow()->startOfMonth();
 
@@ -241,6 +244,43 @@ class DemoActivitySeeder extends Seeder
             'start_date' => $now->addDay()->toDateString(), 'due_date' => $now->addDays(2)->toDateString(),
             'purpose' => 'Training operator mesin', 'location' => 'Ruang produksi Tinta',
         ], $hrd->user);
+    }
+
+    /**
+     * Katalog ATK kantor pusat, satu bon baru dari Joko dan satu bon Maya yang sudah disiapkan.
+     */
+    private function stationery(StationeryService $stationery, callable $person): void
+    {
+        $hrd = $person('DEMO006')->user;
+        $branchId = $person('DEMO006')->branch_id;
+        $items = [];
+
+        foreach ([
+            ['ATK-001', 'Pulpen', 'Standard AE7 hitam', 'Alat tulis', 'pcs', 120, 24],
+            ['ATK-002', 'Pensil', '2B', 'Alat tulis', 'pcs', 60, 12],
+            ['ATK-003', 'Kertas HVS A4', '70 gsm', 'Kertas', 'rim', 8, 10],
+            ['ATK-004', 'Map plastik', 'Folio, bening', 'Map & arsip', 'pcs', 40, 10],
+            ['ATK-005', 'Stapler', 'No. 10', 'Alat kantor', 'pcs', 6, 2],
+            ['ATK-006', 'Isi staples', 'No. 10', 'Alat kantor', 'kotak', 30, 5],
+        ] as [$code, $name, $specification, $category, $unit, $stock, $minimum]) {
+            $items[$code] = $stationery->createItem([
+                'code' => $code, 'name' => $name, 'specification' => $specification, 'category' => $category, 'unit' => $unit,
+                'branch_id' => $branchId, 'minimum_stock' => $minimum,
+            ], $stock, $hrd);
+        }
+
+        $joko = $person('DEMO005');
+        $stationery->submit($joko, 'Catatan hasil uji batch tinta', [
+            ['stationery_item_id' => $items['ATK-001']->id, 'quantity' => 5],
+            ['stationery_item_id' => $items['ATK-004']->id, 'quantity' => 10],
+        ], $joko->user);
+
+        $maya = $person('DEMO009');
+        $prepared = $stationery->submit($maya, 'Arsip dokumen pajak', [
+            ['stationery_item_id' => $items['ATK-003']->id, 'quantity' => 2],
+            ['stationery_item_id' => $items['ATK-006']->id, 'quantity' => 3],
+        ], $maya->user);
+        $stationery->prepare($prepared, $hrd);
     }
 
     private function visit(Employee $sales, CustomerVisitService $visits, CarbonImmutable $now): void

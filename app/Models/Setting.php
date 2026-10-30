@@ -37,6 +37,7 @@ class Setting extends Model
         'payroll.bca_company_code' => '',
         'payroll.bca_debit_account' => '',
         'payroll.bca_transfer_type' => 'BCA',
+        'stationery.service_weekday' => 3,
     ];
 
     private const CACHE_KEY = 'settings.all';
