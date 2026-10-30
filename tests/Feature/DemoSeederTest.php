@@ -1,0 +1,28 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Announcement;
+use App\Models\OvertimeRequest;
+use Database\Seeders\DatabaseSeeder;
+use Database\Seeders\DemoSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class DemoSeederTest extends TestCase
+{
+    use RefreshDatabase;
+
+    /**
+     * Codespaces mengisi data contoh kapan saja, termasuk Jumat malam saat besoknya libur.
+     */
+    public function test_demo_data_can_be_seeded_on_a_friday_evening(): void
+    {
+        $this->travelTo('2026-10-30 21:50:00');
+
+        $this->seed([DatabaseSeeder::class, DemoSeeder::class]);
+
+        $this->assertTrue(OvertimeRequest::query()->sole()->work_date->isMonday());
+        $this->assertSame(2, Announcement::query()->count());
+    }
+}

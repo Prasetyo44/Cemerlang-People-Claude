@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Exceptions\BusinessRuleException;
+use App\Models\Announcement;
 use App\Models\ApprovalRule;
 use App\Models\Attendance;
 use App\Models\AttendanceMachine;
@@ -23,6 +24,7 @@ use App\Models\Reimbursement;
 use App\Models\ReimbursementItem;
 use App\Models\Shift;
 use App\Models\User;
+use App\Policies\AnnouncementPolicy;
 use App\Policies\AttendancePolicy;
 use App\Policies\CustomerVisitPolicy;
 use App\Policies\EmployeePayrollProfilePolicy;
@@ -87,5 +89,6 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(EmployeePayrollProfile::class, EmployeePayrollProfilePolicy::class);
         Gate::policy(PayrollRun::class, PayrollRunPolicy::class);
         Gate::policy(PayrollLine::class, PayrollRunPolicy::class);
+        Gate::policy(Announcement::class, AnnouncementPolicy::class);
     }
 }

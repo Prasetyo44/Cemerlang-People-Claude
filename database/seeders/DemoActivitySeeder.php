@@ -7,6 +7,7 @@ use App\Enums\PayFrequency;
 use App\Enums\VisitActivity;
 use App\Enums\VisitCategory;
 use App\Enums\VisitOutcome;
+use App\Models\Announcement;
 use App\Models\AttendanceMachine;
 use App\Models\Branch;
 use App\Models\Employee;
@@ -88,8 +89,9 @@ class DemoActivitySeeder extends Seeder
             $this->todayCheckIns($machineLogs, $machine, $gps, $calendar, $sales, $now);
 
             CarbonImmutable::setTestNow($now);
-            $this->requestsAndClaims($person, $requests, $overtime, $reimbursements, $now);
+            $this->requestsAndClaims($person, $calendar, $requests, $overtime, $reimbursements, $now);
             $this->visit($sales, $visits, $now);
+            $this->announcements($person('DEMO006'), $now);
 
             $lastMonth = $now->subMonthNoOverflow()->startOfMonth();
 
@@ -129,7 +131,7 @@ class DemoActivitySeeder extends Seeder
     /**
      * @param  callable(string): Employee  $person
      */
-    private function requestsAndClaims(callable $person, EmployeeRequestService $requests, OvertimeService $overtime, ReimbursementService $reimbursements, CarbonImmutable $now): void
+    private function requestsAndClaims(callable $person, WorkCalendar $calendar, EmployeeRequestService $requests, OvertimeService $overtime, ReimbursementService $reimbursements, CarbonImmutable $now): void
     {
         $staffQc = $person('DEMO005');
         $headQc = $person('DEMO004');
@@ -150,14 +152,37 @@ class DemoActivitySeeder extends Seeder
             'Lupa absen di mesin, ada di gudang sejak pagi', $staffQc->user,
         );
 
+        $overtimeDate = $now->addDay()->startOfDay();
+        while (! $calendar->isWorkDay($headQc, $overtimeDate)) {
+            $overtimeDate = $overtimeDate->addDay();
+        }
+
         $overtime->submit(
-            $headQc, $headQc->user, $now->addDay()->startOfDay(), OvertimeTiming::AfterShift, '17:00', '20:00', 0,
+            $headQc, $headQc->user, $overtimeDate, OvertimeTiming::AfterShift, '17:00', '20:00', 0,
             'Cek kualitas batch tinta untuk pengiriman besok', 'Lab QC Tinta', [$staffQc->id],
         );
 
         $reimbursements->submit($sales, $sales->user, 'Bensin dan parkir kunjungan toko minggu ini', [
             ['expense_date' => $now->subDays(2)->toDateString(), 'description' => 'Bensin Pertalite', 'amount' => 150000, 'receipts' => [UploadedFile::fake()->image('nota-bensin.jpg', 600, 800)]],
             ['expense_date' => $now->subDay()->toDateString(), 'description' => 'Parkir Toko Sinar Jaya', 'amount' => 5000, 'receipts' => [UploadedFile::fake()->image('nota-parkir.jpg', 600, 800)]],
+        ]);
+    }
+
+    private function announcements(Employee $hrd, CarbonImmutable $now): void
+    {
+        Announcement::query()->create([
+            'title' => 'Libur dan cuti bersama akhir tahun',
+            'body' => "Kantor libur tanggal 25 Desember.\nCuti bersama tanggal 26 Desember memotong saldo cuti tahunan.\nMohon serahkan pekerjaan yang mendesak sebelum tanggal 24 Desember.",
+            'is_pinned' => true,
+            'published_at' => $now->subDays(2)->setTime(9, 0),
+            'created_by_user_id' => $hrd->user_id,
+        ]);
+        Announcement::query()->create([
+            'title' => 'Pemeriksaan kesehatan karyawan',
+            'body' => "Pemeriksaan kesehatan berkala diadakan Kamis depan pukul 08.00 sampai 12.00 di ruang meeting lantai 2.\nDatang dalam keadaan puasa 8 jam.",
+            'published_at' => $now->subDay()->setTime(13, 30),
+            'expires_on' => $now->addDays(10),
+            'created_by_user_id' => $hrd->user_id,
         ]);
     }
 
