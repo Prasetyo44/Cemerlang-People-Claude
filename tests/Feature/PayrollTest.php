@@ -263,7 +263,7 @@ class PayrollTest extends TestCase
     public function test_payroll_pages_are_for_directors_and_finance_only(): void
     {
         $this->actingAs($this->generalManager->user);
-        foreach (['/penggajian', '/data-gaji', '/aturan-payroll', '/slip-gaji'] as $url) {
+        foreach (['/penggajian', '/data-gaji', '/aturan-payroll', '/slip-gaji', '/koreksi-gaji'] as $url) {
             $this->get($url)->assertOk();
         }
 

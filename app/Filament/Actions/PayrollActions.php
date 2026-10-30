@@ -3,17 +3,21 @@
 namespace App\Filament\Actions;
 
 use App\Enums\PayFrequency;
+use App\Enums\PayrollAdjustmentKind;
 use App\Enums\PayrollStatus;
 use App\Filament\Resources\PayrollRuns\PayrollRunResource;
 use App\Models\PayrollLine;
 use App\Models\PayrollRun;
 use App\Models\User;
+use App\Services\PayrollAdjustmentService;
 use App\Services\PayrollExport;
 use App\Services\PayrollService;
+use App\Services\PeriodLockService;
 use Carbon\CarbonImmutable;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Radio;
+use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Schemas\Components\Utilities\Get;
@@ -112,6 +116,40 @@ class PayrollActions
             });
     }
 
+    /**
+     * Koreksi slip yang sudah dikonfirmasi; selisihnya masuk ke slip periode berikutnya.
+     */
+    public static function adjustLine(): Action
+    {
+        return Action::make('adjustLine')
+            ->label('Koreksi')
+            ->icon(Heroicon::OutlinedArrowPathRoundedSquare)
+            ->color('gray')
+            ->visible(fn (PayrollLine $record): bool => ! $record->payrollRun->isDraft()
+                && self::user()->hasRole(User::ROLE_DIRECTOR)
+                && $record->employee_id !== self::user()->employee?->id)
+            ->modalHeading(fn (PayrollLine $record): string => "Koreksi gaji {$record->employee_name}")
+            ->modalDescription('Slip ini tidak diubah. Selisihnya otomatis masuk ke slip periode berikutnya.')
+            ->schema(self::adjustmentFields())
+            ->action(function (PayrollLine $record, array $data): void {
+                app(PayrollAdjustmentService::class)->create($record->employee, $record, $data['kind'] instanceof PayrollAdjustmentKind ? $data['kind'] : PayrollAdjustmentKind::from($data['kind']), (int) $data['amount'], $data['reason'], self::user());
+                Notification::make()->title('Koreksi dicatat, akan masuk slip berikutnya.')->success()->send();
+            });
+    }
+
+    /**
+     * @return array<int, Radio|TextInput|Textarea>
+     */
+    public static function adjustmentFields(): array
+    {
+        return [
+            Radio::make('kind')->label('Jenis')->options(PayrollAdjustmentKind::class)->default(PayrollAdjustmentKind::Underpaid->value)->required(),
+            TextInput::make('amount')->label('Nominal')->numeric()->minValue(1)->maxValue(PayrollAdjustmentService::MAX_AMOUNT)->prefix('Rp')->required(),
+            Textarea::make('reason')->label('Alasan')->required()->minLength(10)->maxLength(1000)
+                ->placeholder('Contoh: lembur 12 Okt belum terhitung, berita acara BA/HRD/2026/031'),
+        ];
+    }
+
     public static function finalize(): Action
     {
         return Action::make('finalize')
@@ -120,7 +158,13 @@ class PayrollActions
             ->color('success')
             ->visible(fn (PayrollRun $record): bool => $record->isDraft() && self::user()->hasRole(User::ROLE_DIRECTOR))
             ->requiresConfirmation()
-            ->modalDescription('Setelah dikonfirmasi, angka slip terkunci, karyawan bisa melihat slipnya, dan Finance bisa mengunduh file transfer BCA.')
+            ->modalDescription(function (PayrollRun $record): string {
+                $text = 'Setelah dikonfirmasi, angka slip terkunci, karyawan bisa melihat slipnya, dan Finance bisa mengunduh file transfer BCA.';
+                $periodLocks = app(PeriodLockService::class);
+                $openMonth = collect([$record->period_start, $record->period_end])->first(fn ($date): bool => ! $periodLocks->isClosed($date));
+
+                return $openMonth === null ? $text : $text.' Perhatian: periode absensi '.$openMonth->translatedFormat('F Y').' belum ditutup HRD, jadi absensi masih bisa berubah setelah gaji dikonfirmasi.';
+            })
             ->action(function (PayrollRun $record): void {
                 app(PayrollService::class)->finalize($record, self::user());
                 Notification::make()->title('Penggajian dikonfirmasi.')->success()->send();

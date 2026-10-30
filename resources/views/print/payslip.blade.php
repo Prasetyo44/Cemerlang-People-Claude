@@ -45,6 +45,7 @@
                 @if ($line->extra_allowance)<tr><td>Tunjangan lain{{ $line->extra_allowance_note ? ' ('.$line->extra_allowance_note.')' : '' }}</td><td class="right">{{ $rupiah($line->extra_allowance) }}</td></tr>@endif
                 @if ($line->overtime_pay)<tr><td>Lembur ({{ rtrim(rtrim(number_format($line->overtime_hours, 2, ',', '.'), '0'), ',') }} jam)</td><td class="right">{{ $rupiah($line->overtime_pay) }}</td></tr>@endif
                 @if ($line->meal_allowance)<tr><td>Uang makan lembur</td><td class="right">{{ $rupiah($line->meal_allowance) }}</td></tr>@endif
+                @if ($line->adjustment_addition)<tr><td>Gaji susulan periode lalu</td><td class="right">{{ $rupiah($line->adjustment_addition) }}</td></tr>@endif
                 <tr><th>Total pendapatan</th><th class="right">{{ $rupiah($line->gross_pay) }}</th></tr>
             </tbody>
         </table>
@@ -57,6 +58,7 @@
                 @if ($line->pph21)<tr><td>PPh 21</td><td class="right">{{ $rupiah($line->pph21) }}</td></tr>@endif
                 @if ($line->deduction)<tr><td>Potongan{{ $line->deduction_note ? ' ('.$line->deduction_note.')' : '' }}</td><td class="right">{{ $rupiah($line->deduction) }}</td></tr>@endif
                 @if ($line->cooperative_deduction)<tr><td>Koperasi</td><td class="right">{{ $rupiah($line->cooperative_deduction) }}</td></tr>@endif
+                @if ($line->adjustment_deduction)<tr><td>Kelebihan bayar periode lalu</td><td class="right">{{ $rupiah($line->adjustment_deduction) }}</td></tr>@endif
                 <tr><th>Total potongan</th><th class="right">{{ $rupiah($line->totalDeductions()) }}</th></tr>
             </tbody>
         </table>

@@ -32,6 +32,7 @@ class EmployeeRequestService implements ApprovalHandler
         private AttachmentStorage $attachments,
         private WorkCalendar $calendar,
         private AttendanceProcessor $processor,
+        private PeriodLockService $periodLocks,
     ) {}
 
     /**
@@ -149,6 +150,8 @@ class EmployeeRequestService implements ApprovalHandler
             throw new BusinessRuleException('Pengajuan ini sudah tidak bisa dibatalkan.');
         }
 
+        $this->periodLocks->ensureOpen($request->start_date, $request->end_date);
+
         return DB::transaction(function () use ($request, $actor, $note): EmployeeRequest {
             if ($request->status === RequestStatus::Approved) {
                 $this->revertEffects($request);
@@ -165,7 +168,13 @@ class EmployeeRequestService implements ApprovalHandler
         return $this->workflow->canAct($step, $user);
     }
 
-    public function beforeDecision(Approvable $subject): void {}
+    /**
+     * @param  EmployeeRequest  $subject
+     */
+    public function beforeDecision(Approvable $subject): void
+    {
+        $this->periodLocks->ensureOpen($subject->start_date, $subject->end_date);
+    }
 
     /**
      * @param  EmployeeRequest  $subject
@@ -182,6 +191,8 @@ class EmployeeRequestService implements ApprovalHandler
      */
     private function create(Employee $employee, RequestKind $kind, User $actor, array $attributes, array $files, ?callable $afterCreate = null): EmployeeRequest
     {
+        $this->periodLocks->ensureOpen($attributes['start_date'], $attributes['end_date']);
+
         return DB::transaction(function () use ($employee, $kind, $actor, $attributes, $files, $afterCreate): EmployeeRequest {
             $request = EmployeeRequest::create([
                 ...$attributes,

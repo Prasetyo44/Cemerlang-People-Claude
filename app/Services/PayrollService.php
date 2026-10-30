@@ -19,7 +19,7 @@ class PayrollService
 {
     public const MAX_MONTHLY_PERIOD_DAYS = 31;
 
-    public function __construct(private PayrollCalculator $calculator) {}
+    public function __construct(private PayrollCalculator $calculator, private PayrollAdjustmentService $adjustments) {}
 
     public function create(PayFrequency $frequency, CarbonImmutable $periodStart, CarbonImmutable $periodEnd, CarbonImmutable $payDate, User $actor): PayrollRun
     {
@@ -95,6 +95,7 @@ class PayrollService
                 $line->setRelation('employee', $employee);
                 $this->calculator->fillFromSystem($line, $run, $employee, $employee->payrollProfile);
                 $line->save();
+                $this->adjustments->apply($line);
             }
         });
 

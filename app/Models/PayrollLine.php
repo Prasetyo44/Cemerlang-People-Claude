@@ -7,6 +7,7 @@ use App\Enums\TaxMethod;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Spatie\Activitylog\LogOptions;
 use Spatie\Activitylog\Traits\LogsActivity;
 
@@ -16,7 +17,8 @@ use Spatie\Activitylog\Traits\LogsActivity;
 #[Fillable([
     'payroll_run_id', 'employee_id', 'employee_nik', 'employee_name', 'department_name', 'position_name', 'bank_account_number',
     'bank_account_name', 'ptkp_status', 'tax_method', 'days_worked', 'base_pay', 'fixed_allowance', 'overtime_hours', 'overtime_pay',
-    'meal_allowance', 'extra_allowance', 'extra_allowance_note', 'deduction', 'deduction_note', 'cooperative_deduction', 'pph21_override',
+    'meal_allowance', 'adjustment_addition', 'extra_allowance', 'extra_allowance_note', 'deduction', 'deduction_note', 'cooperative_deduction',
+    'adjustment_deduction', 'pph21_override',
     'bpjs_health_employee', 'bpjs_jht_employee', 'bpjs_jp_employee', 'bpjs_health_company', 'bpjs_jht_company', 'bpjs_jp_company',
     'bpjs_jkk_company', 'bpjs_jkm_company', 'taxable_gross', 'ter_rate', 'pph21', 'gross_pay', 'net_pay', 'calculation_note',
 ])]
@@ -30,7 +32,7 @@ class PayrollLine extends Model
      * @var list<string>
      */
     public const MONEY_COLUMNS = [
-        'base_pay', 'fixed_allowance', 'overtime_pay', 'meal_allowance', 'extra_allowance', 'deduction', 'cooperative_deduction',
+        'base_pay', 'fixed_allowance', 'overtime_pay', 'meal_allowance', 'adjustment_addition', 'extra_allowance', 'deduction', 'cooperative_deduction', 'adjustment_deduction',
         'bpjs_health_employee', 'bpjs_jht_employee', 'bpjs_jp_employee', 'bpjs_health_company', 'bpjs_jht_company', 'bpjs_jp_company',
         'bpjs_jkk_company', 'bpjs_jkm_company', 'taxable_gross', 'pph21', 'gross_pay', 'net_pay',
     ];
@@ -72,6 +74,16 @@ class PayrollLine extends Model
         return $this->belongsTo(Employee::class);
     }
 
+    /**
+     * Gaji susulan atau kelebihan bayar dari periode lalu yang dimuat di slip ini.
+     *
+     * @return HasMany<PayrollAdjustment, $this>
+     */
+    public function adjustments(): HasMany
+    {
+        return $this->hasMany(PayrollAdjustment::class);
+    }
+
     public function employeeBpjsTotal(): int
     {
         return $this->bpjs_health_employee + $this->bpjs_jht_employee + $this->bpjs_jp_employee;
@@ -79,6 +91,6 @@ class PayrollLine extends Model
 
     public function totalDeductions(): int
     {
-        return $this->employeeBpjsTotal() + $this->pph21 + $this->deduction + $this->cooperative_deduction;
+        return $this->employeeBpjsTotal() + $this->pph21 + $this->deduction + $this->cooperative_deduction + $this->adjustment_deduction;
     }
 }

@@ -11,7 +11,9 @@ use App\Models\Candidate;
 use App\Models\CollectiveLeave;
 use App\Models\InventoryLoan;
 use App\Models\OvertimeRequest;
+use App\Models\PayrollLine;
 use App\Models\PerformanceReview;
+use App\Models\PeriodLock;
 use App\Models\PurchaseRequest;
 use App\Models\RepairTicket;
 use App\Models\SecurityAttendance;
@@ -43,5 +45,7 @@ class DemoSeederTest extends TestCase
         $this->assertSame([CandidateStage::Applied, CandidateStage::Interview, CandidateStage::Hired, CandidateStage::Rejected], Candidate::query()->orderBy('id')->pluck('stage')->all());
         $this->assertSame(6, SecurityAttendance::query()->whereRelation('securityGuard', 'guard_code', 'GAS-0145')->whereNotNull('check_out_at')->count(), 'Jaga malam dari scan mesin tercatat utuh.');
         $this->assertSame(1, SecurityAttendance::query()->where('late_minutes', 22)->count());
+        $this->assertSame(120_000, PayrollLine::query()->whereRelation('employee', 'nik', 'DEMO005')->sole()->adjustment_addition, 'Gaji susulan masuk draft gaji bulan lalu.');
+        $this->assertTrue(PeriodLock::query()->sole()->is_closed);
     }
 }
