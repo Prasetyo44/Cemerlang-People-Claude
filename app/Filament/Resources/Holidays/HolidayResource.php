@@ -9,7 +9,6 @@ use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\TextInput;
-use Filament\Forms\Components\Toggle;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
@@ -41,7 +40,6 @@ class HolidayResource extends Resource
             ->components([
                 DatePicker::make('date')->label('Tanggal')->required()->unique(ignoreRecord: true),
                 TextInput::make('name')->label('Keterangan')->required(),
-                Toggle::make('is_collective_leave')->label('Cuti bersama')->helperText('Cuti bersama tetap dihitung hari kerja dan memotong saldo cuti bila diajukan.'),
             ]);
     }
 
@@ -52,7 +50,8 @@ class HolidayResource extends Resource
             ->columns([
                 TextColumn::make('date')->label('Tanggal')->date('l, d M Y')->sortable(),
                 TextColumn::make('name')->label('Keterangan')->searchable(),
-                IconColumn::make('is_collective_leave')->label('Cuti bersama')->boolean(),
+                IconColumn::make('is_collective_leave')->label('Cuti bersama')->boolean()
+                    ->tooltip(fn (Holiday $record): ?string => $record->is_collective_leave ? 'Diatur dari menu Cuti Bersama' : null),
             ])
             ->filters([
                 SelectFilter::make('year')->label('Tahun')
@@ -61,8 +60,8 @@ class HolidayResource extends Resource
                     ->query(fn ($query, array $data) => $query->when($data['value'] ?? null, fn ($query, $year) => $query->whereYear('date', $year))),
             ])
             ->recordActions([
-                EditAction::make(),
-                DeleteAction::make(),
+                EditAction::make()->hidden(fn (Holiday $record): bool => $record->collective_leave_id !== null),
+                DeleteAction::make()->hidden(fn (Holiday $record): bool => $record->collective_leave_id !== null),
             ]);
     }
 

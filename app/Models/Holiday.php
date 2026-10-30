@@ -6,8 +6,9 @@ use Database\Factories\HolidayFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['date', 'name', 'is_collective_leave'])]
+#[Fillable(['date', 'name', 'is_collective_leave', 'collective_leave_id'])]
 class Holiday extends Model
 {
     /** @use HasFactory<HolidayFactory> */
@@ -19,5 +20,13 @@ class Holiday extends Model
             'date' => 'immutable_date',
             'is_collective_leave' => 'boolean',
         ];
+    }
+
+    /**
+     * @return BelongsTo<CollectiveLeave, $this>
+     */
+    public function collectiveLeave(): BelongsTo
+    {
+        return $this->belongsTo(CollectiveLeave::class);
     }
 }

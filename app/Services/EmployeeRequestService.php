@@ -12,6 +12,7 @@ use App\Enums\RequestStatus;
 use App\Exceptions\BusinessRuleException;
 use App\Models\ApprovalStep;
 use App\Models\Attendance;
+use App\Models\CollectiveLeave;
 use App\Models\Employee;
 use App\Models\EmployeeRequest;
 use App\Models\LeaveBalance;
@@ -292,15 +293,65 @@ class EmployeeRequestService implements ApprovalHandler
         }
     }
 
-    private function ensureNoOverlap(Employee $employee, CarbonImmutable $start, CarbonImmutable $end): void
+    /**
+     * Cuti/izin/sakit/dinas luar yang masih menunggu atau sudah disetujui dan beririsan dengan rentang ini.
+     */
+    public function overlappingAbsence(Employee $employee, CarbonImmutable $start, CarbonImmutable $end): ?EmployeeRequest
     {
-        $overlap = EmployeeRequest::query()
+        return EmployeeRequest::query()
             ->where('employee_id', $employee->id)
             ->whereIn('kind', array_map(fn (LeaveCategory $category): RequestKind => $category->requestKind(), LeaveCategory::cases()))
             ->whereIn('status', [RequestStatus::Pending, RequestStatus::Approved])
             ->whereDate('start_date', '<=', $end)
             ->whereDate('end_date', '>=', $start)
             ->first();
+    }
+
+    /**
+     * Sisa saldo cuti tahun ini setelah dikurangi pengajuan cuti yang masih menunggu.
+     */
+    public function availableLeaveDays(Employee $employee, int $year): float
+    {
+        $pendingDays = (float) EmployeeRequest::query()
+            ->where('employee_id', $employee->id)
+            ->where('status', RequestStatus::Pending)
+            ->whereHas('leaveType', fn ($query) => $query->where('deducts_balance', true))
+            ->whereYear('start_date', $year)
+            ->sum('days');
+
+        return $this->balanceFor($employee, $year)->remainingDays() - $pendingDays;
+    }
+
+    /**
+     * Mencatat satu hari cuti bersama sebagai cuti yang langsung disetujui, lalu memotong saldo dan mengisi absensi.
+     * Pemeriksaan saldo dan bentrok dilakukan CollectiveLeaveService sebelum memanggil ini. Panggil di dalam transaksi.
+     */
+    public function recordCollectiveLeave(Employee $employee, CollectiveLeave $collectiveLeave, CarbonImmutable $date, User $actor): EmployeeRequest
+    {
+        $kind = $collectiveLeave->leaveType->category->requestKind();
+        $request = EmployeeRequest::create([
+            'code' => $this->nextCode($kind),
+            'employee_id' => $employee->id,
+            'kind' => $kind,
+            'leave_type_id' => $collectiveLeave->leave_type_id,
+            'collective_leave_id' => $collectiveLeave->id,
+            'start_date' => $date,
+            'end_date' => $date,
+            'days' => 1,
+            'reason' => 'Cuti bersama: '.$collectiveLeave->name,
+            'status' => RequestStatus::Approved,
+            'decided_at' => now(),
+            'created_by_user_id' => $actor->id,
+        ]);
+
+        $this->applyEffects($request);
+
+        return $request;
+    }
+
+    private function ensureNoOverlap(Employee $employee, CarbonImmutable $start, CarbonImmutable $end): void
+    {
+        $overlap = $this->overlappingAbsence($employee, $start, $end);
 
         if ($overlap !== null) {
             throw new BusinessRuleException("Tanggal bentrok dengan pengajuan {$overlap->code} ({$overlap->status->getLabel()}).");
@@ -313,15 +364,7 @@ class EmployeeRequestService implements ApprovalHandler
             throw new BusinessRuleException('Cuti yang melewati pergantian tahun harus diajukan terpisah per tahun.');
         }
 
-        $balance = $this->balanceFor($employee, $start->year);
-        $pendingDays = (float) EmployeeRequest::query()
-            ->where('employee_id', $employee->id)
-            ->where('status', RequestStatus::Pending)
-            ->whereHas('leaveType', fn ($query) => $query->where('deducts_balance', true))
-            ->whereYear('start_date', $start->year)
-            ->sum('days');
-
-        $available = $balance->remainingDays() - $pendingDays;
+        $available = $this->availableLeaveDays($employee, $start->year);
 
         if ($days > $available) {
             throw new BusinessRuleException(sprintf('Saldo cuti tidak cukup. Sisa %s hari (setelah dikurangi pengajuan yang menunggu), diajukan %d hari.', rtrim(rtrim(number_format($available, 1, ',', ''), '0'), ','), $days));
