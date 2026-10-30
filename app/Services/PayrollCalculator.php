@@ -106,7 +106,7 @@ class PayrollCalculator
 
         $this->applyBpjs($line, $run, $profile, $notes);
 
-        $line->gross_pay = $line->base_pay + $line->fixed_allowance + $line->extra_allowance + $line->overtime_pay + $line->meal_allowance;
+        $line->gross_pay = $line->base_pay + $line->fixed_allowance + $line->extra_allowance + $line->overtime_pay + $line->meal_allowance + $line->adjustment_addition;
         $line->taxable_gross = $line->gross_pay + $line->bpjs_health_company + $line->bpjs_jkk_company + $line->bpjs_jkm_company;
 
         $this->applyTax($line, $run, $notes);

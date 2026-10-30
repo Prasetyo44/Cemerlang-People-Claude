@@ -8,6 +8,7 @@ use App\Enums\InventoryStatus;
 use App\Enums\KpiPeriodType;
 use App\Enums\OvertimeTiming;
 use App\Enums\PayFrequency;
+use App\Enums\PayrollAdjustmentKind;
 use App\Enums\PurchaseCategory;
 use App\Enums\RepairAssetCondition;
 use App\Enums\RepairAssetType;
@@ -37,8 +38,10 @@ use App\Services\InventoryLoanService;
 use App\Services\KpiPresets;
 use App\Services\MachineLogIngestor;
 use App\Services\OvertimeService;
+use App\Services\PayrollAdjustmentService;
 use App\Services\PayrollService;
 use App\Services\PerformanceReviewService;
+use App\Services\PeriodLockService;
 use App\Services\PurchaseService;
 use App\Services\RecruitmentService;
 use App\Services\ReimbursementService;
@@ -76,6 +79,8 @@ class DemoActivitySeeder extends Seeder
         PerformanceReviewService $reviews,
         RecruitmentService $recruitment,
         SecurityAttendanceService $security,
+        PeriodLockService $periodLocks,
+        PayrollAdjustmentService $adjustments,
     ): void {
         if (EmployeeRequest::query()->exists()) {
             return;
@@ -139,6 +144,9 @@ class DemoActivitySeeder extends Seeder
             if (! PayrollRun::query()->exists()) {
                 $payroll->create(PayFrequency::Monthly, $lastMonth, $lastMonth->endOfMonth()->startOfDay(), $lastMonth->endOfMonth()->startOfDay(), $person('DEMO002')->user);
             }
+
+            $adjustments->create($person('DEMO005'), null, PayrollAdjustmentKind::Underpaid, 120_000, 'Lembur 2 jam stok opname bulan sebelumnya belum terbayar (BA/HRD/2026/014)', $person('DEMO002')->user);
+            $periodLocks->close($now->subMonthsNoOverflow(2)->startOfMonth(), 'Rekap absensi sudah dicek dan gaji sudah dibayar.', $person('DEMO006')->user);
         } finally {
             CarbonImmutable::setTestNow();
             $sales->user->device()->delete();

@@ -58,6 +58,10 @@ class AttendanceProcessor
             return $existing;
         }
 
+        if (app(PeriodLockService::class)->isClosed($workDate)) {
+            return $existing;
+        }
+
         [$windowStart, $windowEnd, $middle] = $this->windows($employee, $workDate);
 
         /** @var Collection<int, AttendanceLog> $logs */

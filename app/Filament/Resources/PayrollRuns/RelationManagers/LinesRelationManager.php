@@ -41,6 +41,10 @@ class LinesRelationManager extends RelationManager
                 TextColumn::make('overtime_pay')->label('Lembur')->numeric(locale: 'id')
                     ->description(fn (PayrollLine $record): string => $record->overtime_hours > 0 ? rtrim(rtrim(number_format($record->overtime_hours, 2, ',', '.'), '0'), ',').' jam' : ''),
                 $money('meal_allowance', 'Uang makan'),
+                TextColumn::make('adjustments')->label('Koreksi lalu')->numeric(locale: 'id')
+                    ->state(fn (PayrollLine $record): int => $record->adjustment_addition - $record->adjustment_deduction)
+                    ->color(fn (int $state): ?string => $state < 0 ? 'danger' : ($state > 0 ? 'success' : null))
+                    ->toggleable(),
                 TextColumn::make('bpjs')->label('BPJS')->numeric(locale: 'id')
                     ->state(fn (PayrollLine $record): int => $record->employeeBpjsTotal()),
                 $money('pph21', 'PPh 21'),
@@ -52,6 +56,7 @@ class LinesRelationManager extends RelationManager
             ])
             ->recordActions([
                 PayrollActions::editLine(),
+                PayrollActions::adjustLine(),
                 Action::make('print')->label('Slip')->icon(Heroicon::OutlinedPrinter)->color('gray')
                     ->url(fn (PayrollLine $record): string => route('payslips.print', $record), shouldOpenInNewTab: true),
             ]);

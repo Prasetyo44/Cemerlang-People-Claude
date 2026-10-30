@@ -33,6 +33,7 @@ class PayslipResource extends JsonResource
                 'overtime_hours' => $this->overtime_hours,
                 'overtime_pay' => $this->overtime_pay,
                 'meal_allowance' => $this->meal_allowance,
+                'adjustment' => $this->adjustment_addition,
                 'total' => $this->gross_pay,
             ],
             'deductions' => [
@@ -43,6 +44,7 @@ class PayslipResource extends JsonResource
                 'deduction' => $this->deduction,
                 'deduction_note' => $this->deduction_note,
                 'cooperative' => $this->cooperative_deduction,
+                'adjustment' => $this->adjustment_deduction,
                 'total' => $this->totalDeductions(),
             ],
             'net_pay' => $this->net_pay,
