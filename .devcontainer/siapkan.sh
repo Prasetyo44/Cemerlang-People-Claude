@@ -20,8 +20,10 @@ if ! has_extension intl || ! has_extension zip || ! has_extension gd || ! has_ex
     sudo rm -f /etc/apt/sources.list.d/yarn.list
     sudo apt-get update -qq || echo "Peringatan: apt-get update tidak sempurna, lanjut memasang paket."
     sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq libicu-dev libzip-dev libpng-dev libjpeg62-turbo-dev libfreetype6-dev > /dev/null
-    sudo docker-php-ext-configure gd --with-jpeg --with-freetype > /dev/null
-    sudo docker-php-ext-install -j"$(nproc)" intl zip gd bcmath > /dev/null
+    # sudo membuang variabel lingkungan; PHP_INI_DIR wajib ada agar ekstensi bisa diaktifkan.
+    php_sudo=(sudo env "PHP_INI_DIR=${PHP_INI_DIR:-/usr/local/etc/php}" XDEBUG_MODE=off)
+    "${php_sudo[@]}" docker-php-ext-configure gd --with-jpeg --with-freetype > /dev/null
+    "${php_sudo[@]}" docker-php-ext-install -j"$(nproc)" intl zip gd bcmath > /dev/null
 fi
 
 for extension in intl zip gd bcmath; do
