@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Enums\InventoryCategory;
 use App\Enums\InventoryCondition;
 use App\Enums\InventoryStatus;
+use App\Enums\KpiPeriodType;
 use App\Enums\OvertimeTiming;
 use App\Enums\PayFrequency;
 use App\Enums\PurchaseCategory;
@@ -21,6 +22,7 @@ use App\Models\Branch;
 use App\Models\Employee;
 use App\Models\EmployeeRequest;
 use App\Models\InventoryItem;
+use App\Models\KpiTemplate;
 use App\Models\LeaveType;
 use App\Models\PayrollRun;
 use App\Models\RepairTicket;
@@ -30,9 +32,11 @@ use App\Services\CustomerVisitService;
 use App\Services\EmployeeRequestService;
 use App\Services\GpsAttendanceService;
 use App\Services\InventoryLoanService;
+use App\Services\KpiPresets;
 use App\Services\MachineLogIngestor;
 use App\Services\OvertimeService;
 use App\Services\PayrollService;
+use App\Services\PerformanceReviewService;
 use App\Services\PurchaseService;
 use App\Services\ReimbursementService;
 use App\Services\RepairTicketService;
@@ -65,6 +69,7 @@ class DemoActivitySeeder extends Seeder
         StationeryService $stationery,
         RepairTicketService $repairs,
         PurchaseService $purchases,
+        PerformanceReviewService $reviews,
     ): void {
         if (EmployeeRequest::query()->exists()) {
             return;
@@ -118,6 +123,7 @@ class DemoActivitySeeder extends Seeder
             $this->stationery($stationery, $person);
             $this->repairs($repairs, $person, $now);
             $this->purchases($purchases, $person, $now);
+            $this->performance($reviews, $person, $now);
 
             $lastMonth = $now->subMonthNoOverflow()->startOfMonth();
 
@@ -360,6 +366,38 @@ class DemoActivitySeeder extends Seeder
         ], [], $person('DEMO003')->user);
         $purchases->approve($laptop, $person('DEMO002')->user, 'Silakan, pilih garansi resmi.');
         $purchases->startProcessing($laptop, $person('DEMO006')->user, 'Minta penawaran ke 3 toko.');
+    }
+
+    /**
+     * Rancangan KPI QC (triwulanan) dan umum. Rina sudah menerbitkan penilaian Joko triwulan lalu,
+     * Andi masih menyusun draf penilaian Rina.
+     */
+    private function performance(PerformanceReviewService $reviews, callable $person, CarbonImmutable $now): void
+    {
+        $joko = $person('DEMO005');
+        $template = function (string $name, ?int $departmentId, string $preset): KpiTemplate {
+            $template = KpiTemplate::query()->create(['name' => $name, 'department_id' => $departmentId, 'period_type' => KpiPeriodType::Quarterly]);
+            $template->metrics()->createMany(collect(KpiPresets::forDepartment($preset))->map(fn (array $metric, int $sort): array => [...$metric, 'sort' => $sort])->all());
+
+            return $template;
+        };
+
+        $qc = $template('KPI QC Tinta', $joko->department_id, 'qc');
+        $template('KPI umum karyawan', null, 'umum');
+
+        $last = $now->subQuarterNoOverflow();
+        $review = $reviews->create($joko, $qc, $last->year, $last->quarter, $person('DEMO004')->user);
+        $lines = $review->lines->values();
+        $reviews->saveActuals($review, $person('DEMO004')->user, [
+            $lines[0]->id => ['actual' => 99, 'evidence_note' => 'Log sampel Juli–September'],
+            $lines[1]->id => ['actual' => 99.5, 'evidence_note' => 'Audit ulang 20 sampel'],
+            $lines[2]->id => ['actual' => 90],
+            $lines[3]->id => ['actual' => 4],
+            $lines[4]->id => ['actual' => 5, 'evidence_note' => 'Melatih 2 staf baru'],
+        ], 'Teliti dan cepat, aktif membantu rekan baru.', 'Tindakan koreksi perlu ditutup lebih cepat.');
+        $reviews->publish($review->refresh(), $person('DEMO004')->user);
+
+        $reviews->create($person('DEMO004'), $qc, $last->year, $last->quarter, $person('DEMO003')->user);
     }
 
     private function visit(Employee $sales, CustomerVisitService $visits, CarbonImmutable $now): void
