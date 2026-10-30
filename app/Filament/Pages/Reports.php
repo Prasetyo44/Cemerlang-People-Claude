@@ -5,6 +5,7 @@ namespace App\Filament\Pages;
 use App\Exceptions\BusinessRuleException;
 use App\Models\Department;
 use App\Models\User;
+use App\Services\MenuAccess;
 use App\Services\ReportExport;
 use BackedEnum;
 use Carbon\CarbonImmutable;
@@ -47,7 +48,7 @@ class Reports extends Page
 
     public static function canAccess(): bool
     {
-        return self::allowedReports() !== [];
+        return self::allowedReports() !== [] && MenuAccess::allows(auth()->user(), 'reports');
     }
 
     /**

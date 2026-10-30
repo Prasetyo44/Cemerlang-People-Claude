@@ -7,6 +7,7 @@ use App\Enums\RequestStatus;
 use App\Filament\Resources\OvertimeRequests\OvertimeRequestResource;
 use App\Models\OvertimeParticipant;
 use App\Models\User;
+use App\Services\MenuAccess;
 use BackedEnum;
 use Filament\Pages\Page;
 use Filament\Schemas\Components\EmbeddedTable;
@@ -46,7 +47,7 @@ class OvertimeRecap extends Page implements HasTable
         /** @var User|null $user */
         $user = auth()->user();
 
-        return $user !== null && ($user->isHrd() || $user->hasRole(User::ROLE_DIRECTOR));
+        return $user !== null && ($user->isHrd() || $user->hasRole(User::ROLE_DIRECTOR)) && MenuAccess::allows($user, 'overtime');
     }
 
     public function content(Schema $schema): Schema

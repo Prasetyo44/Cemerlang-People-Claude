@@ -4,6 +4,7 @@ namespace App\Filament\Pages;
 
 use App\Models\Setting;
 use App\Models\User;
+use App\Services\MenuAccess;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\TextInput;
@@ -77,7 +78,7 @@ class PayrollSettings extends Page
         /** @var User|null $user */
         $user = auth()->user();
 
-        return $user?->hasRole(User::ROLE_DIRECTOR) ?? false;
+        return ($user?->hasRole(User::ROLE_DIRECTOR) ?? false) && MenuAccess::allows($user, 'payroll');
     }
 
     public function mount(): void

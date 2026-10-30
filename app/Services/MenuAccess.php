@@ -1,0 +1,144 @@
+<?php
+
+namespace App\Services;
+
+use App\Enums\PositionLevel;
+use App\Models\Announcement;
+use App\Models\Candidate;
+use App\Models\CustomerVisit;
+use App\Models\EmployeePayrollProfile;
+use App\Models\EmployeeRequest;
+use App\Models\InventoryItem;
+use App\Models\InventoryLoan;
+use App\Models\KpiTemplate;
+use App\Models\OvertimeParticipant;
+use App\Models\OvertimeRequest;
+use App\Models\PayrollAdjustment;
+use App\Models\PayrollRun;
+use App\Models\PerformanceReview;
+use App\Models\PurchaseRequest;
+use App\Models\Reimbursement;
+use App\Models\ReimbursementItem;
+use App\Models\RepairTicket;
+use App\Models\SecurityAttendance;
+use App\Models\SecurityGuard;
+use App\Models\Setting;
+use App\Models\StationeryItem;
+use App\Models\StationeryRequest;
+use App\Models\User;
+
+/**
+ * Menu yang bisa dimatikan Tim IT per peran login dan per level jabatan, seperti pengaturan menu di aplikasi lama.
+ * Menu yang dimatikan hilang dari samping dan halamannya ditolak. Hak akses bawaan tiap menu tetap berlaku.
+ */
+class MenuAccess
+{
+    public const SETTING_KEY = 'menu.rules';
+
+    /**
+     * @var array<string, array{label: string, models: list<class-string>}>
+     */
+    public const FEATURES = [
+        'requests' => ['label' => 'Cuti, izin & koreksi absen', 'models' => [EmployeeRequest::class]],
+        'overtime' => ['label' => 'Lembur (SPL)', 'models' => [OvertimeRequest::class, OvertimeParticipant::class]],
+        'reimbursement' => ['label' => 'Reimbursement', 'models' => [Reimbursement::class, ReimbursementItem::class]],
+        'visits' => ['label' => 'Kunjungan', 'models' => [CustomerVisit::class]],
+        'announcements' => ['label' => 'Pengumuman', 'models' => [Announcement::class]],
+        'reports' => ['label' => 'Laporan Excel', 'models' => []],
+        'inventory' => ['label' => 'Inventaris & peminjaman', 'models' => [InventoryItem::class, InventoryLoan::class]],
+        'stationery' => ['label' => 'Bon ATK', 'models' => [StationeryRequest::class, StationeryItem::class]],
+        'repairs' => ['label' => 'e-Tiket perbaikan', 'models' => [RepairTicket::class]],
+        'purchase' => ['label' => 'Purchase', 'models' => [PurchaseRequest::class]],
+        'performance' => ['label' => 'Penilaian kinerja', 'models' => [PerformanceReview::class, KpiTemplate::class]],
+        'recruitment' => ['label' => 'Rekrutmen', 'models' => [Candidate::class]],
+        'security' => ['label' => 'Security pihak ketiga', 'models' => [SecurityGuard::class, SecurityAttendance::class]],
+        'payroll' => ['label' => 'Penggajian & koreksi gaji', 'models' => [PayrollRun::class, PayrollAdjustment::class, EmployeePayrollProfile::class]],
+        'payslips' => ['label' => 'Slip gaji saya', 'models' => []],
+    ];
+
+    /**
+     * Peran yang bisa diatur. Tim IT selalu melihat semua menu agar pengaturan tidak terkunci.
+     *
+     * @var list<string>
+     */
+    public const ROLES = [User::ROLE_EMPLOYEE, User::ROLE_HRD, User::ROLE_DIRECTOR, User::ROLE_FINANCE, User::ROLE_MAINTENANCE];
+
+    /**
+     * @return array<string, string>
+     */
+    public static function featureOptions(): array
+    {
+        return array_map(fn (array $feature): string => $feature['label'], self::FEATURES);
+    }
+
+    public static function featureForModel(string $class): ?string
+    {
+        foreach (self::FEATURES as $key => $feature) {
+            if (in_array($class, $feature['models'], true)) {
+                return $key;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Menu tampil bila minimal satu peran user mengizinkan dan level jabatannya juga mengizinkan.
+     */
+    public static function allows(?User $user, string $feature): bool
+    {
+        if ($user === null || $user->hasRole(User::ROLE_SUPER_ADMIN) || $user->isSecurityGuard()) {
+            return true;
+        }
+
+        $rules = self::rules();
+        $roles = array_values(array_intersect($user->getRoleNames()->all(), self::ROLES));
+
+        if ($roles !== [] && collect($roles)->every(fn (string $role): bool => ($rules['roles'][$role][$feature] ?? true) === false)) {
+            return false;
+        }
+
+        $level = $user->employee?->positionLevel();
+
+        return $level === null || ($rules['levels'][$level->value][$feature] ?? true) !== false;
+    }
+
+    /**
+     * @return array{roles: array<string, array<string, bool>>, levels: array<int|string, array<string, bool>>}
+     */
+    public static function rules(): array
+    {
+        $stored = Setting::get(self::SETTING_KEY);
+
+        return ['roles' => (array) ($stored['roles'] ?? []), 'levels' => (array) ($stored['levels'] ?? [])];
+    }
+
+    /**
+     * Menyimpan dari daftar menu yang dicentang (aktif) per peran dan per level. Peran/level yang tidak dikirim dianggap semua aktif.
+     *
+     * @param  array<string, list<string>>  $enabledByRole
+     * @param  array<int|string, list<string>>  $enabledByLevel
+     */
+    public static function save(array $enabledByRole, array $enabledByLevel): void
+    {
+        $toRules = fn (array $enabled): array => collect(array_keys(self::FEATURES))
+            ->reject(fn (string $feature): bool => in_array($feature, $enabled, true))
+            ->mapWithKeys(fn (string $feature): array => [$feature => false])
+            ->all();
+
+        Setting::put(self::SETTING_KEY, [
+            'roles' => collect(self::ROLES)->mapWithKeys(fn (string $role): array => [$role => $toRules($enabledByRole[$role] ?? array_keys(self::FEATURES))])->filter()->all(),
+            'levels' => collect(PositionLevel::cases())->mapWithKeys(fn (PositionLevel $level): array => [$level->value => $toRules($enabledByLevel[$level->value] ?? array_keys(self::FEATURES))])->filter()->all(),
+        ]);
+    }
+
+    /**
+     * @return list<string>
+     */
+    public static function enabledFor(string $group, int|string $key): array
+    {
+        $rules = self::rules()[$group][$key] ?? [];
+
+        return array_values(array_filter(array_keys(self::FEATURES), fn (string $feature): bool => ($rules[$feature] ?? true) !== false));
+    }
+}
