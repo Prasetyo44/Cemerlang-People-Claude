@@ -38,6 +38,7 @@ use App\Services\OvertimeService;
 use App\Services\PayrollService;
 use App\Services\PerformanceReviewService;
 use App\Services\PurchaseService;
+use App\Services\RecruitmentService;
 use App\Services\ReimbursementService;
 use App\Services\RepairTicketService;
 use App\Services\StationeryService;
@@ -70,6 +71,7 @@ class DemoActivitySeeder extends Seeder
         RepairTicketService $repairs,
         PurchaseService $purchases,
         PerformanceReviewService $reviews,
+        RecruitmentService $recruitment,
     ): void {
         if (EmployeeRequest::query()->exists()) {
             return;
@@ -124,6 +126,7 @@ class DemoActivitySeeder extends Seeder
             $this->repairs($repairs, $person, $now);
             $this->purchases($purchases, $person, $now);
             $this->performance($reviews, $person, $now);
+            $this->recruitment($recruitment, $person('DEMO006')->user, $now);
 
             $lastMonth = $now->subMonthNoOverflow()->startOfMonth();
 
@@ -398,6 +401,32 @@ class DemoActivitySeeder extends Seeder
         $reviews->publish($review->refresh(), $person('DEMO004')->user);
 
         $reviews->create($person('DEMO004'), $qc, $last->year, $last->quarter, $person('DEMO003')->user);
+    }
+
+    /**
+     * Beberapa pelamar di tahap berbeda: baru masuk, dijadwalkan interview, dan diterima (siap dibuatkan data karyawan).
+     */
+    private function recruitment(RecruitmentService $recruitment, User $hrd, CarbonImmutable $now): void
+    {
+        $qcDepartment = Employee::query()->where('nik', 'DEMO005')->value('department_id');
+        $candidate = fn (string $name, string $position, string $source, int $daysAgo): array => [
+            'name' => $name, 'email' => str($name)->before(' ')->lower().'@contoh.test', 'phone' => sprintf('0812%08d', crc32($name) % 100_000_000),
+            'position_applied' => $position, 'department_id' => $qcDepartment, 'source' => $source, 'applied_on' => $now->subDays($daysAgo)->toDateString(),
+        ];
+
+        $recruitment->register($candidate('Lestari Putri', 'Staf QC Tinta', 'JobStreet', 2), [], $hrd);
+
+        $interview = $recruitment->register($candidate('Rizky Pratama', 'Staf QC Tinta', 'Referensi karyawan', 9), [], $hrd);
+        $recruitment->move($interview, $hrd, ['stage' => 'screening', 'note' => 'CV sesuai, pengalaman lab 2 tahun.']);
+        $recruitment->move($interview, $hrd, ['stage' => 'interview', 'interview_at' => $now->addDays(2)->setTime(10, 0)->toDateTimeString(), 'interviewer' => 'Rina (Kepala QC)']);
+
+        $hired = $recruitment->register($candidate('Bayu Saputra', 'Operator Gudang', 'Walk-in', 21), [], $hrd);
+        $recruitment->move($hired, $hrd, ['stage' => 'interview', 'interview_at' => $now->subDays(10)->setTime(9, 0)->toDateTimeString(), 'interviewer' => 'Dewi (HRD)']);
+        $recruitment->move($hired, $hrd, ['stage' => 'offering', 'note' => 'Gaji sesuai UMK + uang makan.']);
+        $recruitment->move($hired, $hrd, ['stage' => 'diterima', 'planned_join_date' => $now->addWeek()->toDateString()]);
+
+        $rejected = $recruitment->register($candidate('Doni Kurniawan', 'Staf QC Tinta', 'JobStreet', 15), [], $hrd);
+        $recruitment->move($rejected, $hrd, ['stage' => 'ditolak', 'rejection_reason' => 'Belum memenuhi syarat pendidikan']);
     }
 
     private function visit(Employee $sales, CustomerVisitService $visits, CarbonImmutable $now): void
