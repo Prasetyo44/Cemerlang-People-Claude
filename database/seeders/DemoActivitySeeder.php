@@ -7,6 +7,10 @@ use App\Enums\InventoryCondition;
 use App\Enums\InventoryStatus;
 use App\Enums\OvertimeTiming;
 use App\Enums\PayFrequency;
+use App\Enums\RepairAssetCondition;
+use App\Enums\RepairAssetType;
+use App\Enums\RepairMethod;
+use App\Enums\RepairPriority;
 use App\Enums\VisitActivity;
 use App\Enums\VisitCategory;
 use App\Enums\VisitOutcome;
@@ -18,6 +22,8 @@ use App\Models\EmployeeRequest;
 use App\Models\InventoryItem;
 use App\Models\LeaveType;
 use App\Models\PayrollRun;
+use App\Models\RepairTicket;
+use App\Models\User;
 use App\Services\CollectiveLeaveService;
 use App\Services\CustomerVisitService;
 use App\Services\EmployeeRequestService;
@@ -27,6 +33,7 @@ use App\Services\MachineLogIngestor;
 use App\Services\OvertimeService;
 use App\Services\PayrollService;
 use App\Services\ReimbursementService;
+use App\Services\RepairTicketService;
 use App\Services\StationeryService;
 use App\Services\WorkCalendar;
 use Carbon\CarbonImmutable;
@@ -54,6 +61,7 @@ class DemoActivitySeeder extends Seeder
         CollectiveLeaveService $collectiveLeaves,
         InventoryLoanService $loans,
         StationeryService $stationery,
+        RepairTicketService $repairs,
     ): void {
         if (EmployeeRequest::query()->exists()) {
             return;
@@ -105,6 +113,7 @@ class DemoActivitySeeder extends Seeder
             $this->collectiveLeave($collectiveLeaves, $person('DEMO006'), $now);
             $this->inventory($loans, $person, $now);
             $this->stationery($stationery, $person);
+            $this->repairs($repairs, $person, $now);
 
             $lastMonth = $now->subMonthNoOverflow()->startOfMonth();
 
@@ -281,6 +290,49 @@ class DemoActivitySeeder extends Seeder
             ['stationery_item_id' => $items['ATK-006']->id, 'quantity' => 3],
         ], $maya->user);
         $stationery->prepare($prepared, $hrd);
+    }
+
+    /**
+     * Tiga tiket perbaikan: satu baru, satu sedang dikerjakan Hendra, satu menunggu verifikasi pemohon.
+     */
+    private function repairs(RepairTicketService $repairs, callable $person, CarbonImmutable $now): void
+    {
+        $rina = $person('DEMO004')->user;
+        $andi = $person('DEMO003')->user;
+        $hendra = $person('DEMO010');
+        $ticket = fn (User $requester, array $data): RepairTicket => $repairs->submit([
+            'incident_date' => $now->toDateString(), 'contact' => 'Ext. 214', 'asset_condition' => RepairAssetCondition::Limited, ...$data,
+        ], [], $requester);
+
+        $ticket($rina, [
+            'asset_type' => RepairAssetType::Machine, 'asset_name' => 'Mixer tinta 200 L', 'asset_code' => 'MSN-TNT-03', 'location' => 'Lantai produksi Tinta',
+            'priority' => RepairPriority::High, 'description' => 'Motor mixer berbunyi keras dan putaran tidak stabil sejak shift pagi.',
+            'impact' => 'Produksi batch tinta hitam tertunda, sementara memakai mixer cadangan.',
+        ]);
+
+        $working = $ticket($andi, [
+            'asset_type' => RepairAssetType::Facility, 'asset_name' => 'AC ruang meeting', 'asset_code' => 'AC-RM-01', 'location' => 'Ruang meeting lantai 2',
+            'priority' => RepairPriority::Normal, 'description' => 'AC tidak dingin dan meneteskan air ke lantai.', 'impact' => 'Ruang meeting panas, rapat dipindah.',
+        ]);
+        $repairs->assess($working, $hendra->user, [
+            'method' => RepairMethod::InHouse, 'diagnosis' => 'Freon berkurang dan saluran pembuangan tersumbat.',
+            'plan' => 'Bersihkan saluran pembuangan lalu isi ulang freon.', 'pic_employee_id' => $hendra->id,
+            'target_date' => $now->addDays(2)->toDateString(), 'estimated_cost' => 350_000,
+        ]);
+        $repairs->addProgress($working, $hendra->user, 'Saluran pembuangan sudah dibersihkan, menunggu freon datang.');
+
+        $finished = $ticket($andi, [
+            'asset_type' => RepairAssetType::Vehicle, 'asset_name' => 'Mobil box Grand Max', 'asset_code' => 'B 9123 TXA', 'location' => 'Parkir gudang',
+            'priority' => RepairPriority::Normal, 'description' => 'Lampu rem kiri mati dan klakson tidak berbunyi.', 'impact' => 'Mobil belum aman untuk pengiriman.',
+        ]);
+        $repairs->assess($finished, $hendra->user, [
+            'method' => RepairMethod::InHouse, 'diagnosis' => 'Bohlam lampu rem putus, sekring klakson putus.',
+            'plan' => 'Ganti bohlam dan sekring, cek kelistrikan.', 'pic_employee_id' => $hendra->id,
+            'target_date' => $now->toDateString(), 'estimated_cost' => 75_000,
+        ]);
+        $repairs->complete($finished, $hendra->user, [
+            'work_done' => 'Mengganti bohlam lampu rem kiri dan sekring klakson 15A.', 'test_result' => 'Lampu rem dan klakson berfungsi normal.', 'actual_cost' => 60_000,
+        ], []);
     }
 
     private function visit(Employee $sales, CustomerVisitService $visits, CarbonImmutable $now): void

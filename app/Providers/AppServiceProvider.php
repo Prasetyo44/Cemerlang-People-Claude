@@ -25,6 +25,7 @@ use App\Models\PayrollRun;
 use App\Models\Position;
 use App\Models\Reimbursement;
 use App\Models\ReimbursementItem;
+use App\Models\RepairTicket;
 use App\Models\Shift;
 use App\Models\StationeryItem;
 use App\Models\StationeryRequest;
@@ -41,6 +42,7 @@ use App\Policies\InventoryLoanPolicy;
 use App\Policies\OvertimeRequestPolicy;
 use App\Policies\PayrollRunPolicy;
 use App\Policies\ReimbursementPolicy;
+use App\Policies\RepairTicketPolicy;
 use App\Policies\StationeryRequestPolicy;
 use App\Policies\SuperAdminPolicy;
 use Filament\Notifications\Notification;
@@ -81,6 +83,7 @@ class AppServiceProvider extends ServiceProvider
             'customer_visit' => CustomerVisit::class,
             'inventory_item' => InventoryItem::class,
             'inventory_loan' => InventoryLoan::class,
+            'repair_ticket' => RepairTicket::class,
         ]);
 
         foreach ([Branch::class, Department::class, Position::class, Shift::class, Holiday::class, LeaveType::class, LeaveBalance::class, ApprovalRule::class, CollectiveLeave::class, StationeryItem::class] as $model) {
@@ -103,5 +106,6 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(InventoryItem::class, InventoryItemPolicy::class);
         Gate::policy(InventoryLoan::class, InventoryLoanPolicy::class);
         Gate::policy(StationeryRequest::class, StationeryRequestPolicy::class);
+        Gate::policy(RepairTicket::class, RepairTicketPolicy::class);
     }
 }
