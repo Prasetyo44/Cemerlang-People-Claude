@@ -7,6 +7,7 @@ use App\Enums\InventoryCondition;
 use App\Enums\InventoryStatus;
 use App\Enums\OvertimeTiming;
 use App\Enums\PayFrequency;
+use App\Enums\PurchaseCategory;
 use App\Enums\RepairAssetCondition;
 use App\Enums\RepairAssetType;
 use App\Enums\RepairMethod;
@@ -32,6 +33,7 @@ use App\Services\InventoryLoanService;
 use App\Services\MachineLogIngestor;
 use App\Services\OvertimeService;
 use App\Services\PayrollService;
+use App\Services\PurchaseService;
 use App\Services\ReimbursementService;
 use App\Services\RepairTicketService;
 use App\Services\StationeryService;
@@ -62,6 +64,7 @@ class DemoActivitySeeder extends Seeder
         InventoryLoanService $loans,
         StationeryService $stationery,
         RepairTicketService $repairs,
+        PurchaseService $purchases,
     ): void {
         if (EmployeeRequest::query()->exists()) {
             return;
@@ -114,6 +117,7 @@ class DemoActivitySeeder extends Seeder
             $this->inventory($loans, $person, $now);
             $this->stationery($stationery, $person);
             $this->repairs($repairs, $person, $now);
+            $this->purchases($purchases, $person, $now);
 
             $lastMonth = $now->subMonthNoOverflow()->startOfMonth();
 
@@ -333,6 +337,29 @@ class DemoActivitySeeder extends Seeder
         $repairs->complete($finished, $hendra->user, [
             'work_done' => 'Mengganti bohlam lampu rem kiri dan sekring klakson 15A.', 'test_result' => 'Lampu rem dan klakson berfungsi normal.', 'actual_cost' => 60_000,
         ], []);
+    }
+
+    /**
+     * Dua purchase: termometer lab Joko menunggu Rina, laptop admin Andi sudah disetujui Sri dan diproses Dewi.
+     */
+    private function purchases(PurchaseService $purchases, callable $person, CarbonImmutable $now): void
+    {
+        $purchases->submit([
+            'needed_date' => $now->addWeek()->toDateString(), 'purpose' => 'Termometer cadangan untuk uji viskositas tinta',
+            'delivery_location' => 'Lab QC Tinta', 'vendor_suggestion' => 'Toko alat lab langganan',
+            'lines' => [['name' => 'Termometer digital', 'specification' => '-50 s.d. 300 °C', 'category' => PurchaseCategory::Operational, 'quantity' => 2, 'unit' => 'unit', 'unit_price' => 185_000]],
+        ], [], $person('DEMO005')->user);
+
+        $laptop = $purchases->submit([
+            'needed_date' => $now->addWeeks(2)->toDateString(), 'purpose' => 'Laptop admin produksi pengganti yang rusak', 'is_urgent' => true,
+            'delivery_location' => 'Kantor produksi Tinta', 'extra_cost' => 50_000,
+            'lines' => [
+                ['name' => 'Laptop 14 inci', 'specification' => 'Core i5, RAM 16 GB, SSD 512 GB', 'category' => PurchaseCategory::It, 'quantity' => 1, 'unit' => 'unit', 'unit_price' => 9_800_000],
+                ['name' => 'Mouse nirkabel', 'category' => PurchaseCategory::It, 'quantity' => 1, 'unit' => 'unit', 'unit_price' => 150_000],
+            ],
+        ], [], $person('DEMO003')->user);
+        $purchases->approve($laptop, $person('DEMO002')->user, 'Silakan, pilih garansi resmi.');
+        $purchases->startProcessing($laptop, $person('DEMO006')->user, 'Minta penawaran ke 3 toko.');
     }
 
     private function visit(Employee $sales, CustomerVisitService $visits, CarbonImmutable $now): void

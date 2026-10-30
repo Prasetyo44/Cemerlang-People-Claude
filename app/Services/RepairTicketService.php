@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Enums\PositionLevel;
+use App\Enums\PurchaseStatus;
 use App\Enums\RepairAssetCondition;
 use App\Enums\RepairAssetType;
 use App\Enums\RepairMethod;
@@ -223,6 +224,11 @@ class RepairTicketService
         $this->ensure($this->canWork($ticket, $actor), 'Hanya PIC yang ditunjuk yang bisa menyelesaikan pekerjaan.');
         $this->ensure(mb_strlen(trim($data['work_done'])) >= 10 && mb_strlen(trim($data['test_result'])) >= 10, 'Isi pekerjaan yang dilakukan dan hasil uji fungsi, masing-masing minimal 10 karakter.');
         $this->ensure(count($photos) <= self::MAX_PHOTOS, 'Maksimal '.self::MAX_PHOTOS.' foto hasil pekerjaan.');
+
+        if ($ticket->method === RepairMethod::Procurement) {
+            $purchase = $ticket->load('purchases')->activePurchase();
+            $this->ensure(in_array($purchase?->status, [PurchaseStatus::Received, PurchaseStatus::Completed], true), 'Purchase untuk tiket ini harus disetujui dan barangnya sudah diterima sebelum pekerjaan diselesaikan.');
+        }
 
         $actualCost = $this->amount($data['actual_cost'] ?? 0);
 

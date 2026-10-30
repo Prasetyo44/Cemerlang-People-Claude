@@ -7,6 +7,7 @@ use App\Enums\RepairAssetType;
 use App\Enums\RepairMethod;
 use App\Enums\RepairPriority;
 use App\Enums\RepairTicketStatus;
+use App\Filament\Resources\PurchaseRequests\PurchaseRequestResource;
 use App\Filament\Resources\RepairTickets\Pages\ListRepairTickets;
 use App\Filament\Resources\RepairTickets\Pages\ViewRepairTicket;
 use App\Models\Attachment;
@@ -134,7 +135,10 @@ class RepairTicketResource extends Resource
                         ->helperText(fn (RepairTicket $record): ?string => $record->vendor ? $record->vendor_contact.' · serah terima '.$record->vendor_handover : null),
                     TextEntry::make('procurement_note')->label('Pengadaan')
                         ->visible(fn (RepairTicket $record): bool => $record->method === RepairMethod::Procurement)
-                        ->state('Ajukan pembelian lewat menu Purchase. Keputusan teknis tidak menggantikan persetujuan biaya.'),
+                        ->state(fn (RepairTicket $record): string => ($purchase = $record->activePurchase())
+                            ? "{$purchase->code} · {$purchase->status->getLabel()}"
+                            : 'Belum ada purchase. Ajukan lewat menu Purchase dan pilih tiket ini.')
+                        ->url(fn (RepairTicket $record): ?string => ($purchase = $record->activePurchase()) ? PurchaseRequestResource::getUrl('view', ['record' => $purchase]) : null),
                 ]),
             Section::make('Hasil pekerjaan')->columns(3)->columnSpanFull()
                 ->visible(fn (RepairTicket $record): bool => $record->work_done !== null)
