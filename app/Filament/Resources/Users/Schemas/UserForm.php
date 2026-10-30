@@ -20,6 +20,7 @@ class UserForm
         User::ROLE_DIRECTOR => 'Direksi',
         User::ROLE_FINANCE => 'Finance',
         User::ROLE_MAINTENANCE => 'Teknisi Maintenance',
+        User::ROLE_SECURITY => 'Security Pihak Ketiga',
         User::ROLE_EMPLOYEE => 'Karyawan',
     ];
 

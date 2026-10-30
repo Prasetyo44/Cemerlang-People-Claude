@@ -12,6 +12,7 @@ use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Validation\Rule;
 
 class EmployeeForm
 {
@@ -52,6 +53,8 @@ class EmployeeForm
                         Select::make('attendance_mode')->label('Cara absen')->options(AttendanceMode::class)->default(AttendanceMode::Machine)->required(),
                         Select::make('shift_id')->label('Shift')->relationship('shift', 'name')->preload(),
                         TextInput::make('machine_pin')->label('ID di mesin absensi')->maxLength(30)->unique(ignoreRecord: true)
+                            ->rules([Rule::unique('security_guards', 'machine_pin')])
+                            ->validationMessages(['unique' => 'ID mesin ini sudah dipakai karyawan atau petugas security lain.'])
                             ->helperText('Nomor karyawan di mesin Magic Fiface. Scan lama dengan ID ini otomatis terhubung.'),
                     ]),
             ]);

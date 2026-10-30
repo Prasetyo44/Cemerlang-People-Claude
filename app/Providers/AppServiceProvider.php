@@ -30,6 +30,8 @@ use App\Models\PurchaseRequest;
 use App\Models\Reimbursement;
 use App\Models\ReimbursementItem;
 use App\Models\RepairTicket;
+use App\Models\SecurityAttendance;
+use App\Models\SecurityGuard;
 use App\Models\Shift;
 use App\Models\StationeryItem;
 use App\Models\StationeryRequest;
@@ -94,7 +96,7 @@ class AppServiceProvider extends ServiceProvider
             'candidate' => Candidate::class,
         ]);
 
-        foreach ([Branch::class, Department::class, Position::class, Shift::class, Holiday::class, LeaveType::class, LeaveBalance::class, ApprovalRule::class, CollectiveLeave::class, StationeryItem::class, KpiTemplate::class, Candidate::class] as $model) {
+        foreach ([Branch::class, Department::class, Position::class, Shift::class, Holiday::class, LeaveType::class, LeaveBalance::class, ApprovalRule::class, CollectiveLeave::class, StationeryItem::class, KpiTemplate::class, Candidate::class, SecurityGuard::class, SecurityAttendance::class] as $model) {
             Gate::policy($model, HrdManagedPolicy::class);
         }
 

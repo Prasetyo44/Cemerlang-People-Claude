@@ -37,6 +37,11 @@ class User extends Authenticatable implements FilamentUser
     public const ROLE_MAINTENANCE = 'maintenance';
 
     /**
+     * Petugas security pihak ketiga: hanya bisa membuka halaman absen jaga.
+     */
+    public const ROLE_SECURITY = 'security';
+
+    /**
      * @var array<string, mixed>
      */
     protected $attributes = [
@@ -66,6 +71,19 @@ class User extends Authenticatable implements FilamentUser
     public function employee(): HasOne
     {
         return $this->hasOne(Employee::class);
+    }
+
+    /**
+     * @return HasOne<SecurityGuard, $this>
+     */
+    public function securityGuard(): HasOne
+    {
+        return $this->hasOne(SecurityGuard::class);
+    }
+
+    public function isSecurityGuard(): bool
+    {
+        return $this->hasRole(self::ROLE_SECURITY);
     }
 
     /**

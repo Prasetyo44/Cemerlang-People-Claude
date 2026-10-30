@@ -96,6 +96,7 @@ class Reports extends Page
                                 ReportExport::LEAVE => 'Semua cuti, izin, sakit, dan dinas luar di periode ini, serta saldo cuti setiap karyawan.',
                                 ReportExport::OVERTIME => 'SPL yang disetujui: jam dibayar dan uang makan, per karyawan dan rinciannya.',
                                 ReportExport::REIMBURSEMENT => 'Pengajuan reimbursement beserta status pembayaran dan rincian notanya.',
+                                ReportExport::SECURITY => 'Giliran jaga petugas vendor: jam masuk/pulang, lama jaga, dan keterlambatan. Bahan cek tagihan vendor.',
                             ]),
                         Grid::make(3)->schema([
                             DatePicker::make('start')->label('Dari tanggal')->required(),

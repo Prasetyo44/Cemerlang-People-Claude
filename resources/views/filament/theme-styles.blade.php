@@ -52,4 +52,18 @@
         .cp-login-hero-foot { font-size: .875rem; color: rgb(255 255 255 / .7); }
     }
     .fi-simple-layout:has(.cp-login-hero) .fi-simple-main { border-radius: 1.25rem; box-shadow: 0 24px 48px -24px rgb(15 23 42 / .25); }
+
+    /* Halaman absen jaga petugas security */
+    .cp-guard-info { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; font-size: .875rem; }
+    .cp-span-2 { grid-column: span 2; }
+    .cp-muted { color: var(--gray-500); font-size: .875rem; }
+    .cp-strong { font-weight: 500; }
+    .cp-guard-actions { margin-top: 1.5rem; }
+    .cp-full { width: 100%; justify-content: center; padding-block: .875rem; }
+    .cp-error { margin-top: .75rem; font-size: .875rem; color: var(--danger-600); }
+    .cp-danger { color: var(--danger-600); }
+    .cp-hint { margin-top: .75rem; font-size: .75rem; color: var(--gray-500); }
+    .cp-guard-row { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding-block: .75rem; }
+    .cp-guard-row + .cp-guard-row { border-top: 1px solid var(--gray-100); }
+    .dark .cp-guard-row + .cp-guard-row { border-top-color: rgb(255 255 255 / .1); }
 </style>
