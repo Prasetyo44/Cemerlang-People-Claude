@@ -76,6 +76,22 @@ class RepairTicket extends Model
     }
 
     /**
+     * @return HasMany<PurchaseRequest, $this>
+     */
+    public function purchases(): HasMany
+    {
+        return $this->hasMany(PurchaseRequest::class);
+    }
+
+    /**
+     * Purchase yang masih berjalan atau sudah selesai untuk tiket "pengadaan".
+     */
+    public function activePurchase(): ?PurchaseRequest
+    {
+        return $this->purchases->first(fn (PurchaseRequest $purchase): bool => $purchase->isActive());
+    }
+
+    /**
      * @return MorphMany<Attachment, $this>
      */
     public function attachments(): MorphMany
