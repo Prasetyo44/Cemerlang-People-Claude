@@ -119,3 +119,15 @@ Before relying on a package's API, confirm its installed version:
 - Run `vendor/bin/phpunit` to call the test runner directly. It accepts the same file path and `--filter=testName` arguments.
 
 </laravel-boost-guidelines>
+
+# Aturan proyek Cemerlang People
+
+Repository ini dirawat oleh tim IT/HRD yang bukan programmer. Ikuti aturan berikut:
+
+- Balas pengguna dalam Bahasa Indonesia yang sederhana, tanpa istilah teknis yang tidak perlu.
+- Angka atau aturan bisnis yang mungkin berubah (tarif, batas, nominal, hari) harus disimpan di `App\Models\Setting` (tambahkan nilai bawaan di `Setting::DEFAULTS`) dan bisa diubah dari halaman pengaturan di panel, bukan ditulis sebagai konstanta di kode.
+- Setiap perubahan perilaku harus disertai tes di `tests/Feature`. Jalankan tes yang relevan sebelum commit.
+- Kerjakan di branch baru dan buka Pull Request. Jangan push langsung ke `main`.
+- Jangan mengubah file migrasi lama; buat migrasi baru. Jangan menjalankan `migrate:fresh` di server.
+- Teks yang tampil ke pengguna (label, pesan error) ditulis dalam Bahasa Indonesia.
+- Bila menambah menu atau pengaturan baru, perbarui tabel "Mau mengubah apa?" di `PANDUAN-PERAWATAN.md`.

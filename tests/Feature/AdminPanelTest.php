@@ -56,7 +56,7 @@ class AdminPanelTest extends TestCase
             ApprovalRuleResource::getUrl('create'),
             UserResource::getUrl('index'),
             '/cabang', '/departemen', '/jabatan', '/shift', '/hari-libur', '/jenis-cuti', '/saldo-cuti', '/mesin-absensi',
-            '/pengumuman', '/laporan', '/inventaris', '/peminjaman-inventaris', '/stok-atk', '/bon-atk', '/tiket-perbaikan', '/purchase', '/penilaian-kinerja', '/rancangan-kpi', '/rancangan-kpi/buat', '/rekrutmen', '/menu-per-peran', '/security-pihak-ketiga', '/absensi-security', '/tutup-periode', '/cuti-bersama', '/lembur', '/rekap-lembur', '/aturan-lembur', '/reimbursement', '/kunjungan', '/slip-gaji',
+            '/pengumuman', '/laporan', '/inventaris', '/peminjaman-inventaris', '/stok-atk', '/bon-atk', '/tiket-perbaikan', '/purchase', '/penilaian-kinerja', '/rancangan-kpi', '/rancangan-kpi/buat', '/rekrutmen', '/menu-per-peran', '/security-pihak-ketiga', '/absensi-security', '/tutup-periode', '/cuti-bersama', '/lembur', '/rekap-lembur', '/aturan-lembur', '/pengaturan-umum', '/reimbursement', '/kunjungan', '/slip-gaji',
         ] as $url) {
             $this->get($url)->assertOk();
         }
@@ -72,6 +72,7 @@ class AdminPanelTest extends TestCase
         $this->get('/lembur')->assertOk();
         $this->get('/rekap-lembur')->assertForbidden();
         $this->get('/aturan-lembur')->assertForbidden();
+        $this->get('/pengaturan-umum')->assertForbidden();
     }
 
     public function test_hrd_cannot_manage_accounts(): void

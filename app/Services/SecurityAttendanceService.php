@@ -6,6 +6,7 @@ use App\Enums\AttendanceSource;
 use App\Exceptions\BusinessRuleException;
 use App\Models\SecurityAttendance;
 use App\Models\SecurityGuard;
+use App\Models\Setting;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -22,17 +23,11 @@ class SecurityAttendanceService
      */
     public const OPEN_SHIFT_HOURS = 16;
 
-    /**
-     * Scan mesin berulang dalam rentang ini setelah absen masuk dianggap scan ganda.
-     */
-    public const DUPLICATE_SCAN_MINUTES = 30;
-
-    public const MAX_ACCURACY_METERS = 200;
-
     public function clockByGps(SecurityGuard $guard, string $direction, float $latitude, float $longitude, ?int $accuracyMeters): SecurityAttendance
     {
         $this->ensure($guard->is_active, 'Data petugas tidak aktif. Hubungi HRD.');
-        $this->ensure($accuracyMeters === null || $accuracyMeters <= self::MAX_ACCURACY_METERS, 'Sinyal GPS belum akurat (lebih dari '.self::MAX_ACCURACY_METERS.' meter). Tunggu sebentar di tempat terbuka lalu coba lagi.');
+        $maxAccuracy = (int) Setting::get('security.max_accuracy_m');
+        $this->ensure($accuracyMeters === null || $accuracyMeters <= $maxAccuracy, 'Sinyal GPS belum akurat (lebih dari '.$maxAccuracy.' meter). Tunggu sebentar di tempat terbuka lalu coba lagi.');
 
         $branch = $guard->branch;
 
@@ -73,7 +68,7 @@ class SecurityAttendanceService
             return;
         }
 
-        if ($open->check_in_at->diffInMinutes($scannedAt) >= self::DUPLICATE_SCAN_MINUTES) {
+        if ($open->check_in_at->diffInMinutes($scannedAt) >= (int) Setting::get('security.duplicate_scan_minutes')) {
             $open->update(['check_out_at' => $scannedAt, 'check_out_source' => AttendanceSource::Machine]);
         }
     }
