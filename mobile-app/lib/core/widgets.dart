@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import 'api_client.dart';
+import 'motion.dart';
+import 'theme.dart';
 
 void showMessage(BuildContext context, String message, {bool error = false}) {
   ScaffoldMessenger.of(context)
@@ -15,27 +17,29 @@ void showMessage(BuildContext context, String message, {bool error = false}) {
 void showError(BuildContext context, Object error) =>
     showMessage(context, error is ApiException ? error.message : 'Terjadi kesalahan: $error', error: true);
 
-/// Label status berwarna: menunggu, disetujui, ditolak, dibatalkan, dibayar, dst.
+/// Label status berbentuk pil: menunggu (kuning), disetujui (hijau lembut), ditolak (merah lembut), dibatalkan (abu).
+/// [onDark] dipakai di atas kartu gelap.
 class StatusChip extends StatelessWidget {
-  const StatusChip(this.status, this.label, {super.key});
+  const StatusChip(this.status, this.label, {super.key, this.onDark = false});
 
   final String? status;
   final String? label;
+  final bool onDark;
 
   @override
   Widget build(BuildContext context) {
-    final color = switch (status) {
-      'disetujui' || 'hadir' || 'dibayar' || 'selesai' || 'order' => Colors.green,
-      'ditolak' || 'alpa' || 'tidak_order' || 'tidak_bertemu_pic' => Colors.red,
-      'dibatalkan' || 'libur' => Colors.grey,
-      'terlambat' || 'menunggu' || 'final' || 'perlu_tindak_lanjut' || 'kunjungan_ulang' => Colors.orange,
-      _ => Colors.blueGrey,
+    final (Color background, Color foreground) = switch (status) {
+      'disetujui' || 'hadir' || 'dibayar' || 'selesai' || 'order' => (const Color(0xFFDDEFD9), const Color(0xFF2F6B2A)),
+      'ditolak' || 'alpa' || 'tidak_order' || 'tidak_bertemu_pic' => (const Color(0xFFF8DCD6), const Color(0xFF9B2C1E)),
+      'dibatalkan' || 'libur' => (const Color(0xFFECE8E0), const Color(0xFF6B655C)),
+      'terlambat' || 'menunggu' || 'final' || 'perlu_tindak_lanjut' || 'kunjungan_ulang' => (AppTheme.goldSoft, AppTheme.goldDeep),
+      _ => (const Color(0xFFE9E5DC), AppTheme.ink),
     };
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(12)),
-      child: Text(label ?? status ?? '-', style: TextStyle(color: color.shade800, fontSize: 12, fontWeight: FontWeight.w600)),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(color: onDark ? AppTheme.gold : background, borderRadius: BorderRadius.circular(999)),
+      child: Text(label ?? status ?? '-', style: TextStyle(color: onDark ? AppTheme.ink : foreground, fontSize: 12, fontWeight: FontWeight.w500)),
     );
   }
 }
@@ -83,9 +87,9 @@ class RemoteListState extends State<RemoteList> {
           } else if (snapshot.data!.isEmpty) {
             children.add(_Notice(icon: Icons.inbox_outlined, text: widget.emptyMessage));
           } else {
-            children.addAll(snapshot.data!.map((item) {
-              final tile = widget.itemBuilder(context, item as Map<String, dynamic>);
-              return tile is Card ? tile : Card(child: tile);
+            children.addAll(snapshot.data!.indexed.map((entry) {
+              final tile = widget.itemBuilder(context, entry.$2 as Map<String, dynamic>);
+              return FadeSlideIn(index: entry.$1, child: tile is Card ? tile : Card(child: tile));
             }));
           }
 
@@ -112,11 +116,11 @@ class _Notice extends StatelessWidget {
       child: Column(children: [
         Container(
           padding: const EdgeInsets.all(18),
-          decoration: BoxDecoration(color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.07), shape: BoxShape.circle),
-          child: Icon(icon, size: 36, color: Theme.of(context).colorScheme.primary),
+          decoration: const BoxDecoration(color: AppTheme.goldSoft, shape: BoxShape.circle),
+          child: Icon(icon, size: 34, color: AppTheme.ink),
         ),
         const SizedBox(height: 14),
-        Text(text, textAlign: TextAlign.center, style: TextStyle(color: Colors.grey.shade700)),
+        Text(text, textAlign: TextAlign.center, style: const TextStyle(color: AppTheme.muted)),
         if (action != null) TextButton(onPressed: action, child: const Text('Coba lagi')),
       ]),
     );
@@ -135,10 +139,10 @@ class SubmitButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return SizedBox(
       width: double.infinity,
-      height: 52,
+      height: 54,
       child: FilledButton(
         onPressed: busy ? null : onPressed,
-        child: busy ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2)) : Text(label),
+        child: busy ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : Text(label),
       ),
     );
   }
@@ -154,7 +158,7 @@ class SectionTitle extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
-      child: Text(text, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+      child: Text(text, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
     );
   }
 }

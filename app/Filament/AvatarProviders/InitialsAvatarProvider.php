@@ -24,8 +24,8 @@ class InitialsAvatarProvider implements AvatarProvider
             ->join('');
 
         $svg = '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">'
-            .'<rect width="64" height="64" fill="#8a1538"/>'
-            .'<text x="50%" y="50%" dy=".35em" text-anchor="middle" font-family="Arial, sans-serif" font-size="26" fill="#ffffff">'
+            .'<rect width="64" height="64" fill="#f2c230"/>'
+            .'<text x="50%" y="50%" dy=".35em" text-anchor="middle" font-family="Arial, sans-serif" font-size="26" fill="#24221f">'
             .htmlspecialchars($initials, ENT_XML1 | ENT_QUOTES, 'UTF-8').'</text></svg>';
 
         return 'data:image/svg+xml;base64,'.base64_encode($svg);
