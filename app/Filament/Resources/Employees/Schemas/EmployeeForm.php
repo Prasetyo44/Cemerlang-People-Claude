@@ -10,6 +10,7 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Validation\Rule;
@@ -42,8 +43,15 @@ class EmployeeForm
                             ->searchable()
                             ->preload()
                             ->helperText('Dipakai untuk alur approval. Kosongkan hanya untuk pimpinan tertinggi.'),
-                        Select::make('employment_type')->label('Status kerja')->options(EmploymentType::class)->default(EmploymentType::Permanent)->required(),
+                        Select::make('employment_type')->label('Status kerja')->options(EmploymentType::class)->default(EmploymentType::Permanent)->required()->live(),
                         DatePicker::make('join_date')->label('Tanggal masuk')->required(),
+                        DatePicker::make('contract_end_date')->label('Kontrak berakhir')
+                            ->visible(fn (Get $get): bool => self::isContract($get('employment_type')))
+                            ->required(fn (Get $get): bool => self::isContract($get('employment_type')))
+                            ->after('join_date')
+                            ->helperText('HRD dan atasan diingatkan 30 dan 7 hari sebelumnya.'),
+                        DatePicker::make('probation_end_date')->label('Masa percobaan berakhir')->after('join_date')
+                            ->helperText('Opsional. HRD diingatkan 7 hari sebelumnya untuk evaluasi.'),
                         DatePicker::make('resign_date')->label('Tanggal keluar'),
                         Toggle::make('is_active')->label('Aktif')->default(true)->inline(false),
                     ]),
@@ -58,5 +66,10 @@ class EmployeeForm
                             ->helperText('Nomor karyawan di mesin Magic Fiface. Scan lama dengan ID ini otomatis terhubung.'),
                     ]),
             ]);
+    }
+
+    private static function isContract(mixed $state): bool
+    {
+        return ($state instanceof EmploymentType ? $state : EmploymentType::tryFrom((string) $state)) === EmploymentType::Contract;
     }
 }

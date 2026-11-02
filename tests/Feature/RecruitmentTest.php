@@ -122,7 +122,7 @@ class RecruitmentTest extends TestCase
             ->assertSchemaStateSet(['name' => 'Lestari Putri', 'email' => 'lestari@contoh.test', 'department_id' => $this->qc->id, 'join_date' => '2026-11-10'])
             ->fillForm([
                 'nik' => 'K0099', 'branch_id' => Branch::factory()->create()->id, 'position_id' => Position::factory()->create()->id,
-                'employment_type' => 'kontrak', 'attendance_mode' => 'mesin',
+                'employment_type' => 'kontrak', 'contract_end_date' => '2027-11-09', 'attendance_mode' => 'mesin',
             ])
             ->call('create')
             ->assertHasNoFormErrors();

@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Enums\ApproverType;
 use App\Enums\AttendanceMode;
+use App\Enums\EmploymentType;
 use App\Enums\PositionLevel;
 use App\Enums\RequestKind;
 use App\Models\ApprovalRule;
@@ -79,6 +80,12 @@ class DemoSeeder extends Seeder
                 'attendance_mode' => $nik === 'DEMO008' ? AttendanceMode::Field : AttendanceMode::Machine,
                 'machine_pin' => (string) (int) substr($nik, 4),
                 'join_date' => '2020-01-06',
+                // Contoh untuk menu dokumen & kontrak: Agus dan Hendra karyawan kontrak, salah satunya segera habis.
+                ...match ($nik) {
+                    'DEMO008' => ['employment_type' => EmploymentType::Contract, 'contract_end_date' => now()->addDays(25)->toDateString()],
+                    'DEMO010' => ['employment_type' => EmploymentType::Contract, 'contract_end_date' => now()->addMonths(8)->toDateString()],
+                    default => [],
+                },
             ]);
 
             LeaveBalance::query()->firstOrCreate(['employee_id' => $employee->id, 'year' => now()->year], ['entitled_days' => 12]);

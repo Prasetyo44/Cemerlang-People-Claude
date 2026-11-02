@@ -15,3 +15,6 @@ Schedule::command('absensi:ingatkan-pulang')->everyFifteenMinutes()->withoutOver
 
 // Tiap malam: cadangan database + file unggahan, disimpan 14 hari (menu Sistem > Cadangan Data).
 Schedule::command('cadangan:buat')->dailyAt('01:30')->withoutOverlapping();
+
+// Tiap pagi: ingatkan HRD/atasan tentang kontrak, masa percobaan, dan dokumen yang akan habis.
+Schedule::command('kontrak:ingatkan')->dailyAt('08:00')->withoutOverlapping();

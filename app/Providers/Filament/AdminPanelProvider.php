@@ -59,7 +59,7 @@ class AdminPanelProvider extends PanelProvider
             ->sidebarWidth('17rem')
             ->darkMode(false)
             ->spa()
-            ->spaUrlExceptions(['*/cetak', '*/lampiran/*'])
+            ->spaUrlExceptions(['*/cetak', '*/lampiran/*', '*/dokumen-karyawan/*', '*/cadangan-data/unduh/*'])
             ->defaultAvatarProvider(InitialsAvatarProvider::class)
             ->colors([
                 'primary' => self::brandPalette(),

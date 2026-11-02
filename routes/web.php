@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AttachmentController;
 use App\Http\Controllers\BackupDownloadController;
+use App\Http\Controllers\EmployeeDocumentController;
 use App\Http\Controllers\PayslipPrintController;
 use App\Http\Controllers\ReimbursementPrintController;
 use Illuminate\Support\Facades\Route;
@@ -24,3 +25,7 @@ Route::get('cadangan-data/unduh/{name}', BackupDownloadController::class)
     ->middleware('auth')
     ->where('name', '[A-Za-z0-9.-]+')
     ->name('backups.download');
+
+Route::get('dokumen-karyawan/{document}', [EmployeeDocumentController::class, 'show'])
+    ->middleware('auth')
+    ->name('employee-documents.show');
