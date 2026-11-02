@@ -155,6 +155,10 @@ fi
 php artisan optimize > /dev/null
 chown -R www-data:www-data "$SHARED" "$RELEASE_DIR/bootstrap/cache"
 ln -sfn "$RELEASE_DIR" "$APP/current"
+
+# Tugas otomatis Laravel (Alpa harian, pengingat lupa absen pulang) dijalankan cron tiap menit.
+echo "* * * * * www-data cd $APP/current && php artisan schedule:run >> /dev/null 2>&1" > /etc/cron.d/cemerlang
+chmod 644 /etc/cron.d/cemerlang
 service php8.3-fpm reload > /dev/null
 
 ls -1dt "$APP"/releases/* | tail -n +4 | xargs -r rm -rf
