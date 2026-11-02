@@ -35,6 +35,7 @@ use App\Services\CustomerVisitService;
 use App\Services\EmployeeLoanService;
 use App\Services\EmployeeRequestService;
 use App\Services\GpsAttendanceService;
+use App\Services\HrLetterService;
 use App\Services\InventoryLoanService;
 use App\Services\KpiPresets;
 use App\Services\MachineLogIngestor;
@@ -150,6 +151,9 @@ class DemoActivitySeeder extends Seeder
             $kasbon = app(EmployeeLoanService::class);
             $kasbon->approve($kasbon->submit($person('DEMO005'), 1_500_000, 3, 'Biaya daftar ulang sekolah anak', $person('DEMO005')->user), $person('DEMO002')->user);
             $kasbon->submit($person('DEMO010'), 750_000, 1, 'Servis motor untuk berangkat kerja', $person('DEMO010')->user);
+            $letters = app(HrLetterService::class);
+            $letters->issue(['type' => 'keterangan_kerja', 'employee_id' => $person('DEMO005')->id, 'issued_on' => $now->toDateString(), 'subject' => 'pengajuan KPR di Bank BCA', 'signer_employee_id' => $person('DEMO006')->id], $person('DEMO006')->user);
+            $letters->issue(['type' => 'sp1', 'employee_id' => $person('DEMO010')->id, 'issued_on' => $now->subDays(10)->toDateString(), 'subject' => 'Terlambat masuk kerja 6 kali dalam satu bulan tanpa alasan yang dapat diterima.', 'reference' => 'Peraturan Perusahaan Pasal 12', 'signer_employee_id' => $person('DEMO006')->id], $person('DEMO006')->user);
             $periodLocks->close($now->subMonthsNoOverflow(2)->startOfMonth(), 'Rekap absensi sudah dicek dan gaji sudah dibayar.', $person('DEMO006')->user);
         } finally {
             CarbonImmutable::setTestNow();

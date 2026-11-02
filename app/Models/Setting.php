@@ -38,6 +38,9 @@ class Setting extends Model
         'payroll.bca_debit_account' => '',
         'payroll.bca_transfer_type' => 'BCA',
         'stationery.service_weekday' => 3,
+        'company.name' => 'PT Warnatama Cemerlang',
+        'company.address' => '',
+        'company.city' => 'Tangerang',
     ];
 
     private const CACHE_KEY = 'settings.all';
