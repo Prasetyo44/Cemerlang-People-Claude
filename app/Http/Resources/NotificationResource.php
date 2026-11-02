@@ -27,6 +27,9 @@ class NotificationResource extends JsonResource
         'kunjungan' => 'visits',
         'absensi' => 'attendance',
         'tiket-perbaikan' => 'repairs',
+        'kasbon' => 'loans',
+        'bon-atk' => 'stationery',
+        'peminjaman-inventaris' => 'inventory-loans',
     ];
 
     /**

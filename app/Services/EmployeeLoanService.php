@@ -115,6 +115,20 @@ class EmployeeLoanService
         return $loan;
     }
 
+    public function canDecide(EmployeeLoan $loan, User $user): bool
+    {
+        return $loan->status === EmployeeLoanStatus::Pending && $user->hasRole(User::ROLE_DIRECTOR) && $loan->employee_id !== $user->employee?->id;
+    }
+
+    public function canCancel(EmployeeLoan $loan, User $user): bool
+    {
+        return match ($loan->status) {
+            EmployeeLoanStatus::Pending => $loan->employee_id === $user->employee?->id || $loan->requested_by_user_id === $user->id || $user->hasRole(User::ROLE_DIRECTOR),
+            EmployeeLoanStatus::Active => $user->hasRole(User::ROLE_DIRECTOR) && $loan->paidAmount() === 0,
+            default => false,
+        };
+    }
+
     /**
      * Pengaju membatalkan selama belum diputuskan. Direksi membatalkan kasbon berjalan selama belum ada cicilan di slip final.
      */

@@ -5,8 +5,10 @@ use App\Http\Controllers\Api\V1\ApprovalController;
 use App\Http\Controllers\Api\V1\AttendanceController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\CustomerVisitController;
+use App\Http\Controllers\Api\V1\EmployeeLoanController;
 use App\Http\Controllers\Api\V1\EmployeeRequestController;
 use App\Http\Controllers\Api\V1\GatePassController;
+use App\Http\Controllers\Api\V1\InventoryLoanController;
 use App\Http\Controllers\Api\V1\LeaveTypeController;
 use App\Http\Controllers\Api\V1\MachineLogController;
 use App\Http\Controllers\Api\V1\NotificationController;
@@ -16,6 +18,7 @@ use App\Http\Controllers\Api\V1\ProfileController;
 use App\Http\Controllers\Api\V1\ReimbursementController;
 use App\Http\Controllers\Api\V1\RepairTicketController;
 use App\Http\Controllers\Api\V1\SecurityShiftController;
+use App\Http\Controllers\Api\V1\StationeryRequestController;
 use App\Http\Middleware\AuthenticateMachine;
 use App\Http\Middleware\EnsureDeviceIsBound;
 use App\Http\Middleware\EnsureEmployeeAccount;
@@ -75,6 +78,30 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
 
         Route::get('payslips', [PayslipController::class, 'index'])->name('payslips.index');
         Route::get('payslips/{payrollLine}', [PayslipController::class, 'show'])->name('payslips.show');
+
+        Route::get('loans/options', [EmployeeLoanController::class, 'options'])->name('loans.options');
+        Route::get('loans', [EmployeeLoanController::class, 'index'])->name('loans.index');
+        Route::post('loans', [EmployeeLoanController::class, 'store'])->name('loans.store');
+        Route::post('loans/{employeeLoan}/approve', [EmployeeLoanController::class, 'approve'])->name('loans.approve');
+        Route::post('loans/{employeeLoan}/reject', [EmployeeLoanController::class, 'reject'])->name('loans.reject');
+        Route::post('loans/{employeeLoan}/cancel', [EmployeeLoanController::class, 'cancel'])->name('loans.cancel');
+
+        Route::get('stationery/options', [StationeryRequestController::class, 'options'])->name('stationery.options');
+        Route::get('stationery', [StationeryRequestController::class, 'index'])->name('stationery.index');
+        Route::post('stationery', [StationeryRequestController::class, 'store'])->name('stationery.store');
+        Route::post('stationery/{stationeryRequest}/cancel', [StationeryRequestController::class, 'cancel'])->name('stationery.cancel');
+
+        Route::get('inventory-loans/options', [InventoryLoanController::class, 'options'])->name('inventory-loans.options');
+        Route::get('inventory-loans', [InventoryLoanController::class, 'index'])->name('inventory-loans.index');
+        Route::post('inventory-loans', [InventoryLoanController::class, 'store'])->name('inventory-loans.store');
+        Route::get('inventory-loans/{inventoryLoan}', [InventoryLoanController::class, 'show'])->name('inventory-loans.show');
+        Route::post('inventory-loans/{inventoryLoan}/approve', [InventoryLoanController::class, 'approve'])->name('inventory-loans.approve');
+        Route::post('inventory-loans/{inventoryLoan}/reject', [InventoryLoanController::class, 'reject'])->name('inventory-loans.reject');
+        Route::post('inventory-loans/{inventoryLoan}/cancel', [InventoryLoanController::class, 'cancel'])->name('inventory-loans.cancel');
+        Route::post('inventory-loans/{inventoryLoan}/hand-over', [InventoryLoanController::class, 'handOver'])->name('inventory-loans.hand-over');
+        Route::post('inventory-loans/{inventoryLoan}/confirm-receipt', [InventoryLoanController::class, 'confirmReceipt'])->name('inventory-loans.confirm-receipt');
+        Route::post('inventory-loans/{inventoryLoan}/physical-receipt', [InventoryLoanController::class, 'physicalReceipt'])->name('inventory-loans.physical-receipt');
+        Route::post('inventory-loans/{inventoryLoan}/return', [InventoryLoanController::class, 'receiveReturn'])->name('inventory-loans.return');
 
         Route::get('repairs/options', [RepairTicketController::class, 'options'])->name('repairs.options');
         Route::get('repairs', [RepairTicketController::class, 'index'])->name('repairs.index');
