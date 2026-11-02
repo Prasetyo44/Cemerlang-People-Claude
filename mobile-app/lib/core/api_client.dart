@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 
@@ -95,6 +96,24 @@ class ApiClient {
 
   Future<dynamic> get(String path, {Map<String, String>? query}) =>
       _send(() => _http.get(_uri(path, query), headers: _headers));
+
+  /// Mengambil file (misalnya foto dokumen) sebagai bytes.
+  Future<Uint8List> getBytes(String path) async {
+    final http.Response response;
+    try {
+      response = await _http.get(_uri(path), headers: _headers).timeout(_timeout);
+    } on SocketException {
+      throw ApiException('Tidak ada koneksi internet. Periksa sinyal lalu coba lagi.');
+    } on TimeoutException {
+      throw ApiException('Server terlalu lama menjawab. Coba lagi sebentar lagi.');
+    } on http.ClientException {
+      throw ApiException('Tidak dapat terhubung ke server. Coba lagi sebentar lagi.');
+    }
+    if (response.statusCode >= 200 && response.statusCode < 300) {
+      return response.bodyBytes;
+    }
+    throw ApiException(messageFrom(_tryDecode(response.body), response.statusCode), statusCode: response.statusCode);
+  }
 
   Future<dynamic> post(String path, [Map<String, dynamic>? body]) => _send(() => _http.post(
         _uri(path),

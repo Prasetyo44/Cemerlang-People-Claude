@@ -11,9 +11,11 @@ use App\Http\Controllers\Api\V1\GatePassController;
 use App\Http\Controllers\Api\V1\InventoryLoanController;
 use App\Http\Controllers\Api\V1\LeaveTypeController;
 use App\Http\Controllers\Api\V1\MachineLogController;
+use App\Http\Controllers\Api\V1\MyRecordsController;
 use App\Http\Controllers\Api\V1\NotificationController;
 use App\Http\Controllers\Api\V1\OvertimeController;
 use App\Http\Controllers\Api\V1\PayslipController;
+use App\Http\Controllers\Api\V1\PerformanceReviewController;
 use App\Http\Controllers\Api\V1\ProfileController;
 use App\Http\Controllers\Api\V1\PurchaseRequestController;
 use App\Http\Controllers\Api\V1\ReimbursementController;
@@ -103,6 +105,14 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         Route::post('inventory-loans/{inventoryLoan}/confirm-receipt', [InventoryLoanController::class, 'confirmReceipt'])->name('inventory-loans.confirm-receipt');
         Route::post('inventory-loans/{inventoryLoan}/physical-receipt', [InventoryLoanController::class, 'physicalReceipt'])->name('inventory-loans.physical-receipt');
         Route::post('inventory-loans/{inventoryLoan}/return', [InventoryLoanController::class, 'receiveReturn'])->name('inventory-loans.return');
+
+        Route::get('my/documents', [MyRecordsController::class, 'documents'])->name('my.documents');
+        Route::get('my/documents/{document}/file', [MyRecordsController::class, 'documentFile'])->name('my.documents.file');
+        Route::get('my/letters', [MyRecordsController::class, 'letters'])->name('my.letters');
+
+        Route::get('reviews', [PerformanceReviewController::class, 'index'])->name('reviews.index');
+        Route::get('reviews/{performanceReview}', [PerformanceReviewController::class, 'show'])->name('reviews.show');
+        Route::post('reviews/{performanceReview}', [PerformanceReviewController::class, 'save'])->name('reviews.save');
 
         Route::get('purchases/options', [PurchaseRequestController::class, 'options'])->name('purchases.options');
         Route::get('purchases', [PurchaseRequestController::class, 'index'])->name('purchases.index');
