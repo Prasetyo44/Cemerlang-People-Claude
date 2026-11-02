@@ -6,7 +6,7 @@ use Filament\Support\Contracts\HasColor;
 use Filament\Support\Contracts\HasLabel;
 
 /**
- * Alur purchase nonbahan baku: diketahui atasan → disetujui GM/Direksi → diproses HRD/GA →
+ * Alur purchase nonbahan baku: disetujui Kepala → disetujui GM/Direksi → diproses HRD/GA →
  * dipesan (PO) → barang diterima → selesai (invoice dicocokkan).
  */
 enum PurchaseStatus: string implements HasColor, HasLabel
@@ -24,7 +24,7 @@ enum PurchaseStatus: string implements HasColor, HasLabel
     public function getLabel(): string
     {
         return match ($this) {
-            self::AwaitingSupervisor => 'Menunggu diketahui atasan',
+            self::AwaitingSupervisor => 'Menunggu persetujuan Kepala',
             self::AwaitingDirector => 'Menunggu GM/Direksi',
             self::Approved => 'Disetujui, belum diproses',
             self::Processing => 'Diproses',

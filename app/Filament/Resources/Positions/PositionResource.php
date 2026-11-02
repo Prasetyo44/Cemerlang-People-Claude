@@ -10,9 +10,11 @@ use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use UnitEnum;
@@ -40,6 +42,8 @@ class PositionResource extends Resource
                 TextInput::make('name')->label('Nama jabatan')->required()->unique(ignoreRecord: true),
                 Select::make('level')->label('Jenjang')->options(PositionLevel::class)->required()
                     ->helperText('Dipakai aturan approval, misal "atasan pertama minimal GM".'),
+                Toggle::make('can_request_purchase')->label('Boleh mengajukan purchase')
+                    ->helperText('Untuk jabatan di bawah Kepala, misalnya Admin Produksi. Kepala ke atas selalu boleh.'),
             ]);
     }
 
@@ -51,6 +55,7 @@ class PositionResource extends Resource
                 TextColumn::make('name')->label('Jabatan')->searchable(),
                 TextColumn::make('level')->label('Jenjang')->badge()->sortable(),
                 TextColumn::make('employees_count')->label('Karyawan')->counts('employees'),
+                IconColumn::make('can_request_purchase')->label('Ajukan purchase')->boolean()->toggleable(),
             ])
             ->recordActions([
                 EditAction::make(),

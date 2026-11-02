@@ -62,6 +62,7 @@ class PurchaseTest extends TestCase
         $this->manager = $this->employee(PositionLevel::Manager, $department, $this->gm);
         $this->head = $this->employee(PositionLevel::Kepala, $department, $this->manager);
         $this->staff = $this->employee(PositionLevel::Staff, $department, $this->head);
+        $this->staff->position->update(['name' => 'Admin Produksi', 'can_request_purchase' => true]);
 
         $this->hrd = $this->employee(PositionLevel::Staff, Department::factory()->create(), $this->gm)->user;
         $this->hrd->assignRole(User::ROLE_HRD);
@@ -126,7 +127,7 @@ class PurchaseTest extends TestCase
 
         $this->assertSame(PurchaseStatus::Completed, $purchase->refresh()->status);
         $this->assertSame(
-            ['Diajukan', 'Diketahui atasan', 'Disetujui GM/Direksi', 'Diproses', 'Dipesan', 'Barang diterima lengkap', 'Selesai, invoice cocok dengan PO'],
+            ['Diajukan', 'Disetujui Kepala', 'Disetujui GM/Direksi', 'Diproses', 'Dipesan', 'Barang diterima lengkap', 'Selesai, invoice cocok dengan PO'],
             $purchase->events()->reorder('id')->pluck('action')->all(),
         );
     }
@@ -151,9 +152,9 @@ class PurchaseTest extends TestCase
         $this->service->cancel($purchase, $this->staff->user, 'Tidak jadi');
         $this->assertSame(PurchaseStatus::Cancelled, $purchase->refresh()->status);
 
-        $loner = $this->employee(PositionLevel::Staff, Department::factory()->create(), null);
+        $loner = $this->employee(PositionLevel::Kepala, Department::factory()->create(), null);
 
-        $this->expectExceptionMessage('Atasan Anda belum diatur');
+        $this->expectExceptionMessage('Belum ada Kepala/Manager di atas Anda');
         $this->service->submit($this->purchaseData(), [], $loner->user);
     }
 
@@ -252,6 +253,38 @@ class PurchaseTest extends TestCase
             ->assertHasNoActionErrors();
 
         $this->assertSame(PurchaseStatus::Ordered, $purchase->refresh()->status);
+    }
+
+    public function test_only_heads_and_allowed_departments_or_positions_can_submit(): void
+    {
+        $plainStaff = $this->employee(PositionLevel::Staff, $this->head->department, $this->head);
+        $this->assertFalse(PurchaseService::canSubmit($plainStaff->user));
+        $this->assertTrue(PurchaseService::canSubmit($this->head->user));
+        $this->assertTrue(PurchaseService::canSubmit($this->staff->user), 'Jabatan Admin Produksi dicentang HRD.');
+
+        $it = Department::factory()->create(['name' => 'IT', 'can_request_purchase' => true]);
+        $itStaff = $this->employee(PositionLevel::Staff, $it, $this->gm);
+        $this->assertTrue(PurchaseService::canSubmit($itStaff->user));
+
+        try {
+            $this->service->submit($this->purchaseData(), [], $plainStaff->user);
+            $this->fail('Staf biasa seharusnya ditolak.');
+        } catch (BusinessRuleException $exception) {
+            $this->assertStringContainsString('Kepala ke atas', $exception->getMessage());
+        }
+    }
+
+    public function test_first_approval_goes_to_the_nearest_head_skipping_staff_coordinators(): void
+    {
+        $coordinator = $this->employee(PositionLevel::Staff, $this->head->department, $this->head);
+        $admin = $this->employee(PositionLevel::Staff, $this->head->department, $coordinator);
+        $admin->position->update(['can_request_purchase' => true]);
+
+        $purchase = $this->service->submit($this->purchaseData(), [], $admin->user);
+
+        $this->assertTrue($purchase->supervisor->is($this->head), 'Koordinator setingkat Staff dilewati, langsung Kepala.');
+        $this->assertTrue($purchase->finalApprover->is($this->gm));
+        $this->assertSame(PurchaseStatus::AwaitingSupervisor, $purchase->status);
     }
 
     private function employee(PositionLevel $level, Department $department, ?Employee $supervisor): Employee

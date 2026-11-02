@@ -136,7 +136,7 @@ class PurchaseRequestResource extends Resource
                 ]),
             ]),
             Section::make('Persetujuan')->columns(3)->columnSpanFull()->schema([
-                TextEntry::make('supervisor.name')->label('Diketahui atasan')
+                TextEntry::make('supervisor.name')->label('Disetujui Kepala')
                     ->helperText(fn (PurchaseRequest $record): string => $record->supervisor_decided_at?->translatedFormat('j M Y H:i') ?? ($record->supervisor_employee_id === $record->final_approver_employee_id ? 'Atasan langsung sekaligus penyetuju' : 'Belum')),
                 TextEntry::make('finalApprover.name')->label('Penyetuju biaya (GM/Direksi)')
                     ->helperText(fn (PurchaseRequest $record): string => $record->approved_at?->translatedFormat('j M Y H:i') ?? 'Belum'),
@@ -206,7 +206,7 @@ class PurchaseRequestResource extends Resource
             ->label('Ajukan purchase')
             ->icon(Heroicon::OutlinedShoppingCart)
             ->modalHeading('Pengajuan pembelian nonbahan baku')
-            ->modalDescription('Diketahui atasan Anda, lalu disetujui GM/Direksi sebelum diproses HRD/GA.')
+            ->modalDescription('Perlu persetujuan Kepala Anda, lalu GM/Direksi, sebelum diproses HRD/GA.')
             ->modalWidth('5xl')
             ->schema([
                 Grid::make(3)->schema([

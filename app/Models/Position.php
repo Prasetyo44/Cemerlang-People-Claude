@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
-#[Fillable(['name', 'level'])]
+#[Fillable(['name', 'level', 'can_request_purchase'])]
 class Position extends Model
 {
     /** @use HasFactory<PositionFactory> */
@@ -19,6 +19,7 @@ class Position extends Model
     protected function casts(): array
     {
         return [
+            'can_request_purchase' => 'boolean',
             'level' => PositionLevel::class,
         ];
     }
