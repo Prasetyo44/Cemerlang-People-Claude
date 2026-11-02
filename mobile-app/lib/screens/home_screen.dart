@@ -17,6 +17,7 @@ import 'inventory_loan_screen.dart';
 import 'loan_screen.dart';
 import 'notifications_screen.dart';
 import 'overtime_screen.dart';
+import 'overview_screen.dart';
 import 'payslip_screen.dart';
 import 'purchase_screen.dart';
 import 'records_screen.dart';
@@ -223,6 +224,8 @@ class _HomeScreenState extends State<HomeScreen> {
     final balance = employee['leave_balance'] as Map<String, dynamic>?;
 
     final menus = <_Menu>[
+      if (session.canViewTeam) _Menu(Icons.groups_outlined, 'Ringkasan Tim', () => _push(const TeamOverviewScreen())),
+      if (session.canViewSales) _Menu(Icons.map_outlined, 'Pantauan Sales', () => _push(const SalesMonitorScreen())),
       _Menu(Icons.fingerprint, session.isFieldEmployee ? 'Absen GPS' : 'Absensi Saya', widget.onOpenAttendance ?? () => _push(const AttendanceScreen())),
       _Menu(Icons.event_note_outlined, 'Cuti / Izin / Sakit', () => _push(const RequestsScreen())),
       _Menu(Icons.task_alt, 'Persetujuan', () => _push(const ApprovalsScreen()), badge: _pendingApprovals),

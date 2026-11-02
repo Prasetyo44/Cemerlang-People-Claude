@@ -38,6 +38,10 @@ class Session extends ChangeNotifier {
   /// Kepala ke atas, HRD/GA, dan teknisi Maintenance memakai menu Tiket Perbaikan.
   bool get canUseRepairs => employee?['can_use_repairs'] == true;
 
+  bool get canViewTeam => employee?['can_view_team'] == true;
+
+  bool get canViewSales => employee?['can_view_sales'] == true;
+
   bool get canUsePurchases => employee?['can_use_purchases'] == true;
 
   Future<void> init() async {

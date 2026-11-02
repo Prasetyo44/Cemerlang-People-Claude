@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\V1\GatePassController;
 use App\Http\Controllers\Api\V1\InventoryLoanController;
 use App\Http\Controllers\Api\V1\LeaveTypeController;
 use App\Http\Controllers\Api\V1\MachineLogController;
+use App\Http\Controllers\Api\V1\ManagerOverviewController;
 use App\Http\Controllers\Api\V1\MyRecordsController;
 use App\Http\Controllers\Api\V1\NotificationController;
 use App\Http\Controllers\Api\V1\OvertimeController;
@@ -105,6 +106,9 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         Route::post('inventory-loans/{inventoryLoan}/confirm-receipt', [InventoryLoanController::class, 'confirmReceipt'])->name('inventory-loans.confirm-receipt');
         Route::post('inventory-loans/{inventoryLoan}/physical-receipt', [InventoryLoanController::class, 'physicalReceipt'])->name('inventory-loans.physical-receipt');
         Route::post('inventory-loans/{inventoryLoan}/return', [InventoryLoanController::class, 'receiveReturn'])->name('inventory-loans.return');
+
+        Route::get('overview/team', [ManagerOverviewController::class, 'team'])->name('overview.team');
+        Route::get('overview/sales', [ManagerOverviewController::class, 'sales'])->name('overview.sales');
 
         Route::get('my/documents', [MyRecordsController::class, 'documents'])->name('my.documents');
         Route::get('my/documents/{document}/file', [MyRecordsController::class, 'documentFile'])->name('my.documents.file');

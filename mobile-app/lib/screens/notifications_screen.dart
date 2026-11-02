@@ -10,6 +10,7 @@ import 'attendance_screen.dart';
 import 'inventory_loan_screen.dart';
 import 'loan_screen.dart';
 import 'overtime_screen.dart';
+import 'overview_screen.dart';
 import 'payslip_screen.dart';
 import 'purchase_screen.dart';
 import 'records_screen.dart';
@@ -34,6 +35,7 @@ Widget? notificationTarget(String? screen) => switch (screen) {
       'loans' => const LoanScreen(),
       'purchases' => const PurchaseScreen(),
       'reviews' => const ReviewScreen(),
+      'sales' => const SalesMonitorScreen(),
       'records' => const RecordsScreen(initialTab: 1),
       'stationery' => const StationeryScreen(),
       'inventory-loans' => const InventoryLoanScreen(),

@@ -634,6 +634,63 @@ void main() {
     expect(find.text('Tidak ada penilaian yang perlu Anda isi. Penilaian baru dibuat atasan/HRD dari website.'), findsOneWidget);
   });
 
+  testWidgets('head opens the team summary and the sales monitor from the home menu', (tester) async {
+    usePhoneScreen(tester);
+    FlutterSecureStorage.setMockInitialValues({'token': '1|token', 'device_id': 'abc'});
+    final session = Session(
+      api: ApiClient(client: MockClient((request) async {
+        final path = request.url.path;
+        if (path.endsWith('/me')) {
+          return http.Response(jsonEncode({'data': {...employee(mode: 'mesin'), 'can_view_team': true, 'can_view_sales': true}}), 200);
+        }
+        if (path.endsWith('/overview/team')) {
+          return http.Response(jsonEncode({
+            'scope': 'Tim Anda',
+            'attendance': {'total': 5, 'present': 3, 'late': 1, 'away': 1, 'not_yet': 1},
+            'late_people': [{'name': 'Lina', 'department': 'Sales Industri', 'time': '08:20'}],
+            'not_yet_people': [{'name': 'Rudi', 'department': 'Sales Industri'}],
+            'waiting': {'approvals': 2, 'purchases': 1, 'loans': 0},
+            'company': null,
+          }), 200);
+        }
+        if (path.endsWith('/overview/sales')) {
+          return http.Response(jsonEncode({
+            'teams': [{'id': 3, 'name': 'Sales Industri'}], 'team_id': 3, 'date': '2026-11-04', 'leaders': ['Rudi'],
+            'stats': {'members': 2, 'visited': 1, 'visits': 2, 'orders': 1, 'overdue': 0, 'week_visits': 5},
+            'rows': [
+              {'name': 'Lina', 'position': 'Sales', 'visits': 2, 'orders': 1, 'first_at': '2026-11-04T09:10:00+07:00', 'last_at': '2026-11-04T13:45:00+07:00',
+                'last_customer': 'PT Plastindo', 'last_outcome': 'Order', 'week_visits': 5, 'overdue': 0, 'map_url': 'https://www.google.com/maps?q=-6.2,106.8'},
+            ],
+            'overdue': [],
+          }), 200);
+        }
+        return http.Response(jsonEncode({'data': []}), 200);
+      })),
+    );
+    await session.init();
+
+    await tester.pumpWidget(CemerlangPeopleApp(session: session));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Ringkasan Tim'), 200, scrollable: find.byType(Scrollable).first);
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -200));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ringkasan Tim'));
+    await tester.pumpAndSettle();
+    expect(find.text('3 / 5'), findsOneWidget);
+    expect(find.text('Lina'), findsOneWidget);
+    expect(find.text('Rudi'), findsOneWidget);
+
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Pantauan Sales'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Pantauan Sales'));
+    await tester.pumpAndSettle();
+    expect(find.text('Sales Industri'), findsOneWidget);
+    expect(find.text('1 / 2'), findsOneWidget);
+    expect(find.textContaining('PT Plastindo'), findsOneWidget);
+  });
+
   testWidgets('trial build lets the tester point the app to another server', (tester) async {
     usePhoneScreen(tester);
     FlutterSecureStorage.setMockInitialValues({});
