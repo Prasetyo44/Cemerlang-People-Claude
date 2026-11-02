@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AnnualTaxPrintController;
 use App\Http\Controllers\AttachmentController;
 use App\Http\Controllers\BackupDownloadController;
 use App\Http\Controllers\EmployeeDocumentController;
@@ -34,3 +35,8 @@ Route::get('dokumen-karyawan/{document}', [EmployeeDocumentController::class, 's
 Route::get('surat-hr/{letter}/cetak', HrLetterPrintController::class)
     ->middleware('auth')
     ->name('hr-letters.print');
+
+Route::get('pajak-tahunan/{year}/{employee}/cetak', AnnualTaxPrintController::class)
+    ->middleware('auth')
+    ->whereNumber('year')
+    ->name('annual-tax.print');

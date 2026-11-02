@@ -171,6 +171,17 @@
     .cp-backup-list { display: grid; }
     .cp-backup-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .9rem 0; border-bottom: 1px solid var(--cp-line); }
     .cp-backup-row:last-child { border-bottom: 0; }
+    .cp-tax-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; }
+    .cp-tax-stat { display: grid; gap: .25rem; padding: 1.1rem 1.25rem; border-radius: 1.5rem; background: var(--cp-card, #FFFDF8); border: 1px solid var(--cp-line); }
+    .cp-tax-stat strong { font-size: 1.5rem; font-weight: 300; }
+    .cp-tax-table-wrap { overflow-x: auto; }
+    .cp-tax-table { width: 100%; border-collapse: collapse; font-size: .875rem; }
+    .cp-tax-table th { text-align: left; font-weight: 500; color: var(--cp-muted, #8a857c); padding: .6rem .75rem; border-bottom: 1px solid var(--cp-line); white-space: nowrap; }
+    .cp-tax-table td { padding: .75rem; border-bottom: 1px solid var(--cp-line); vertical-align: middle; }
+    .cp-tax-table tr:last-child td { border-bottom: 0; }
+    .cp-tax-table .cp-tax-name { white-space: nowrap; }
+    .cp-tax-note { display: block; min-width: 12rem; font-size: .8rem; line-height: 1.35; color: var(--warning-700, #b45309); }
+    .cp-tax-table .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
     .cp-guard-actions { margin-top: 1.5rem; }
     .cp-full { width: 100%; justify-content: center; padding-block: .875rem; }
     .cp-error { margin-top: .75rem; font-size: .875rem; color: var(--danger-600); }
