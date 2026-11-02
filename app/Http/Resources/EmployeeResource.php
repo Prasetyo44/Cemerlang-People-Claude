@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Enums\PositionLevel;
+use App\Http\Controllers\Api\V1\ManagerOverviewController;
 use App\Models\Employee;
 use App\Services\PurchaseService;
 use App\Services\RepairTicketService;
@@ -38,6 +39,8 @@ class EmployeeResource extends JsonResource
                 'end_time' => substr($this->shift->end_time, 0, 5),
             ],
             'can_submit_overtime' => $this->user?->isHrd() || $this->positionLevel()->value >= PositionLevel::Kepala->value,
+            'can_view_team' => $this->user !== null && ManagerOverviewController::canSeeTeam($this->user),
+            'can_view_sales' => $this->user !== null && ManagerOverviewController::canSeeSales($this->user),
             'can_use_purchases' => $this->user !== null && (PurchaseService::canSubmit($this->user) || $this->positionLevel()->value >= PositionLevel::Kepala->value),
             'can_use_repairs' => $this->user !== null && (RepairTicketService::canSubmit($this->user) || RepairTicketService::isHandler($this->user)),
             'leave_balance' => $balance === null ? null : [

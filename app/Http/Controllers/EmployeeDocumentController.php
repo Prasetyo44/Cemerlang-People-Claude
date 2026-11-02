@@ -18,6 +18,6 @@ class EmployeeDocumentController extends Controller
         $user = auth()->user();
         abort_unless($user->isHrd() || $user->employee?->is($document->employee), 403);
 
-        return Storage::disk($document->disk)->response($document->path, $document->original_name);
+        return Storage::disk($document->disk)->response($document->path, str_replace(['/', '\\'], '-', $document->original_name));
     }
 }

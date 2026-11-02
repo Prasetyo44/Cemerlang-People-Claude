@@ -1,14 +1,21 @@
 <x-filament-panels::page>
-    @assets
-        <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
-        <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
-    @endassets
+    @if (filled(config('services.google_maps.key')))
+        @assets
+            <script src="https://maps.googleapis.com/maps/api/js?key={{ urlencode(config('services.google_maps.key')) }}&loading=async" async></script>
+        @endassets
+    @else
+        @assets
+            <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+            <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+        @endassets
+    @endif
 
     @php
         $teams = $this->getTeams();
         $summary = $this->getSummary();
         $date = $this->selectedDate();
         $isToday = $date->isToday();
+        $googleMapsKey = config('services.google_maps.key');
     @endphp
 
     @if ($teams->isEmpty())
@@ -108,23 +115,46 @@
                         wire:key="map-{{ $summary['team']->id }}-{{ $date->toDateString() }}"
                         wire:ignore
                         class="cp-sales-map"
-                        x-data="{ points: @js($summary['points']) }"
+                        x-data="{ points: @js($summary['points']), useGoogle: @js(filled($googleMapsKey)) }"
                         x-init="
                             let tries = 0;
-                            const draw = () => {
-                                if (! window.L) {
-                                    if (++tries > 60) { $el.innerHTML = '<p class=&quot;cp-muted&quot; style=&quot;padding:1rem&quot;>Peta tidak bisa dimuat (perlu internet). Gunakan tautan lokasi di bawah.</p>'; return; }
-                                    return setTimeout(draw, 150);
-                                }
+                            const label = point => {
+                                const box = document.createElement('div');
+                                const name = document.createElement('b');
+                                name.textContent = point.name;
+                                box.append(name, document.createElement('br'), point.customer, document.createElement('br'), point.time + ' · ' + point.outcome);
+                                return box;
+                            };
+                            const drawGoogle = () => {
+                                const map = new google.maps.Map($el, { mapTypeControl: false, streetViewControl: false });
+                                const bounds = new google.maps.LatLngBounds();
+                                const info = new google.maps.InfoWindow();
+                                points.forEach(point => {
+                                    const position = { lat: Number(point.lat), lng: Number(point.lng) };
+                                    const marker = new google.maps.Marker({ position, map, title: point.name });
+                                    marker.addListener('click', () => { info.setContent(label(point)); info.open({ anchor: marker, map }); });
+                                    bounds.extend(position);
+                                });
+                                map.fitBounds(bounds, 30);
+                                google.maps.event.addListenerOnce(map, 'idle', () => { if (map.getZoom() > 15) map.setZoom(15); });
+                            };
+                            const drawLeaflet = () => {
                                 const map = L.map($el);
-                                L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap' }).addTo(map);
+                                L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', { subdomains: 'abcd', maxZoom: 19, attribution: '&copy; OpenStreetMap &copy; CARTO' }).addTo(map);
                                 const bounds = [];
                                 points.forEach(point => {
-                                    const marker = L.marker([point.lat, point.lng]).addTo(map);
-                                    marker.bindPopup(`<b>${point.name}</b><br>${point.customer}<br>${point.time} · ${point.outcome}`);
+                                    L.marker([point.lat, point.lng]).addTo(map).bindPopup(label(point));
                                     bounds.push([point.lat, point.lng]);
                                 });
                                 map.fitBounds(bounds, { padding: [30, 30], maxZoom: 15 });
+                            };
+                            const draw = () => {
+                                const ready = useGoogle ? (window.google && window.google.maps && window.google.maps.Map) : window.L;
+                                if (! ready) {
+                                    if (++tries > 80) { $el.innerHTML = '<p class=&quot;cp-muted&quot; style=&quot;padding:1rem&quot;>Peta tidak bisa dimuat. Gunakan tautan lokasi di bawah.</p>'; return; }
+                                    return setTimeout(draw, 150);
+                                }
+                                useGoogle ? drawGoogle() : drawLeaflet();
                             };
                             draw();
                         "

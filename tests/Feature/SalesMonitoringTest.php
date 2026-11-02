@@ -80,6 +80,23 @@ class SalesMonitoringTest extends TestCase
         $this->assertCount(2, $summary['points']);
     }
 
+    public function test_map_uses_carto_without_a_google_maps_key(): void
+    {
+        CustomerVisit::factory()->create(['employee_id' => $this->industrySales->id, 'captured_at' => '2026-11-04 10:00:00']);
+
+        $this->actingAs($this->industryHead->user)->get(SalesMonitoring::getUrl())
+            ->assertOk()->assertSee('basemaps.cartocdn.com', false)->assertDontSee('maps.googleapis.com', false);
+    }
+
+    public function test_map_uses_google_maps_when_a_key_is_set(): void
+    {
+        CustomerVisit::factory()->create(['employee_id' => $this->industrySales->id, 'captured_at' => '2026-11-04 10:00:00']);
+        config(['services.google_maps.key' => 'kunci-uji']);
+
+        $this->actingAs($this->industryHead->user)->get(SalesMonitoring::getUrl())
+            ->assertOk()->assertSee('maps.googleapis.com/maps/api/js?key=kunci-uji', false)->assertSee('useGoogle: true', false);
+    }
+
     public function test_follow_up_is_overdue_until_the_customer_is_visited_again(): void
     {
         CustomerVisit::factory()->create([

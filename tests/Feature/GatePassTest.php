@@ -7,6 +7,7 @@ use App\Enums\GateVehicleType;
 use App\Enums\RequestKind;
 use App\Enums\RequestStatus;
 use App\Exceptions\BusinessRuleException;
+use App\Filament\Resources\GatePasses\GatePassResource;
 use App\Filament\Resources\GatePasses\Pages\ManageGatePasses;
 use App\Models\Branch;
 use App\Models\Employee;
@@ -138,6 +139,18 @@ class GatePassTest extends TestCase
         $this->assertSame('15:40', $pass->refresh()->in_at->format('H:i'));
         $this->assertSame(3, $pass->attachments()->count());
         $this->assertTrue($pass->attachments()->where('original_name', 'Kembali - Dalam kendaraan.jpg')->exists());
+    }
+
+    public function test_the_detail_page_shows_the_photos_and_each_photo_opens(): void
+    {
+        $pass = $this->service->checkOut($this->outData(), ['person' => UploadedFile::fake()->image('orang.jpg')], $this->guard);
+        $photo = $pass->attachments()->sole();
+        $this->assertStringContainsString('/', $photo->original_name);
+
+        $this->actingAs($this->hrd)->get(GatePassResource::getUrl('view', ['record' => $pass]))
+            ->assertOk()
+            ->assertSee(route('attachments.show', $photo), false);
+        $this->actingAs($this->hrd)->get(route('attachments.show', $photo))->assertOk();
     }
 
     public function test_only_security_or_hrd_can_record(): void
