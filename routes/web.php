@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AttachmentController;
+use App\Http\Controllers\BackupDownloadController;
 use App\Http\Controllers\PayslipPrintController;
 use App\Http\Controllers\ReimbursementPrintController;
 use Illuminate\Support\Facades\Route;
@@ -18,3 +19,8 @@ Route::get('reimbursement/{reimbursement}/cetak', ReimbursementPrintController::
 Route::get('slip-gaji/{payrollLine}/cetak', PayslipPrintController::class)
     ->middleware('auth')
     ->name('payslips.print');
+
+Route::get('cadangan-data/unduh/{name}', BackupDownloadController::class)
+    ->middleware('auth')
+    ->where('name', '[A-Za-z0-9.-]+')
+    ->name('backups.download');
