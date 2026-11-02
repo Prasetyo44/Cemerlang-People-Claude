@@ -23,6 +23,15 @@ Server ini hanya untuk mencoba. Isinya data contoh, bukan data karyawan asli. Ja
 | Teknisi Maintenance (e-Tiket perbaikan) | hendra@demo.cemerlang.test | DEMO010 |
 | Security pihak ketiga (absen jaga lewat browser HP) | slamet@demo.cemerlang.test | - |
 
+## Mencoba daftar akun sendiri
+
+Karyawan **DEMO013** (Rizky Ramadhan) dan **DEMO014** (Putri Ayu) belum punya akun.
+
+1. Di halaman login web klik **Daftar**, atau di aplikasi HP ketuk **Belum punya akun? Daftar dengan NIK**.
+2. Isi NIK (misalnya `DEMO013`), no. HP, dan kata sandi baru.
+3. Setelah daftar, hanya halaman **Biodata Saya** yang terbuka. Isi biodata dan foto KTP, lalu kirim.
+4. Login sebagai HRD (`dewi@demo.cemerlang.test`), buka **Karyawan > Biodata & Pendaftaran**, lalu klik **Verifikasi**. Setelah itu semua menu karyawan terbuka.
+
 ## Mencoba aplikasi Android
 
 1. Di tab **PORTS**, klik kanan port 8000, pilih **Port Visibility**, lalu **Public**.

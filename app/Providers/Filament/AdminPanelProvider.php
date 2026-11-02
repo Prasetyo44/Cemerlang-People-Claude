@@ -3,10 +3,13 @@
 namespace App\Providers\Filament;
 
 use App\Filament\AvatarProviders\InitialsAvatarProvider;
+use App\Filament\Pages\Auth\Login;
+use App\Filament\Pages\Auth\Register;
+use App\Filament\Pages\MyBiodata;
 use App\Filament\Pages\SecurityClock;
 use App\Filament\Resources\GatePasses\GatePassResource;
 use App\Http\Middleware\RestrictSecurityGuardAccess;
-use Filament\Auth\Pages\Login;
+use App\Http\Middleware\RestrictUnapprovedRegistration;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -48,7 +51,8 @@ class AdminPanelProvider extends PanelProvider
             ->default()
             ->id('admin')
             ->path('')
-            ->login()
+            ->login(Login::class)
+            ->registration(Register::class)
             ->passwordReset()
             ->profile(isSimple: false)
             ->brandName('Cemerlang People')
@@ -71,7 +75,7 @@ class AdminPanelProvider extends PanelProvider
             ->databaseNotificationsPolling('60s')
             ->sidebarCollapsibleOnDesktop()
             ->renderHook(PanelsRenderHook::HEAD_END, fn (): View => view('filament.theme-styles'))
-            ->renderHook(PanelsRenderHook::SIMPLE_LAYOUT_START, fn (): View => view('filament.login-hero'), scopes: Login::class)
+            ->renderHook(PanelsRenderHook::SIMPLE_LAYOUT_START, fn (): View => view('filament.login-hero'), scopes: [Login::class, Register::class])
             ->navigationGroups([
                 NavigationGroup::make('Pengajuan'),
                 NavigationGroup::make('Absensi'),
@@ -82,9 +86,11 @@ class AdminPanelProvider extends PanelProvider
                 NavigationGroup::make('Pengaturan'),
                 NavigationGroup::make('Sistem'),
             ])
-            ->navigation(fn (NavigationBuilder $builder): NavigationBuilder|bool => auth()->user()?->isSecurityGuard() && ! auth()->user()->isHrd()
-                ? $builder->items([...SecurityClock::getNavigationItems(), ...GatePassResource::getNavigationItems()])
-                : true)
+            ->navigation(fn (NavigationBuilder $builder): NavigationBuilder|bool => match (true) {
+                auth()->user()?->awaitsRegistrationApproval() === true => $builder->items(MyBiodata::getNavigationItems()),
+                auth()->user()?->isSecurityGuard() && ! auth()->user()->isHrd() => $builder->items([...SecurityClock::getNavigationItems(), ...GatePassResource::getNavigationItems()]),
+                default => true,
+            })
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\Filament\Pages')
             ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\Filament\Widgets')
@@ -102,6 +108,7 @@ class AdminPanelProvider extends PanelProvider
             ->authMiddleware([
                 Authenticate::class,
                 RestrictSecurityGuardAccess::class,
+                RestrictUnapprovedRegistration::class,
             ]);
     }
 }

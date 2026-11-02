@@ -13,6 +13,7 @@ import '../main.dart';
 import 'announcements_screen.dart';
 import 'approvals_screen.dart';
 import 'attendance_screen.dart';
+import 'biodata_screen.dart';
 import 'inventory_loan_screen.dart';
 import 'loan_screen.dart';
 import 'notifications_screen.dart';
@@ -234,6 +235,7 @@ class _HomeScreenState extends State<HomeScreen> {
       _Menu(Icons.storefront_outlined, 'Kunjungan', () => _push(const VisitScreen())),
       _Menu(Icons.payments_outlined, 'Slip Gaji', () => _push(const PayslipScreen())),
       _Menu(Icons.campaign_outlined, 'Pengumuman', () => _push(const AnnouncementsScreen())),
+      _Menu(Icons.badge_outlined, 'Biodata Saya', () => _push(const BiodataScreen()), badge: const {'belum_diisi', 'perlu_perbaikan'}.contains(employee['biodata_status']) ? 1 : 0),
       _Menu(Icons.folder_shared_outlined, 'Dokumen & Surat', () => _push(const RecordsScreen())),
       _Menu(Icons.insights_outlined, 'Penilaian Kinerja', () => _push(const ReviewScreen())),
       _Menu(Icons.account_balance_wallet_outlined, 'Kasbon', () => _push(const LoanScreen())),

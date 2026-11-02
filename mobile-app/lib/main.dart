@@ -4,6 +4,7 @@ import 'package:intl/date_symbol_data_local.dart';
 
 import 'core/session.dart';
 import 'core/theme.dart';
+import 'screens/biodata_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/gate_screen.dart';
 import 'screens/login_screen.dart';
@@ -47,6 +48,9 @@ class CemerlangPeopleApp extends StatelessWidget {
             }
             if (!session.isLoggedIn) {
               return const LoginScreen();
+            }
+            if (session.registrationPending) {
+              return const BiodataScreen(onboarding: true);
             }
             return session.isSecurity ? const SecurityShell() : const MainShell();
           },

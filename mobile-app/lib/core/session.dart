@@ -9,9 +9,7 @@ import 'config.dart';
 
 /// Status login aplikasi: token dan ID perangkat disimpan terenkripsi di HP.
 class Session extends ChangeNotifier {
-  Session({ApiClient? api, FlutterSecureStorage? storage, this.canChangeServer = allowServerChange})
-      : api = api ?? ApiClient(),
-        _storage = storage ?? const FlutterSecureStorage() {
+  Session({ApiClient? api, FlutterSecureStorage? storage, this.canChangeServer = allowServerChange}) : api = api ?? ApiClient(), _storage = storage ?? const FlutterSecureStorage() {
     this.api.onUnauthorized = () => _clear();
   }
 
@@ -43,6 +41,9 @@ class Session extends ChangeNotifier {
   bool get canViewSales => employee?['can_view_sales'] == true;
 
   bool get canUsePurchases => employee?['can_use_purchases'] == true;
+
+  /// Akun hasil daftar sendiri yang biodatanya belum diverifikasi HRD: hanya layar Biodata yang terbuka.
+  bool get registrationPending => employee?['registration_pending'] == true;
 
   Future<void> init() async {
     var deviceId = await _storage.read(key: 'device_id');
@@ -83,6 +84,26 @@ class Session extends ChangeNotifier {
     api.token = result['token'] as String;
     employee = result['employee'] as Map<String, dynamic>?;
     guard = result['guard'] as Map<String, dynamic>?;
+    await _storage.write(key: 'token', value: api.token);
+    notifyListeners();
+  }
+
+  /// Daftar akun baru dengan NIK dari HRD. Setelah berhasil langsung masuk dan diarahkan mengisi biodata.
+  Future<void> register({required String nik, required String phone, String? email, required String password}) async {
+    final result = await api.post('auth/register', {
+      'nik': nik.trim(),
+      'phone': phone.trim(),
+      if (email != null && email.trim().isNotEmpty) 'email': email.trim(),
+      'password': password,
+      'password_confirmation': password,
+      'device_id': api.deviceId,
+      'device_name': 'Android ${Platform.operatingSystemVersion}',
+      'app_version': appVersion,
+    }) as Map<String, dynamic>;
+
+    api.token = result['token'] as String;
+    employee = result['employee'] as Map<String, dynamic>?;
+    guard = null;
     await _storage.write(key: 'token', value: api.token);
     notifyListeners();
   }

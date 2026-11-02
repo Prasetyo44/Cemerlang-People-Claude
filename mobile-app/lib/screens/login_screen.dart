@@ -5,6 +5,7 @@ import '../core/motion.dart';
 import '../core/theme.dart';
 import '../core/widgets.dart';
 import '../main.dart';
+import 'register_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -158,6 +159,11 @@ class _LoginScreenState extends State<LoginScreen> {
                                   ),
                                   const SizedBox(height: 24),
                                   SubmitButton(label: 'Masuk', busy: _busy, onPressed: _submit),
+                                  const SizedBox(height: 8),
+                                  TextButton(
+                                    onPressed: _busy ? null : () => Navigator.push(context, MaterialPageRoute(builder: (_) => const RegisterScreen())),
+                                    child: const Text('Belum punya akun? Daftar dengan NIK'),
+                                  ),
                                   const SizedBox(height: 20),
                                   Row(
                                     crossAxisAlignment: CrossAxisAlignment.start,

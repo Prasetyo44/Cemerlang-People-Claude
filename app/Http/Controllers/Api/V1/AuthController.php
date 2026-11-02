@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\LoginRequest;
 use App\Http\Resources\EmployeeResource;
 use App\Models\User;
+use App\Services\EmployeeBiodataService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -51,6 +52,28 @@ class AuthController extends Controller
 
         RateLimiter::clear($throttleKey);
 
+        return $this->issueToken($user, $request, $isGuard);
+    }
+
+    /**
+     * Daftar akun mandiri dari HP dengan NIK dari HRD. Akun langsung masuk, tetapi menu karyawan terkunci sampai biodata diverifikasi HRD.
+     */
+    public function register(Request $request, EmployeeBiodataService $service): JsonResponse
+    {
+        $data = $request->validate([
+            ...EmployeeBiodataService::registrationRules(),
+            'device_id' => ['required', 'string', 'max:191'],
+            'device_name' => ['nullable', 'string', 'max:191'],
+            'app_version' => ['nullable', 'string', 'max:20'],
+        ], [], ['nik' => 'NIK', 'phone' => 'no. HP', 'password' => 'kata sandi']);
+
+        $user = $service->register($data);
+
+        return $this->issueToken($user, $request, false, 201);
+    }
+
+    private function issueToken(User $user, Request $request, bool $isGuard, int $status = 200): JsonResponse
+    {
         $user->device()->updateOrCreate([], [
             'device_id' => $request->string('device_id')->toString(),
             'device_name' => $request->input('device_name'),
@@ -63,9 +86,9 @@ class AuthController extends Controller
 
         return response()->json([
             'token' => $token,
-            'employee' => $isGuard ? null : new EmployeeResource($user->employee->load(['branch', 'department', 'position', 'supervisor', 'shift', 'leaveBalances'])),
+            'employee' => $isGuard ? null : new EmployeeResource($user->employee->load(['branch', 'department', 'position', 'supervisor', 'shift', 'leaveBalances', 'biodata'])),
             'guard' => $isGuard ? ProfileController::guardProfile($user->securityGuard) : null,
-        ]);
+        ], $status);
     }
 
     public function logout(Request $request): JsonResponse
