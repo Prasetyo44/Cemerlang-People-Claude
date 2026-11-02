@@ -183,7 +183,7 @@ class _VisitFormState extends State<VisitForm> {
           }
           final options = snapshot.data!;
           List<Map<String, dynamic>> list(String key) => (options[key] as List<dynamic>).cast<Map<String, dynamic>>();
-          final isRetail = _category == 'sales_retail';
+          final isRetail = _category == 'sales_retail' || _category == 'sales_industri';
 
           return Form(
             key: _form,
@@ -208,7 +208,7 @@ class _VisitFormState extends State<VisitForm> {
                 items: [for (final option in list('categories')) DropdownMenuItem(value: option['value'] as String, child: Text(option['label'] as String))],
                 onChanged: (value) => setState(() {
                   _category = value;
-                  if (value != 'sales_retail') {
+                  if (value != 'sales_retail' && value != 'sales_industri') {
                     _activities.clear();
                   }
                 }),

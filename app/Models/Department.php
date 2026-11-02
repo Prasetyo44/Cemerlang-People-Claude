@@ -13,7 +13,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 /**
  * Departemen atau bagian. Bagian (misal QC Tinta) memakai parent_id ke departemennya (Tinta).
  */
-#[Fillable(['parent_id', 'code', 'name', 'is_active', 'can_request_purchase'])]
+#[Fillable(['parent_id', 'code', 'name', 'is_active', 'can_request_purchase', 'is_sales_team'])]
 class Department extends Model
 {
     /** @use HasFactory<DepartmentFactory> */
@@ -23,6 +23,7 @@ class Department extends Model
     {
         return [
             'can_request_purchase' => 'boolean',
+            'is_sales_team' => 'boolean',
             'is_active' => 'boolean',
         ];
     }
