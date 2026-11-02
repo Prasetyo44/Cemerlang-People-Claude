@@ -207,6 +207,7 @@ void main() {
     expect(find.textContaining('Semua karyawan'), findsOneWidget);
 
     await tester.tap(find.byType(BackButton));
+    await tester.pump(const Duration(seconds: 6));
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Lihat semua'));
     await tester.tap(find.text('Lihat semua'));
@@ -444,6 +445,76 @@ void main() {
     expect(body, contains('Kompresor 10 HP'));
     expect(body, contains('name="asset_type"\r\n\r\nmesin'));
     expect(body, contains('name="incident_date"\r\n\r\n2026-11-02'));
+  });
+
+  testWidgets('employee asks for a loan and orders stationery from the home menu', (tester) async {
+    usePhoneScreen(tester);
+    FlutterSecureStorage.setMockInitialValues({'token': '1|token', 'device_id': 'abc'});
+    final posted = <String, Map<String, dynamic>>{};
+    final session = Session(
+      api: ApiClient(client: MockClient((request) async {
+        final path = request.url.path;
+        if (path.endsWith('/me')) {
+          return http.Response(jsonEncode({'data': employee(mode: 'mesin')}), 200);
+        }
+        if (path.endsWith('/loans/options')) {
+          return http.Response(jsonEncode({'min_amount': 100000, 'max_amount': 100000000, 'max_installments': 24, 'is_director': false}), 200);
+        }
+        if (path.endsWith('/stationery/options')) {
+          return http.Response(jsonEncode({
+            'items': [{'id': 5, 'name': 'Pulpen hitam', 'specification': null, 'unit': 'pcs', 'stock': 20}],
+            'service_day': 'Rabu', 'next_service_date': '2026-11-04', 'max_lines': 20,
+          }), 200);
+        }
+        if (request.method == 'POST') {
+          posted[path] = jsonDecode(request.body) as Map<String, dynamic>;
+          return http.Response(jsonEncode({'data': {}}), 201);
+        }
+        return http.Response(jsonEncode({'data': []}), 200);
+      })),
+    );
+    await session.init();
+
+    await tester.pumpWidget(CemerlangPeopleApp(session: session));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Kasbon'), 200, scrollable: find.byType(Scrollable).first);
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -200));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Kasbon'));
+    await tester.pumpAndSettle();
+    expect(find.text('Belum ada kasbon.'), findsOneWidget);
+
+    await tester.tap(find.text('Ajukan kasbon'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.widgetWithText(TextFormField, 'Nominal kasbon'), '1500000');
+    await tester.enterText(find.widgetWithText(TextFormField, 'Berapa kali cicilan'), '3');
+    await tester.enterText(find.widgetWithText(TextFormField, 'Keperluan'), 'Biaya sekolah anak');
+    await tester.tap(find.text('Kirim ke Direksi'));
+    await tester.pumpAndSettle();
+    expect(posted['/api/v1/loans'], {'amount': '1500000', 'installments': '3', 'reason': 'Biaya sekolah anak'});
+
+    await tester.tap(find.byType(BackButton));
+    await tester.pump(const Duration(seconds: 6));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Bon ATK'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Bon ATK'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Minta ATK'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.widgetWithText(TextFormField, 'Keperluan'), 'Kebutuhan admin gudang');
+    await tester.tap(find.text('Barang 1'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Pulpen hitam (stok 20 pcs)').last);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.widgetWithText(TextFormField, 'Jumlah'), '4');
+    await tester.tap(find.text('Kirim bon ATK'));
+    await tester.pumpAndSettle();
+
+    expect(posted['/api/v1/stationery'], {
+      'purpose': 'Kebutuhan admin gudang',
+      'lines': [{'stationery_item_id': 5, 'quantity': 4}],
+    });
   });
 
   testWidgets('trial build lets the tester point the app to another server', (tester) async {

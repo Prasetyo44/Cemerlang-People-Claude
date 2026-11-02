@@ -7,11 +7,14 @@ import '../main.dart';
 import 'announcements_screen.dart';
 import 'approvals_screen.dart';
 import 'attendance_screen.dart';
+import 'inventory_loan_screen.dart';
+import 'loan_screen.dart';
 import 'overtime_screen.dart';
 import 'payslip_screen.dart';
 import 'reimbursement_screen.dart';
 import 'repair_screen.dart';
 import 'requests_screen.dart';
+import 'stationery_screen.dart';
 import 'visit_screen.dart';
 
 /// Layar tujuan untuk setiap jenis pemberitahuan (dikirim server sebagai "screen"). null = hanya ada di website.
@@ -25,6 +28,9 @@ Widget? notificationTarget(String? screen) => switch (screen) {
       'visits' => const VisitScreen(),
       'attendance' => const AttendanceScreen(),
       'repairs' => const RepairScreen(),
+      'loans' => const LoanScreen(),
+      'stationery' => const StationeryScreen(),
+      'inventory-loans' => const InventoryLoanScreen(),
       _ => null,
     };
 
