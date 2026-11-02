@@ -110,11 +110,13 @@
     .fi-no-notification { border-radius: 1.25rem; }
     .fi-topbar-database-notifications-btn .fi-badge { background: var(--cp-gold); color: var(--cp-ink); }
 
-    /* Gerak masuk: kartu muncul berurutan dari bawah, cepat dan halus */
+    /* Gerak masuk: kartu muncul berurutan dari bawah, cepat dan halus.
+       Memakai "backwards", bukan "both": setelah animasi selesai elemen tidak lagi punya transform,
+       sehingga jendela pop-up (modal) di dalam tabel tetap tampil penuh di layar, tidak terpotong. */
     @keyframes cp-rise { from { opacity: 0; transform: translateY(10px) scale(.99); } to { opacity: 1; transform: none; } }
     @keyframes cp-fade { from { opacity: 0; } to { opacity: 1; } }
-    .fi-header { animation: cp-fade .35s var(--cp-ease) both; }
-    .fi-page-content > :not(.fi-sc), .fi-page-content > .fi-sc > *, .fi-wi-widget, .fi-wi-stats-overview-stat { animation: cp-rise .5s var(--cp-ease) both; }
+    .fi-header { animation: cp-fade .35s var(--cp-ease) backwards; }
+    .fi-page-content > :not(.fi-sc), .fi-page-content > .fi-sc > *, .fi-wi-widget, .fi-wi-stats-overview-stat { animation: cp-rise .5s var(--cp-ease) backwards; }
     .fi-page-content > .fi-sc > :nth-child(2), .fi-wi-stats-overview-stat:nth-child(2) { animation-delay: .05s; }
     .fi-page-content > .fi-sc > :nth-child(3), .fi-wi-stats-overview-stat:nth-child(3) { animation-delay: .1s; }
     .fi-page-content > .fi-sc > :nth-child(4), .fi-wi-stats-overview-stat:nth-child(4) { animation-delay: .15s; }
