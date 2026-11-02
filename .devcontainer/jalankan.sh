@@ -10,6 +10,10 @@ if [ ! -f vendor/autoload.php ] || [ ! -s database/database.sqlite ]; then
 fi
 
 pkill -f "[a]rtisan serve" > /dev/null 2>&1 || true
+# "artisan serve" menjalankan proses anak (server.php) yang tidak ikut mati; tanpa ini server lama tetap memegang
+# port 8000 dan menampilkan "Broken pipe" di web.
+pkill -f "[F]oundation/resources/server.php" > /dev/null 2>&1 || true
+sleep 1
 pkill -f "[a]rtisan schedule:work" > /dev/null 2>&1 || true
 # Tugas otomatis (Alpa harian, pengingat lupa absen pulang) berjalan selama Codespace menyala.
 setsid nohup php artisan schedule:work > storage/logs/schedule.log 2>&1 < /dev/null &
