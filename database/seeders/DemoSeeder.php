@@ -45,6 +45,8 @@ class DemoSeeder extends Seeder
         $tinta = $department('TNT', 'Tinta');
         $qcTinta = $department('QCT', 'QC Tinta', $tinta);
         $sales = $department('SLS', 'Sales Retail');
+        $salesIndustry = $department('SLI', 'Sales Industri');
+        Department::query()->whereIn('id', [$sales->id, $salesIndustry->id])->update(['is_sales_team' => true]);
         $finance = $department('FIN', 'Finance');
         $maintenance = $department('MNT', 'Maintenance');
 
@@ -63,6 +65,8 @@ class DemoSeeder extends Seeder
             ['DEMO008', 'Agus Salim', $sales, $position('Sales Retail', PositionLevel::Staff), 'DEMO003', []],
             ['DEMO009', 'Maya Puspita', $finance, $position('Staff Finance', PositionLevel::Staff), 'DEMO002', [User::ROLE_FINANCE]],
             ['DEMO010', 'Hendra Wijaya', $maintenance, $position('Teknisi Maintenance', PositionLevel::Staff), 'DEMO002', [User::ROLE_MAINTENANCE]],
+            ['DEMO011', 'Rudi Hartono', $salesIndustry, $position('Kepala Sales Industri', PositionLevel::Kepala), 'DEMO002', []],
+            ['DEMO012', 'Lina Marlina', $salesIndustry, $position('Sales Industri', PositionLevel::Staff), 'DEMO011', []],
         ];
 
         foreach ($people as [$nik, $name, $dept, $pos, $supervisorNik, $roles]) {
@@ -79,7 +83,7 @@ class DemoSeeder extends Seeder
                 'position_id' => $pos->id,
                 'supervisor_id' => $supervisorNik ? Employee::query()->where('nik', $supervisorNik)->value('id') : null,
                 'shift_id' => $shift->id,
-                'attendance_mode' => $nik === 'DEMO008' ? AttendanceMode::Field : AttendanceMode::Machine,
+                'attendance_mode' => in_array($nik, ['DEMO008', 'DEMO012'], true) ? AttendanceMode::Field : AttendanceMode::Machine,
                 'machine_pin' => (string) (int) substr($nik, 4),
                 'join_date' => '2020-01-06',
                 // Contoh untuk menu dokumen & kontrak: Agus dan Hendra karyawan kontrak, salah satunya segera habis.

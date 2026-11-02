@@ -135,6 +135,8 @@ class DemoActivitySeeder extends Seeder
             CarbonImmutable::setTestNow($now);
             $this->requestsAndClaims($person, $calendar, $requests, $overtime, $reimbursements, $now);
             $this->visit($sales, $visits, $now);
+            $this->salesTeamVisits($person, $visits, $now);
+            CarbonImmutable::setTestNow($now);
             $this->announcements($person('DEMO006'), $now);
             $this->collectiveLeave($collectiveLeaves, $person('DEMO006'), $now);
             $this->inventory($loans, $person, $now);
@@ -555,6 +557,47 @@ class DemoActivitySeeder extends Seeder
         if ($now->isAfter($now->setTime(14, 0))) {
             CarbonImmutable::setTestNow($now->setTime(13, 30));
             $gate->checkIn($delivery, $guard, 'Bak kosong, surat jalan sudah ditandatangani toko', ['cabin' => $photo('bak-kembali.jpg')]);
+        }
+    }
+
+    /**
+     * Contoh untuk Pantauan Sales: Lina (Sales Industri) berkunjung ke pabrik, Agus (Sales Retail) punya janji tindak lanjut yang terlambat.
+     */
+    private function salesTeamVisits(callable $person, CustomerVisitService $visits, CarbonImmutable $now): void
+    {
+        $record = function (Employee $employee, CarbonImmutable $at, array $data) use ($visits): void {
+            CarbonImmutable::setTestNow($at);
+            $visits->record($employee, $employee->user, [
+                'contact_person' => null, 'store_code' => null, 'reference_no' => null, 'next_action' => null, 'follow_up_on' => null,
+                'accuracy_m' => 10, 'is_mock' => false, 'captured_at' => $at->subMinute()->toIso8601String(),
+                ...$data,
+            ], UploadedFile::fake()->image('foto-kunjungan.jpg', 800, 600), self::DEVICE_ID);
+        };
+        $lina = $person('DEMO012');
+        $agus = $person('DEMO008');
+
+        $record($agus, $now->subDays(5)->setTime(10, 20), [
+            'category' => VisitCategory::SalesRetail->value, 'activities' => [VisitActivity::NewStoreFollowUp->value],
+            'customer_name' => 'Toko Cat Makmur', 'address' => 'Jl. Raya Serang KM 5, Tangerang', 'contact_person' => 'Bu Siti',
+            'outcome' => VisitOutcome::NeedsFollowUp->value, 'notes' => 'Tertarik tinta warna, minta daftar harga.',
+            'next_action' => 'Kirim daftar harga dan sampel', 'follow_up_on' => $now->subDays(2)->toDateString(),
+            'latitude' => -6.1889, 'longitude' => 106.5921,
+        ]);
+
+        $record($lina, $now->subDays(1)->setTime(13, 30), [
+            'category' => VisitCategory::SalesIndustry->value, 'activities' => [VisitActivity::Order->value],
+            'customer_name' => 'PT Kemasan Prima', 'address' => 'Kawasan Industri Jatake, Tangerang',
+            'outcome' => VisitOutcome::Ordered->value, 'notes' => 'PO tinta flexo 2 drum.', 'latitude' => -6.2093, 'longitude' => 106.5604,
+        ]);
+
+        if ($now->isAfter($now->setTime(9, 45))) {
+            $record($lina, $now->setTime(9, 40), [
+                'category' => VisitCategory::SalesIndustry->value, 'activities' => [VisitActivity::Complaint->value],
+                'customer_name' => 'PT Plastindo Jaya', 'address' => 'Kawasan Industri Cikupa Mas, Tangerang', 'contact_person' => 'Pak Yanto (Produksi)',
+                'outcome' => VisitOutcome::TechnicalService->value, 'notes' => 'Warna cetak belang, teknisi tinta dijadwalkan besok.',
+                'next_action' => 'Teknisi tinta cek mesin cetak', 'follow_up_on' => $now->addDay()->toDateString(),
+                'latitude' => -6.2310, 'longitude' => 106.5235,
+            ]);
         }
     }
 

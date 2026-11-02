@@ -50,12 +50,12 @@ class CustomerVisitService
         $category = VisitCategory::from($data['category']);
         $activities = array_values(array_unique($data['activities'] ?? []));
 
-        if ($category === VisitCategory::SalesRetail && $activities === []) {
-            throw new BusinessRuleException('Pilih minimal satu kegiatan Sales Retail.');
+        if ($category->isSales() && $activities === []) {
+            throw new BusinessRuleException('Pilih minimal satu kegiatan '.$category->getLabel().'.');
         }
 
-        if ($category !== VisitCategory::SalesRetail && $activities !== []) {
-            throw new BusinessRuleException('Kegiatan Sales Retail tidak berlaku untuk kunjungan teknisi/umum.');
+        if (! $category->isSales() && $activities !== []) {
+            throw new BusinessRuleException('Kegiatan sales tidak berlaku untuk kunjungan teknisi/umum.');
         }
 
         return DB::transaction(function () use ($employee, $actor, $data, $photo, $deviceId, $category, $activities, $capturedAt): CustomerVisit {

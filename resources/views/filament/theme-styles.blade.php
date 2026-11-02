@@ -171,6 +171,11 @@
     .cp-backup-list { display: grid; }
     .cp-backup-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .9rem 0; border-bottom: 1px solid var(--cp-line); }
     .cp-backup-row:last-child { border-bottom: 0; }
+    .cp-sales-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; }
+    .cp-sales-date { display: flex; align-items: center; gap: .25rem; }
+    .cp-sales-date-input { border: 1px solid var(--cp-line); border-radius: 999px; padding: .4rem .9rem; background: var(--cp-card, #FFFDF8); font-size: .875rem; }
+    .cp-sales-points { display: flex; flex-wrap: wrap; gap: .35rem 1.25rem; margin-top: .75rem; font-size: .8rem; }
+    .cp-sales-map { height: 380px; border-radius: 1rem; overflow: hidden; z-index: 0; }
     .cp-tax-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; }
     .cp-tax-stat { display: grid; gap: .25rem; padding: 1.1rem 1.25rem; border-radius: 1.5rem; background: var(--cp-card, #FFFDF8); border: 1px solid var(--cp-line); }
     .cp-tax-stat strong { font-size: 1.5rem; font-weight: 300; }
