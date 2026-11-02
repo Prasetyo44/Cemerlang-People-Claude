@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Enums\ApproverType;
 use App\Enums\AttendanceMode;
+use App\Enums\BiodataStatus;
 use App\Enums\EmploymentType;
 use App\Enums\PositionLevel;
 use App\Enums\RequestKind;
@@ -11,6 +12,7 @@ use App\Models\ApprovalRule;
 use App\Models\Branch;
 use App\Models\Department;
 use App\Models\Employee;
+use App\Models\EmployeeBiodata;
 use App\Models\EmployeePayrollProfile;
 use App\Models\LeaveBalance;
 use App\Models\Position;
@@ -107,6 +109,25 @@ class DemoSeeder extends Seeder
                 'bank_account_name' => $name,
             ]);
         }
+
+        // Karyawan yang belum punya akun, untuk mencoba menu Daftar (web dan HP) memakai NIK-nya.
+        foreach ([['DEMO013', 'Rizky Ramadhan', $tinta, 'Operator Produksi Tinta'], ['DEMO014', 'Putri Ayu', $qcTinta, 'Staff QC']] as [$nik, $name, $dept, $positionName]) {
+            $employee = Employee::query()->updateOrCreate(['nik' => $nik], [
+                'name' => $name, 'branch_id' => $branch->id, 'department_id' => $dept->id, 'position_id' => $position($positionName, PositionLevel::Staff)->id,
+                'supervisor_id' => Employee::query()->where('nik', 'DEMO004')->value('id'), 'shift_id' => $shift->id,
+                'attendance_mode' => AttendanceMode::Machine, 'machine_pin' => (string) (int) substr($nik, 4), 'join_date' => now()->subMonth()->toDateString(),
+            ]);
+            LeaveBalance::query()->firstOrCreate(['employee_id' => $employee->id, 'year' => now()->year], ['entitled_days' => 12]);
+        }
+
+        // Contoh biodata menunggu verifikasi HRD (menu Karyawan > Biodata & Pendaftaran).
+        EmployeeBiodata::query()->firstOrCreate(['employee_id' => Employee::query()->where('nik', 'DEMO005')->value('id')], [
+            'status' => BiodataStatus::Submitted, 'submitted_at' => now()->subHours(3), 'ktp_number' => '3603011508940003', 'birth_place' => 'Tangerang',
+            'religion' => 'islam', 'marital_status' => 'menikah', 'children_count' => 1, 'blood_type' => 'B', 'last_education' => 'sma',
+            'ktp_address' => 'Jl. Raya Serang Km 10, Cikupa, Tangerang', 'domicile_address' => 'Jl. Raya Serang Km 10, Cikupa, Tangerang',
+            'emergency_name' => 'Wulan Sari', 'emergency_relation' => 'Istri', 'emergency_phone' => '081277778888',
+            'bank_account_number' => '0000000005', 'bank_account_name' => 'Joko Susilo',
+        ]);
 
         $admin = User::query()->firstOrCreate(['email' => 'it@demo.cemerlang.test'], ['name' => 'Tim IT', 'password' => 'password']);
         $admin->syncRoles([User::ROLE_SUPER_ADMIN]);

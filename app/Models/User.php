@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\BiodataStatus;
 use Database\Factories\UserFactory;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Panel;
@@ -14,7 +15,7 @@ use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
 use Spatie\Permission\Traits\HasRoles;
 
-#[Fillable(['name', 'email', 'password', 'is_active'])]
+#[Fillable(['name', 'email', 'password', 'is_active', 'self_registered_at'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable implements FilamentUser
 {
@@ -62,7 +63,16 @@ class User extends Authenticatable implements FilamentUser
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'is_active' => 'boolean',
+            'self_registered_at' => 'immutable_datetime',
         ];
+    }
+
+    /**
+     * Akun yang dibuat karyawan sendiri dan biodatanya belum diverifikasi HRD: hanya boleh membuka halaman Biodata Saya.
+     */
+    public function awaitsRegistrationApproval(): bool
+    {
+        return $this->self_registered_at !== null && $this->employee?->biodataStatus() !== BiodataStatus::Verified;
     }
 
     /**

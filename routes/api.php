@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\V1\AnnouncementController;
 use App\Http\Controllers\Api\V1\ApprovalController;
 use App\Http\Controllers\Api\V1\AttendanceController;
 use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\BiodataController;
 use App\Http\Controllers\Api\V1\CustomerVisitController;
 use App\Http\Controllers\Api\V1\EmployeeLoanController;
 use App\Http\Controllers\Api\V1\EmployeeRequestController;
@@ -26,10 +27,12 @@ use App\Http\Controllers\Api\V1\StationeryRequestController;
 use App\Http\Middleware\AuthenticateMachine;
 use App\Http\Middleware\EnsureDeviceIsBound;
 use App\Http\Middleware\EnsureEmployeeAccount;
+use App\Http\Middleware\RestrictUnapprovedRegistration;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->name('api.v1.')->group(function () {
     Route::post('auth/login', [AuthController::class, 'login'])->name('auth.login');
+    Route::post('auth/register', [AuthController::class, 'register'])->middleware('throttle:10,1')->name('auth.register');
 
     Route::post('machine/logs', [MachineLogController::class, 'store'])
         ->middleware([AuthenticateMachine::class, 'throttle:120,1'])
@@ -54,6 +57,11 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
     });
 
     Route::middleware(['auth:sanctum', EnsureDeviceIsBound::class, EnsureEmployeeAccount::class])->group(function () {
+        Route::get('my/biodata', [BiodataController::class, 'show'])->name('my.biodata');
+        Route::post('my/biodata', [BiodataController::class, 'update'])->name('my.biodata.update');
+    });
+
+    Route::middleware(['auth:sanctum', EnsureDeviceIsBound::class, EnsureEmployeeAccount::class, RestrictUnapprovedRegistration::class])->group(function () {
         Route::get('attendances', [AttendanceController::class, 'index'])->name('attendances.index');
         Route::post('attendances/clock', [AttendanceController::class, 'clock'])->name('attendances.clock');
 

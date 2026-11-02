@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\AttendanceMode;
+use App\Enums\BiodataStatus;
 use App\Enums\EmploymentType;
 use App\Enums\PositionLevel;
 use App\Services\MachineLogIngestor;
@@ -149,6 +150,19 @@ class Employee extends Model
     public function requests(): HasMany
     {
         return $this->hasMany(EmployeeRequest::class);
+    }
+
+    /**
+     * @return HasOne<EmployeeBiodata, $this>
+     */
+    public function biodata(): HasOne
+    {
+        return $this->hasOne(EmployeeBiodata::class);
+    }
+
+    public function biodataStatus(): BiodataStatus
+    {
+        return $this->biodata?->status ?? BiodataStatus::Empty;
     }
 
     /**

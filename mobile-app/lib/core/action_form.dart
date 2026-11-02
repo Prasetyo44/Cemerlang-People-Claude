@@ -10,7 +10,7 @@ import 'widgets.dart';
 
 /// Satu isian di formulir tindakan (tiket, kasbon, peminjaman, dll.).
 class FieldSpec {
-  const FieldSpec(this.name, this.label, {this.hint, this.lines = 1, this.number = false, this.date = false, this.choices, this.minLength = 0, this.optional = false, this.showWhen, this.prefix});
+  const FieldSpec(this.name, this.label, {this.hint, this.lines = 1, this.number = false, this.date = false, this.pastDate = false, this.choices, this.minLength = 0, this.optional = false, this.showWhen, this.prefix, this.digits});
 
   final String name;
   final String label;
@@ -18,6 +18,12 @@ class FieldSpec {
   final int lines;
   final bool number;
   final bool date;
+
+  /// Tanggal lampau jauh, misalnya tanggal lahir.
+  final bool pastDate;
+
+  /// Jumlah angka yang wajib, misalnya 16 untuk NIK KTP.
+  final int? digits;
   final List<dynamic>? choices;
   final int minLength;
   final bool optional;
@@ -31,7 +37,7 @@ class FieldSpec {
 
 /// Formulir sederhana untuk satu tindakan: isian teks/angka/tanggal/pilihan, foto opsional, lalu dikirim ke [path].
 class ActionForm extends StatefulWidget {
-  const ActionForm({super.key, required this.title, required this.path, required this.fields, required this.submitLabel, required this.doneMessage, this.photoLabel, this.maxPhotos = 3, this.fixed = const {}, this.intro, this.initial = const {}});
+  const ActionForm({super.key, required this.title, required this.path, required this.fields, required this.submitLabel, required this.doneMessage, this.photoLabel, this.maxPhotos = 3, this.fixed = const {}, this.intro, this.initial = const {}, this.photoField = 'photos[]', this.photoRequired = false});
 
   final String title;
   final String path;
@@ -47,6 +53,10 @@ class ActionForm extends StatefulWidget {
 
   /// Nilai awal isian, misalnya saat mengubah laporan yang sudah ada.
   final Map<String, dynamic> initial;
+
+  /// Nama isian foto yang dikirim ke server, misalnya 'ktp_photo'.
+  final String photoField;
+  final bool photoRequired;
 
   @override
   State<ActionForm> createState() => _ActionFormState();
@@ -102,6 +112,11 @@ class _ActionFormState extends State<ActionForm> {
       }
     }
 
+    if (widget.photoRequired && _photos.isEmpty) {
+      showMessage(context, 'Tambahkan ${widget.photoLabel!.toLowerCase()}.', error: true);
+      return;
+    }
+
     final values = <String, String>{
       for (final field in widget.fields.where(_visible))
         field.name: (field.date || field.choices != null) ? (_values[field.name] ?? '') : _controller(field.name).text.trim(),
@@ -112,7 +127,7 @@ class _ActionFormState extends State<ActionForm> {
       final api = SessionScope.of(context).api;
       if (widget.photoLabel != null) {
         await api.multipart(widget.path, {...values, ...widget.fixed.map((key, value) => MapEntry(key, '$value'))}, [
-          for (final photo in _photos) UploadFile('photos[]', photo.path),
+          for (final photo in _photos) UploadFile(widget.photoField, photo.path),
         ]);
       } else {
         await api.post(widget.path, {...values, ...widget.fixed});
@@ -154,11 +169,13 @@ class _ActionFormState extends State<ActionForm> {
         onPressed: () async {
           final now = DateTime.now();
           final past = field.name == 'incident_date';
+          final current = DateTime.tryParse(value ?? '');
           final date = await showDatePicker(
             context: context,
-            firstDate: past ? now.subtract(const Duration(days: 60)) : now,
-            lastDate: past ? now : now.add(const Duration(days: 365)),
-            initialDate: now,
+            firstDate: field.pastDate ? DateTime(now.year - 80) : (past ? now.subtract(const Duration(days: 60)) : now),
+            lastDate: field.pastDate || past ? now : now.add(const Duration(days: 365)),
+            initialDate: current ?? (field.pastDate ? DateTime(now.year - 25) : now),
+            initialDatePickerMode: field.pastDate && current == null ? DatePickerMode.year : DatePickerMode.day,
           );
           if (date != null) {
             setState(() => _values[field.name] = apiDate(date));
@@ -170,13 +187,16 @@ class _ActionFormState extends State<ActionForm> {
     return TextFormField(
       controller: _controller(field.name),
       decoration: InputDecoration(labelText: field.label, hintText: field.hint, prefixText: field.number ? (field.prefix ?? 'Rp ') : field.prefix),
-      keyboardType: field.number ? TextInputType.number : (field.lines > 1 ? TextInputType.multiline : TextInputType.text),
+      keyboardType: field.number || field.digits != null ? TextInputType.number : (field.lines > 1 ? TextInputType.multiline : TextInputType.text),
       minLines: field.lines,
       maxLines: field.lines > 1 ? field.lines + 3 : 1,
       validator: (value) {
         final text = value?.trim() ?? '';
         if (text.isEmpty) {
           return field.optional ? null : 'Wajib diisi';
+        }
+        if (field.digits != null && !RegExp('^[0-9]{${field.digits}}\$').hasMatch(text)) {
+          return 'Harus ${field.digits} angka';
         }
         if (field.number && int.tryParse(text) == null) {
           return 'Isi angka tanpa titik';
