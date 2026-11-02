@@ -3,6 +3,7 @@
 use App\Http\Controllers\AttachmentController;
 use App\Http\Controllers\BackupDownloadController;
 use App\Http\Controllers\EmployeeDocumentController;
+use App\Http\Controllers\HrLetterPrintController;
 use App\Http\Controllers\PayslipPrintController;
 use App\Http\Controllers\ReimbursementPrintController;
 use Illuminate\Support\Facades\Route;
@@ -29,3 +30,7 @@ Route::get('cadangan-data/unduh/{name}', BackupDownloadController::class)
 Route::get('dokumen-karyawan/{document}', [EmployeeDocumentController::class, 'show'])
     ->middleware('auth')
     ->name('employee-documents.show');
+
+Route::get('surat-hr/{letter}/cetak', HrLetterPrintController::class)
+    ->middleware('auth')
+    ->name('hr-letters.print');
