@@ -94,9 +94,9 @@ class _NotificationTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final unread = item['is_read'] != true;
     final (icon, color) = switch (item['status']) {
-      'success' => (Icons.check_circle_outline, const Color(0xFF059669)),
-      'danger' => (Icons.cancel_outlined, const Color(0xFFDC2626)),
-      'warning' => (Icons.warning_amber_rounded, const Color(0xFFD97706)),
+      'success' => (Icons.check_circle_outline, const Color(0xFF2F6B2A)),
+      'danger' => (Icons.cancel_outlined, const Color(0xFF9B2C1E)),
+      'warning' => (Icons.warning_amber_rounded, AppTheme.goldDeep),
       _ => (item['screen'] == 'approvals' ? Icons.task_alt : Icons.notifications_none, AppTheme.brand),
     };
     final body = item['body'] as String?;
@@ -110,7 +110,7 @@ class _NotificationTile extends StatelessWidget {
         maxLines: 3,
         overflow: TextOverflow.ellipsis,
       ),
-      trailing: unread ? Container(width: 10, height: 10, decoration: const BoxDecoration(color: AppTheme.brand, shape: BoxShape.circle)) : null,
+      trailing: unread ? Container(width: 10, height: 10, decoration: const BoxDecoration(color: AppTheme.gold, shape: BoxShape.circle)) : null,
     );
   }
 }

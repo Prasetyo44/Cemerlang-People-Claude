@@ -15,6 +15,7 @@ use Filament\Navigation\NavigationGroup;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
+use Filament\Support\Enums\Width;
 use Filament\View\PanelsRenderHook;
 use Illuminate\Contracts\View\View;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
@@ -27,17 +28,17 @@ use Illuminate\View\Middleware\ShareErrorsFromSession;
 class AdminPanelProvider extends PanelProvider
 {
     /**
-     * Gradasi warna merek (#8a1538 = shade 700). Dibuat manual karena palet otomatis Filament terlalu terang untuk merah marun,
-     * sehingga tombol utama tampak pink pucat.
+     * Arang hangat (hampir hitam) untuk tombol utama, tab aktif, dan centang: tampilan tenang ala dasbor modern.
+     * Warna kuning emas dipakai sebagai aksen lewat CSS (--cp-gold), bukan sebagai warna tombol, supaya teks tetap terbaca.
      *
      * @return array<int, string>
      */
     public static function brandPalette(): array
     {
-        $shades = [50 => [0.975, 0.013], 100 => [0.945, 0.03], 200 => [0.89, 0.06], 300 => [0.8, 0.1], 400 => [0.68, 0.15], 500 => [0.57, 0.17],
-            600 => [0.49, 0.165], 700 => [0.42, 0.15], 800 => [0.36, 0.12], 900 => [0.31, 0.095], 950 => [0.22, 0.07]];
+        $shades = [50 => [0.975, 0.006], 100 => [0.945, 0.008], 200 => [0.885, 0.01], 300 => [0.78, 0.012], 400 => [0.62, 0.012], 500 => [0.45, 0.011],
+            600 => [0.25, 0.009], 700 => [0.21, 0.008], 800 => [0.18, 0.007], 900 => [0.15, 0.006], 950 => [0.11, 0.005]];
 
-        return array_map(fn (array $shade): string => "oklch({$shade[0]} {$shade[1]} 10.5)", $shades);
+        return array_map(fn (array $shade): string => "oklch({$shade[0]} {$shade[1]} 75)", $shades);
     }
 
     public function panel(Panel $panel): Panel
@@ -53,11 +54,17 @@ class AdminPanelProvider extends PanelProvider
             ->brandLogo(fn (): View => view('filament.brand-logo'))
             ->brandLogoHeight('2.25rem')
             ->favicon(asset('favicon.svg'))
-            ->font('Inter')
+            ->font('Outfit')
+            ->maxContentWidth(Width::Full)
+            ->sidebarWidth('17rem')
+            ->darkMode(false)
+            ->spa()
+            ->spaUrlExceptions(['*/cetak', '*/lampiran/*'])
             ->defaultAvatarProvider(InitialsAvatarProvider::class)
             ->colors([
                 'primary' => self::brandPalette(),
-                'gray' => Color::Slate,
+                'gray' => Color::Stone,
+                'warning' => Color::Amber,
             ])
             ->databaseNotifications()
             ->databaseNotificationsPolling('60s')

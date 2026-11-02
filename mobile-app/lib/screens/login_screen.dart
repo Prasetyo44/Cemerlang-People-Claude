@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/api_client.dart';
+import '../core/motion.dart';
 import '../core/theme.dart';
 import '../core/widgets.dart';
 import '../main.dart';
@@ -46,7 +47,10 @@ class _LoginScreenState extends State<LoginScreen> {
 
   Future<void> _changeServer() async {
     final session = SessionScope.of(context);
-    final url = await showDialog<String>(context: context, builder: (_) => ServerDialog(current: session.api.baseUrl));
+    final url = await showDialog<String>(
+      context: context,
+      builder: (_) => ServerDialog(current: session.api.baseUrl),
+    );
     if (url == null || !mounted) {
       return;
     }
@@ -75,7 +79,10 @@ class _LoginScreenState extends State<LoginScreen> {
     return Scaffold(
       backgroundColor: AppTheme.brandDark,
       body: Container(
-        decoration: const BoxDecoration(gradient: AppTheme.brandGradient),
+        decoration: const BoxDecoration(
+          gradient: RadialGradient(center: Alignment(0.9, -0.9), radius: 1.2, colors: [Color(0x40F2C230), Color(0x00F2C230)]),
+          color: AppTheme.ink,
+        ),
         child: SafeArea(
           bottom: false,
           child: LayoutBuilder(
@@ -83,80 +90,104 @@ class _LoginScreenState extends State<LoginScreen> {
               child: ConstrainedBox(
                 constraints: BoxConstraints(minHeight: constraints.maxHeight),
                 child: IntrinsicHeight(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(28, 40, 28, 32),
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Container(
-                          decoration: BoxDecoration(borderRadius: BorderRadius.circular(20), border: Border.all(color: Colors.white24, width: 2)),
-                          child: const LogoMark(size: 64),
-                        ),
-                        const SizedBox(height: 24),
-                        const Text('Cemerlang People', style: TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w800, letterSpacing: -0.5)),
-                        const SizedBox(height: 6),
-                        Text('Absensi, pengajuan, dan slip gaji dalam satu aplikasi.', style: TextStyle(color: Colors.white.withValues(alpha: 0.8), fontSize: 15)),
-                      ]),
-                    ),
-                    Expanded(
-                      child: Container(
-                        padding: EdgeInsets.fromLTRB(24, 28, 24, 24 + MediaQuery.paddingOf(context).bottom),
-                        decoration: const BoxDecoration(color: AppTheme.background, borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
-                        child: Form(
-                          key: _form,
-                          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                            Text('Selamat datang', style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
-                            const SizedBox(height: 4),
-                            Text('Masuk dengan NIK atau email kantor', style: TextStyle(color: Colors.grey.shade600)),
-                            const SizedBox(height: 24),
-                            TextFormField(
-                              controller: _login,
-                              decoration: const InputDecoration(labelText: 'NIK atau email', prefixIcon: Icon(Icons.badge_outlined)),
-                              textInputAction: TextInputAction.next,
-                              autofillHints: const [AutofillHints.username],
-                              validator: requiredText,
-                            ),
-                            const SizedBox(height: 14),
-                            TextFormField(
-                              controller: _password,
-                              obscureText: _hidePassword,
-                              decoration: InputDecoration(
-                                labelText: 'Kata sandi',
-                                prefixIcon: const Icon(Icons.lock_outline),
-                                suffixIcon: IconButton(
-                                  icon: Icon(_hidePassword ? Icons.visibility : Icons.visibility_off),
-                                  onPressed: () => setState(() => _hidePassword = !_hidePassword),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      FadeSlideIn(
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(28, 40, 28, 32),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Container(
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(20),
+                                  border: Border.all(color: Colors.white12, width: 2),
                                 ),
+                                child: const LogoMark(size: 64),
                               ),
-                              autofillHints: const [AutofillHints.password],
-                              onFieldSubmitted: (_) => _submit(),
-                              validator: requiredText,
-                            ),
-                            const SizedBox(height: 24),
-                            SubmitButton(label: 'Masuk', busy: _busy, onPressed: _submit),
-                            const SizedBox(height: 20),
-                            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                              Icon(Icons.phonelink_lock_outlined, size: 18, color: Colors.grey.shade600),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Text(
-                                  'Satu akun hanya bisa dipakai di satu HP. Bila ganti HP, minta HRD/IT mereset perangkat.',
-                                  style: theme.textTheme.bodySmall?.copyWith(color: Colors.grey.shade600),
-                                ),
+                              const SizedBox(height: 24),
+                              const Text(
+                                'Cemerlang People',
+                                style: TextStyle(color: Colors.white, fontSize: 34, fontWeight: FontWeight.w300, letterSpacing: -1.2),
                               ),
-                            ]),
-                            if (session.canChangeServer) ...[
-                              const SizedBox(height: 12),
-                              TextButton.icon(
-                                onPressed: _busy ? null : _changeServer,
-                                icon: const Icon(Icons.dns_outlined),
-                                label: Text('Server: ${Uri.parse(session.api.baseUrl).host}', overflow: TextOverflow.ellipsis),
-                              ),
+                              const SizedBox(height: 6),
+                              Text('Absensi, pengajuan, dan slip gaji dalam satu aplikasi.', style: TextStyle(color: Colors.white.withValues(alpha: 0.65), fontSize: 15)),
                             ],
-                          ]),
+                          ),
                         ),
                       ),
-                    ),
-                  ]),
+                      Expanded(
+                        child: FadeSlideIn(
+                          index: 2,
+                          offset: 28,
+                          child: Container(
+                            padding: EdgeInsets.fromLTRB(24, 28, 24, 24 + MediaQuery.paddingOf(context).bottom),
+                            decoration: const BoxDecoration(
+                              color: AppTheme.background,
+                              borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
+                            ),
+                            child: Form(
+                              key: _form,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  Text('Selamat datang', style: theme.textTheme.headlineMedium),
+                                  const SizedBox(height: 4),
+                                  const Text('Masuk dengan NIK atau email kantor', style: TextStyle(color: AppTheme.muted)),
+                                  const SizedBox(height: 24),
+                                  TextFormField(
+                                    controller: _login,
+                                    decoration: const InputDecoration(labelText: 'NIK atau email', prefixIcon: Icon(Icons.badge_outlined)),
+                                    textInputAction: TextInputAction.next,
+                                    autofillHints: const [AutofillHints.username],
+                                    validator: requiredText,
+                                  ),
+                                  const SizedBox(height: 14),
+                                  TextFormField(
+                                    controller: _password,
+                                    obscureText: _hidePassword,
+                                    decoration: InputDecoration(
+                                      labelText: 'Kata sandi',
+                                      prefixIcon: const Icon(Icons.lock_outline),
+                                      suffixIcon: IconButton(icon: Icon(_hidePassword ? Icons.visibility : Icons.visibility_off), onPressed: () => setState(() => _hidePassword = !_hidePassword)),
+                                    ),
+                                    autofillHints: const [AutofillHints.password],
+                                    onFieldSubmitted: (_) => _submit(),
+                                    validator: requiredText,
+                                  ),
+                                  const SizedBox(height: 24),
+                                  SubmitButton(label: 'Masuk', busy: _busy, onPressed: _submit),
+                                  const SizedBox(height: 20),
+                                  Row(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      const Icon(Icons.phonelink_lock_outlined, size: 18, color: AppTheme.muted),
+                                      const SizedBox(width: 8),
+                                      Expanded(
+                                        child: Text(
+                                          'Satu akun hanya bisa dipakai di satu HP. Bila ganti HP, minta HRD/IT mereset perangkat.',
+                                          style: theme.textTheme.bodySmall?.copyWith(color: AppTheme.muted),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  if (session.canChangeServer) ...[
+                                    const SizedBox(height: 12),
+                                    TextButton.icon(
+                                      onPressed: _busy ? null : _changeServer,
+                                      icon: const Icon(Icons.dns_outlined),
+                                      label: Text('Server: ${Uri.parse(session.api.baseUrl).host}', overflow: TextOverflow.ellipsis),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -199,18 +230,22 @@ class _ServerDialogState extends State<ServerDialog> {
       title: const Text('Alamat server'),
       content: Form(
         key: _form,
-        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          const Text('Salin alamat web Cemerlang People dari browser, misalnya https://nama-codespace-8000.app.github.dev'),
-          const SizedBox(height: 16),
-          TextFormField(
-            controller: _url,
-            keyboardType: TextInputType.url,
-            autocorrect: false,
-            decoration: const InputDecoration(labelText: 'Alamat (https://...)'),
-            validator: (value) => ApiClient.normalizeBaseUrl(value ?? '') == null ? 'Isi alamat https yang benar' : null,
-            onFieldSubmitted: (_) => _save(),
-          ),
-        ]),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Text('Salin alamat web Cemerlang People dari browser, misalnya https://nama-codespace-8000.app.github.dev'),
+            const SizedBox(height: 16),
+            TextFormField(
+              controller: _url,
+              keyboardType: TextInputType.url,
+              autocorrect: false,
+              decoration: const InputDecoration(labelText: 'Alamat (https://...)'),
+              validator: (value) => ApiClient.normalizeBaseUrl(value ?? '') == null ? 'Isi alamat https yang benar' : null,
+              onFieldSubmitted: (_) => _save(),
+            ),
+          ],
+        ),
       ),
       actions: [
         TextButton(onPressed: () => Navigator.pop(context), child: const Text('Batal')),

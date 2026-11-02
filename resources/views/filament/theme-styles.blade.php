@@ -1,57 +1,167 @@
 {{-- Gaya tambahan panel. Ditulis langsung (tanpa proses build) supaya cukup "php artisan serve" untuk menjalankan aplikasi. --}}
 <style>
+    /*
+     * Tema "krem & emas": latar krem hangat, kartu putih gading bersudut besar, aksen kuning emas dan arang.
+     * Animasi hanya memakai opacity/transform (ringan untuk HP lama) dan dimatikan bila pengguna memilih "kurangi gerakan".
+     */
     :root {
         --cp-brand: #8a1538;
-        --cp-brand-dark: #5c0d25;
-        --cp-gold: #f6c453;
+        --cp-gold: #f2c230;
+        --cp-gold-soft: #fbe7a1;
+        --cp-ink: #24221f;
+        --cp-cream: #f7f3ea;
+        --cp-card: rgb(255 253 248 / .86);
+        --cp-line: rgb(36 34 31 / .07);
+        --cp-shadow: 0 1px 2px rgb(36 34 31 / .04), 0 12px 32px -18px rgb(36 34 31 / .22);
+        --cp-ease: cubic-bezier(.22, .9, .3, 1);
+        --cp-radius: 1.75rem;
+    }
+
+    /* Latar: krem dengan cahaya kuning lembut di pojok, seperti kertas yang terkena matahari */
+    .fi-body {
+        background:
+            radial-gradient(900px 600px at 100% 100%, rgb(242 194 48 / .22), transparent 60%),
+            radial-gradient(700px 500px at 0% 0%, rgb(255 255 255 / .9), transparent 60%),
+            var(--cp-cream);
+        background-attachment: fixed;
+        color: var(--cp-ink);
+        -webkit-font-smoothing: antialiased;
     }
 
     /* Logo */
     .cp-brand { display: flex; align-items: center; gap: .625rem; }
-    .cp-brand-mark { width: 2.1rem; height: 2.1rem; flex-shrink: 0; filter: drop-shadow(0 2px 4px rgb(138 21 56 / .25)); }
-    .cp-brand-text { font-size: 1.125rem; font-weight: 700; letter-spacing: -.02em; line-height: 1; color: var(--gray-950); }
-    .cp-brand-accent { color: var(--cp-brand); margin-left: .25rem; }
-    .dark .cp-brand-text { color: #fff; }
-    .dark .cp-brand-accent { color: #f08aa8; }
+    .cp-brand-mark { width: 2.1rem; height: 2.1rem; flex-shrink: 0; filter: drop-shadow(0 2px 6px rgb(36 34 31 / .18)); }
+    .cp-brand-text { font-size: 1.15rem; font-weight: 500; letter-spacing: -.02em; line-height: 1; color: var(--cp-ink); }
+    .cp-brand-accent { color: #b58a0c; margin-left: .25rem; }
 
-    /* Menu samping: item aktif lebih jelas */
-    .fi-sidebar-item.fi-active > .fi-sidebar-item-btn { background: color-mix(in oklab, var(--cp-brand) 10%, transparent); box-shadow: inset 3px 0 0 var(--cp-brand); }
-    .fi-sidebar-item.fi-active .fi-sidebar-item-label { font-weight: 600; }
-    .fi-sidebar-group-label { text-transform: uppercase; letter-spacing: .06em; font-size: .7rem; }
+    /* Bilah atas transparan buram, bilah samping menyatu dengan latar */
+    .fi-topbar { background: rgb(247 243 234 / .72); backdrop-filter: saturate(1.4) blur(14px); box-shadow: none; border-bottom: 1px solid var(--cp-line); }
+    .fi-topbar > nav, .fi-topbar nav { background: transparent; box-shadow: none; }
+    .fi-sidebar { background: transparent; }
+    .fi-sidebar-header { background: transparent; box-shadow: none; }
+    @media (min-width: 1024px) {
+        .fi-sidebar.fi-sidebar-open { background: transparent; border-inline-end: 0; }
+        .fi-sidebar-nav { padding-top: 1rem; }
+    }
 
-    /* Kartu & tabel: sudut lebih lembut, bayangan halus */
-    .fi-section, .fi-ta-ctn, .fi-wi-stats-overview-stat { border-radius: 1rem; }
-    .fi-wi-stats-overview-stat { transition: box-shadow .15s ease, transform .15s ease; }
-    a.fi-wi-stats-overview-stat:hover { box-shadow: 0 8px 24px -12px rgb(15 23 42 / .35); transform: translateY(-1px); }
-    .fi-wi-stats-overview-stat-value { letter-spacing: -.02em; }
+    /* Menu samping: item aktif berupa pil hitam, seperti tab di dasbor modern */
+    .fi-sidebar-item-btn { border-radius: 9999px; transition: background-color .2s var(--cp-ease), color .2s var(--cp-ease); }
+    .fi-sidebar-item-btn:hover { background: rgb(36 34 31 / .05); }
+    .fi-sidebar-item.fi-active > .fi-sidebar-item-btn { background: var(--cp-ink); box-shadow: 0 6px 16px -8px rgb(36 34 31 / .6); }
+    .fi-sidebar-item.fi-active > .fi-sidebar-item-btn .fi-sidebar-item-label,
+    .fi-sidebar-item.fi-active > .fi-sidebar-item-btn .fi-icon { color: #fff; font-weight: 500; }
+    .fi-sidebar-group-label { text-transform: none; letter-spacing: 0; font-size: .78rem; font-weight: 400; color: rgb(36 34 31 / .45); }
+    .fi-sidebar-item-label { font-weight: 400; }
+
+    /* Judul halaman besar dan tipis */
+    .fi-header-heading { font-size: clamp(1.75rem, 1.2rem + 2vw, 2.75rem); line-height: 1.1; font-weight: 400; letter-spacing: -.035em; color: var(--cp-ink); }
+    .fi-header-subheading { color: rgb(36 34 31 / .55); font-weight: 400; }
+
+    /* Kartu: putih gading, sudut besar, bayangan sangat halus */
+    .fi-section:not(.fi-section-not-contained), .fi-ta-ctn, .fi-wi-stats-overview-stat, .fi-fo-tabs, .fi-in-tabs {
+        background: var(--cp-card);
+        border-radius: var(--cp-radius);
+        box-shadow: var(--cp-shadow);
+        --tw-ring-color: transparent;
+        border: 0;
+        outline: 0;
+    }
+    .fi-section:not(.fi-section-not-contained), .fi-ta-ctn { overflow: hidden; }
+    .fi-section-not-contained > .fi-section-header .fi-section-header-heading { font-size: 1.05rem; color: rgb(36 34 31 / .7); }
+    .fi-section-header-heading, .fi-ta-header-heading { font-weight: 500; letter-spacing: -.01em; }
+
+    /* Kartu ringkasan: angka besar dan tipis */
+    .fi-wi-stats-overview-stat { padding: 1.4rem 1.5rem; transition: transform .25s var(--cp-ease), box-shadow .25s var(--cp-ease); }
+    a.fi-wi-stats-overview-stat:hover { transform: translateY(-3px); box-shadow: 0 1px 2px rgb(36 34 31 / .05), 0 22px 40px -22px rgb(36 34 31 / .35); }
+    .fi-wi-stats-overview-stat-value { font-size: clamp(1.6rem, 1.2rem + 1.4vw, 2.4rem); font-weight: 300; letter-spacing: -.04em; color: var(--cp-ink); }
+    .fi-wi-stats-overview-stat-label { color: rgb(36 34 31 / .55); }
+
+    /* Tombol & lencana berbentuk pil */
+    .fi-btn { border-radius: 9999px; transition: transform .15s var(--cp-ease), box-shadow .2s var(--cp-ease), background-color .2s; }
+    .fi-btn:active { transform: scale(.97); }
+    .fi-btn.fi-color-primary { box-shadow: 0 8px 18px -10px rgb(36 34 31 / .7); }
+    .fi-btn.fi-color-gray, .fi-btn.fi-outlined { background: rgb(255 255 255 / .75); }
+    .fi-badge { border-radius: 9999px; padding-inline: .6rem; font-weight: 500; }
+    .fi-badge.fi-color-warning { background: var(--cp-gold-soft); color: #6b4e00; --tw-ring-color: transparent; }
+    .fi-icon-btn { border-radius: 9999px; transition: background-color .2s, transform .15s var(--cp-ease); }
+    .fi-icon-btn:active { transform: scale(.92); }
+
+    /* Isian formulir */
+    .fi-input-wrp { border-radius: 1rem; background: rgb(255 255 255 / .8); transition: box-shadow .2s var(--cp-ease); }
+
+    /* Tab: segmen pil, yang aktif hitam */
+    .fi-tabs { background: rgb(255 255 255 / .7); border-radius: 9999px; padding: .3rem; box-shadow: var(--cp-shadow); gap: .15rem; }
+    .fi-tabs-item { border-radius: 9999px; transition: background-color .25s var(--cp-ease), color .25s var(--cp-ease); }
+    .fi-tabs-item.fi-active { background: var(--cp-ink); }
+    .fi-tabs-item.fi-active .fi-tabs-item-label, .fi-tabs-item.fi-active .fi-icon { color: #fff; }
+
+    /* Tabel: baris lega, sorotan kuning saat dipilih */
+    .fi-ta-header-cell { font-size: .75rem; font-weight: 400; color: rgb(36 34 31 / .5); background: transparent; }
+    .fi-ta-content table thead tr { background: transparent; }
+    .fi-ta-row { transition: background-color .2s var(--cp-ease); }
+    .fi-ta-row:hover { background: rgb(242 194 48 / .08); }
+    .fi-ta-row.fi-selected, .fi-ta-row.fi-selected:hover { background: var(--cp-gold); }
+    .fi-ta-row.fi-selected > td:first-child { border-start-start-radius: 1rem; border-end-start-radius: 1rem; }
+    .fi-ta-row.fi-selected > td:last-child { border-start-end-radius: 1rem; border-end-end-radius: 1rem; }
+
+    /* Menu tarik-turun, jendela, dan notifikasi */
+    .fi-dropdown-panel { border-radius: 1.25rem; box-shadow: 0 24px 48px -20px rgb(36 34 31 / .35); }
+    .fi-modal-window { border-radius: var(--cp-radius); }
+    .fi-no-notification { border-radius: 1.25rem; }
+    .fi-topbar-database-notifications-btn .fi-badge { background: var(--cp-gold); color: var(--cp-ink); }
+
+    /* Sakelar (toggle): saat aktif berwarna arang pekat supaya jelas tidak terlihat seperti mati */
+    .fi-toggle.fi-toggle-on { background-color: var(--cp-ink); }
+    .fi-toggle.fi-toggle-off { background-color: rgb(36 34 31 / .14); }
+
+    /* Isi halaman memakai lebar penuh, dengan batas baca yang nyaman di layar sangat lebar */
+    .fi-main { max-width: 1680px; }
+
+    /* Gerak masuk: kartu muncul berurutan dari bawah, cepat dan halus.
+       Memakai "backwards", bukan "both": setelah animasi selesai elemen tidak lagi punya transform,
+       sehingga jendela pop-up (modal) di dalam tabel tetap tampil penuh di layar, tidak terpotong. */
+    @keyframes cp-rise { from { opacity: 0; transform: translateY(10px) scale(.99); } to { opacity: 1; transform: none; } }
+    @keyframes cp-fade { from { opacity: 0; } to { opacity: 1; } }
+    .fi-header { animation: cp-fade .35s var(--cp-ease) backwards; }
+    .fi-page-content > :not(.fi-sc), .fi-page-content > .fi-sc > *, .fi-wi-widget, .fi-wi-stats-overview-stat { animation: cp-rise .5s var(--cp-ease) backwards; }
+    .fi-page-content > .fi-sc > :nth-child(2), .fi-wi-stats-overview-stat:nth-child(2) { animation-delay: .05s; }
+    .fi-page-content > .fi-sc > :nth-child(3), .fi-wi-stats-overview-stat:nth-child(3) { animation-delay: .1s; }
+    .fi-page-content > .fi-sc > :nth-child(4), .fi-wi-stats-overview-stat:nth-child(4) { animation-delay: .15s; }
+    .fi-page-content > .fi-sc > :nth-child(n+5) { animation-delay: .2s; }
+    .fi-dropdown-panel { transform-origin: top right; }
+    @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0s !important; transition-duration: .01ms !important; }
+    }
 
     /* HP: kartu ringkasan dua kolom yang lebih ringkas */
     @media (max-width: 639px) {
-        .fi-wi-stats-overview-stat { padding: .875rem; }
-        .fi-wi-stats-overview-stat-value { font-size: 1.375rem; line-height: 1.75rem; }
+        :root { --cp-radius: 1.35rem; }
+        .fi-wi-stats-overview-stat { padding: 1rem; }
+        .fi-wi-stats-overview-stat-value { font-size: 1.5rem; line-height: 1.9rem; }
         .fi-wi-stats-overview-stat-label, .fi-wi-stats-overview-stat-description { font-size: .75rem; }
     }
 
-    /* Halaman login dua kolom: panel merek di kiri, form di kanan */
-    .fi-simple-layout:has(.cp-login-hero) { background: radial-gradient(1200px 600px at 100% 0%, color-mix(in oklab, var(--cp-brand) 7%, transparent), transparent), var(--gray-50); }
-    .dark .fi-simple-layout:has(.cp-login-hero) { background: var(--gray-950); }
+    /* Halaman login dua kolom: panel gelap bercahaya emas di kiri, form di kanan */
+    .fi-simple-layout:has(.cp-login-hero) { background: radial-gradient(900px 600px at 100% 100%, rgb(242 194 48 / .25), transparent 60%), var(--cp-cream); }
     .cp-login-hero { display: none; }
     @media (min-width: 1024px) {
         .fi-simple-layout:has(.cp-login-hero) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); min-height: 100dvh; }
         .fi-simple-layout:has(.cp-login-hero) .fi-simple-main-ctn { grid-column: 2; grid-row: 1; }
-        .cp-login-hero { display: flex; grid-column: 1; grid-row: 1; margin: 1rem; border-radius: 1.75rem; color: #fff; overflow: hidden; position: relative;
-            background: radial-gradient(600px 400px at 85% 15%, rgb(246 196 83 / .22), transparent 60%), linear-gradient(150deg, #a51d47 0%, var(--cp-brand) 45%, var(--cp-brand-dark) 100%); }
-        .cp-login-hero::after { content: ''; position: absolute; inset: auto -120px -160px auto; width: 420px; height: 420px; border-radius: 9999px; border: 60px solid rgb(255 255 255 / .06); }
+        .cp-login-hero { display: flex; grid-column: 1; grid-row: 1; margin: 1rem; border-radius: 2rem; color: #fff; overflow: hidden; position: relative;
+            background: radial-gradient(520px 380px at 90% 10%, rgb(242 194 48 / .35), transparent 60%), linear-gradient(160deg, #34302a 0%, var(--cp-ink) 55%, #141311 100%);
+            min-height: calc(100dvh - 2rem); animation: cp-rise .6s var(--cp-ease) both; }
+        .cp-login-hero::after { content: ''; position: absolute; inset: auto -120px -160px auto; width: 420px; height: 420px; border-radius: 9999px; border: 60px solid rgb(242 194 48 / .08); }
         .cp-login-hero-inner { position: relative; z-index: 1; display: flex; flex-direction: column; justify-content: space-between; gap: 3rem; padding: 3rem; width: 100%; }
-        .cp-login-hero-brand { display: flex; align-items: center; gap: .75rem; font-weight: 700; font-size: 1.25rem; }
-        .cp-login-hero-mark { width: 2.75rem; height: 2.75rem; border-radius: .8rem; box-shadow: 0 0 0 2px rgb(255 255 255 / .25); }
-        .cp-login-hero-title { font-size: 2.25rem; line-height: 1.15; font-weight: 700; letter-spacing: -.025em; max-width: 28rem; }
+        .cp-login-hero-brand { display: flex; align-items: center; gap: .75rem; font-weight: 500; font-size: 1.25rem; }
+        .cp-login-hero-mark { width: 2.75rem; height: 2.75rem; border-radius: .8rem; box-shadow: 0 0 0 2px rgb(255 255 255 / .15); }
+        .cp-login-hero-title { font-size: 2.6rem; line-height: 1.1; font-weight: 300; letter-spacing: -.035em; max-width: 30rem; }
         .cp-login-hero-list { margin-top: 2rem; display: grid; gap: 1rem; max-width: 30rem; }
-        .cp-login-hero-list li { display: flex; gap: .875rem; align-items: flex-start; color: rgb(255 255 255 / .9); }
-        .cp-login-hero-list .fi-icon { width: 1.5rem; height: 1.5rem; flex-shrink: 0; padding: .3rem; box-sizing: content-box; border-radius: .6rem; background: rgb(255 255 255 / .12); color: var(--cp-gold); }
-        .cp-login-hero-foot { font-size: .875rem; color: rgb(255 255 255 / .7); }
+        .cp-login-hero-list li { display: flex; gap: .875rem; align-items: flex-start; color: rgb(255 255 255 / .82); }
+        .cp-login-hero-list .fi-icon { width: 1.5rem; height: 1.5rem; flex-shrink: 0; padding: .35rem; box-sizing: content-box; border-radius: 9999px; background: rgb(242 194 48 / .14); color: var(--cp-gold); }
+        .cp-login-hero-foot { font-size: .875rem; color: rgb(255 255 255 / .6); }
     }
-    .fi-simple-layout:has(.cp-login-hero) .fi-simple-main { border-radius: 1.25rem; box-shadow: 0 24px 48px -24px rgb(15 23 42 / .25); }
+    .fi-simple-header-heading { font-weight: 500; letter-spacing: -.02em; }
+    .fi-simple-layout:has(.cp-login-hero) .fi-simple-main { border-radius: 2rem; background: var(--cp-card); box-shadow: 0 30px 60px -30px rgb(36 34 31 / .35); animation: cp-rise .55s .08s var(--cp-ease) both; }
 
     /* Halaman absen jaga petugas security */
     .cp-guard-info { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; font-size: .875rem; }

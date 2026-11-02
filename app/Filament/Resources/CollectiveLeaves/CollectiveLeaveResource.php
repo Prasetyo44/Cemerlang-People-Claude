@@ -20,6 +20,7 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
+use Filament\Support\Enums\Alignment;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
@@ -51,6 +52,8 @@ class CollectiveLeaveResource extends Resource
                 ->minItems(1)
                 ->maxItems(CollectiveLeaveService::MAX_DATES)
                 ->addActionLabel('Tambah tanggal')
+                ->addActionAlignment(Alignment::Start)
+                ->deletable(fn (Get $get): bool => count((array) $get('dates')) > 1)
                 ->reorderable(false)
                 ->live(onBlur: true)
                 ->helperText(fn (Get $get): string => self::previewText(collect((array) $get('dates'))
@@ -111,7 +114,10 @@ class CollectiveLeaveResource extends Resource
             ->columns([
                 TextColumn::make('name')->label('Nama')->weight('medium')->searchable()
                     ->description(fn (CollectiveLeave $record): string => $record->datesLabel()),
-                TextColumn::make('charged_days')->label('Hari cuti dipotong')->numeric(),
+                TextColumn::make('dates')->label('Lama')
+                    ->state(fn (CollectiveLeave $record): string => count((array) $record->dates).' hari'),
+                TextColumn::make('charged_days')->label('Karyawan terpotong')
+                    ->formatStateUsing(fn (int $state): string => $state.' orang'),
                 TextColumn::make('status')->label('Status')->badge()
                     ->state(fn (CollectiveLeave $record): string => self::status($record))
                     ->color(fn (string $state): string => self::statusColor($state)),

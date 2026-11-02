@@ -12,6 +12,11 @@ class ManageCollectiveLeaves extends ManageRecords
 {
     protected static string $resource = CollectiveLeaveResource::class;
 
+    public function getSubheading(): string
+    {
+        return 'Libur bersama perusahaan yang memotong saldo cuti tahunan. Saldo dikembalikan bila dibatalkan sebelum tanggalnya.';
+    }
+
     protected function getHeaderActions(): array
     {
         return [
