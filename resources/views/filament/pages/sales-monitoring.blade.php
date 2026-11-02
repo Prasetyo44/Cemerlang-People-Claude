@@ -117,7 +117,7 @@
                                     return setTimeout(draw, 150);
                                 }
                                 const map = L.map($el);
-                                L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap' }).addTo(map);
+                                L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', { subdomains: 'abcd', maxZoom: 19, attribution: '&copy; OpenStreetMap &copy; CARTO' }).addTo(map);
                                 const bounds = [];
                                 points.forEach(point => {
                                     const marker = L.marker([point.lat, point.lng]).addTo(map);

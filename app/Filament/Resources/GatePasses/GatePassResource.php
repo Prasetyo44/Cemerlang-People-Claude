@@ -5,6 +5,7 @@ namespace App\Filament\Resources\GatePasses;
 use App\Enums\GatePassKind;
 use App\Enums\GateVehicleType;
 use App\Filament\Resources\GatePasses\Pages\ManageGatePasses;
+use App\Filament\Resources\GatePasses\Pages\ViewGatePass;
 use App\Models\Attachment;
 use App\Models\Employee;
 use App\Models\EmployeeRequest;
@@ -111,35 +112,60 @@ class GatePassResource extends Resource
 
     public static function infolist(Schema $schema): Schema
     {
-        return $schema->components([
-            Grid::make(2)->schema([
-                TextEntry::make('code')->label('Nomor'),
-                TextEntry::make('kind')->label('Jenis')->badge(),
-                TextEntry::make('person_name')->label('Nama'),
-                TextEntry::make('permit')->label('Dasar izin')
-                    ->state(fn (GatePass $record): string => match (true) {
-                        $record->employeeRequest !== null => $record->employeeRequest->code.' (disetujui)',
-                        $record->without_permit => 'Tidak ada izin/dinas luar yang disetujui',
-                        default => 'Tidak perlu',
-                    })
-                    ->color(fn (GatePass $record): ?string => $record->without_permit ? 'danger' : null),
-                TextEntry::make('vehicle_type')->label('Kendaraan')
-                    ->formatStateUsing(fn (GatePass $record): string => $record->vehicle_type->getLabel().($record->vehicle_plate !== null ? ' · '.$record->vehicle_plate : '').($record->is_company_vehicle ? ' (kantor)' : '')),
-                TextEntry::make('driver_name')->label('Sopir')->placeholder('-'),
-                TextEntry::make('delivery_note_number')->label('No. surat jalan')->placeholder('-'),
-                TextEntry::make('destination')->label('Tujuan'),
-                TextEntry::make('purpose')->label('Keperluan')->columnSpanFull(),
-                TextEntry::make('goods')->label('Barang bawaan')->placeholder('-')->columnSpanFull(),
-                TextEntry::make('out_at')->label('Keluar')->dateTime('j M Y H:i')
-                    ->helperText(fn (GatePass $record): string => 'Dicatat '.($record->outBy?->name ?? '-').($record->out_note !== null ? ' · '.$record->out_note : '')),
-                TextEntry::make('in_at')->label('Kembali')->dateTime('j M Y H:i')->placeholder('Masih di luar')
-                    ->helperText(fn (GatePass $record): ?string => $record->in_at === null ? null : 'Dicatat '.($record->inBy?->name ?? '-').($record->in_note !== null ? ' · '.$record->in_note : '')),
-                TextEntry::make('photos')->label('Foto')->columnSpanFull()->html()
-                    ->state(fn (GatePass $record): string => $record->attachments->isEmpty() ? 'Tidak ada foto' : $record->attachments
-                        ->map(fn (Attachment $attachment): string => '<a class="underline" target="_blank" href="'.e(route('attachments.show', $attachment)).'">'.e(pathinfo($attachment->original_name, PATHINFO_FILENAME)).'</a>')
-                        ->implode(' · ')),
-            ]),
-        ]);
+        return $schema
+            ->columns(3)
+            ->components([
+                Section::make('Keluar-masuk')
+                    ->columnSpan(2)
+                    ->columns(2)
+                    ->schema([
+                        TextEntry::make('code')->label('Nomor'),
+                        TextEntry::make('kind')->label('Jenis')->badge(),
+                        TextEntry::make('person_name')->label('Nama')
+                            ->formatStateUsing(fn (GatePass $record): string => $record->person_name.($record->employee?->department !== null ? ' · '.$record->employee->department->name : '')),
+                        TextEntry::make('permit')->label('Dasar izin')
+                            ->state(fn (GatePass $record): string => match (true) {
+                                $record->employeeRequest !== null => $record->employeeRequest->code.' (disetujui)',
+                                $record->without_permit => 'Tidak ada izin/dinas luar yang disetujui',
+                                default => 'Tidak perlu',
+                            })
+                            ->color(fn (GatePass $record): ?string => $record->without_permit ? 'danger' : null),
+                        TextEntry::make('vehicle_type')->label('Kendaraan')
+                            ->formatStateUsing(fn (GatePass $record): string => $record->vehicle_type->getLabel().($record->vehicle_plate !== null ? ' · '.$record->vehicle_plate : '').($record->is_company_vehicle ? ' (kantor)' : '')),
+                        TextEntry::make('driver_name')->label('Sopir')->placeholder('-'),
+                        TextEntry::make('delivery_note_number')->label('No. surat jalan')->placeholder('-'),
+                        TextEntry::make('destination')->label('Tujuan'),
+                        TextEntry::make('purpose')->label('Keperluan')->columnSpanFull(),
+                        TextEntry::make('goods')->label('Barang bawaan')->placeholder('-')->columnSpanFull(),
+                        TextEntry::make('out_at')->label('Keluar')->dateTime('d M Y H:i')
+                            ->helperText(fn (GatePass $record): string => 'Dicatat '.($record->outBy?->name ?? '-').($record->out_note !== null ? ' · '.$record->out_note : '')),
+                        TextEntry::make('in_at')->label('Kembali')->dateTime('d M Y H:i')->placeholder('Masih di luar')
+                            ->helperText(fn (GatePass $record): ?string => $record->in_at === null ? null : 'Dicatat '.($record->inBy?->name ?? '-').($record->in_note !== null ? ' · '.$record->in_note : '')),
+                    ]),
+                Section::make('Foto')
+                    ->columnSpan(1)
+                    ->schema([
+                        TextEntry::make('photos')->hiddenLabel()->html()
+                            ->state(fn (GatePass $record): string => self::photoGallery($record)),
+                    ]),
+            ]);
+    }
+
+    /**
+     * Foto pemeriksaan ditampilkan langsung di halaman; klik foto untuk membuka ukuran penuh.
+     */
+    private static function photoGallery(GatePass $record): string
+    {
+        if ($record->attachments->isEmpty()) {
+            return 'Tidak ada foto';
+        }
+
+        return '<div style="display:grid;gap:1rem">'.$record->attachments
+            ->map(fn (Attachment $attachment): string => '<figure style="margin:0">'
+                .'<a target="_blank" href="'.e(route('attachments.show', $attachment)).'">'
+                .'<img src="'.e(route('attachments.show', $attachment)).'" alt="" loading="lazy" style="width:100%;max-height:260px;object-fit:cover;border-radius:.75rem">'
+                .'</a><figcaption style="margin-top:.35rem;font-size:.85rem">'.e(pathinfo($attachment->original_name, PATHINFO_FILENAME)).'</figcaption></figure>')
+            ->implode('').'</div>';
     }
 
     public static function checkOutAction(): Action
@@ -279,6 +305,7 @@ class GatePassResource extends Resource
     {
         return [
             'index' => ManageGatePasses::route('/'),
+            'view' => ViewGatePass::route('/{record}'),
         ];
     }
 }

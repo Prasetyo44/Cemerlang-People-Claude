@@ -44,7 +44,7 @@ class MyRecordsController extends Controller
         $user = $request->user();
         abort_unless($user->employee?->is($document->employee), 403, 'Dokumen ini bukan milik Anda.');
 
-        return Storage::disk($document->disk)->response($document->path, $document->original_name);
+        return Storage::disk($document->disk)->response($document->path, str_replace(['/', '\\'], '-', $document->original_name));
     }
 
     public function letters(Request $request): JsonResponse
