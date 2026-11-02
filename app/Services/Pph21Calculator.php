@@ -119,12 +119,25 @@ class Pph21Calculator
      *
      * @param  int  $annualGross  Bruto setahun (termasuk bulan ini)
      * @param  int  $annualPensionContribution  Iuran JHT + JP yang dibayar pegawai setahun
+     * @param  int  $months  Jumlah bulan bekerja dalam tahun pajak; batas biaya jabatan Rp500.000 per bulan
      */
-    public function annual(PtkpStatus $status, int $annualGross, int $annualPensionContribution): int
+    public function annual(PtkpStatus $status, int $annualGross, int $annualPensionContribution, int $months = 12): int
     {
-        $positionCost = min(intdiv($annualGross * self::POSITION_COST_RATE, 100), self::POSITION_COST_ANNUAL_MAX);
+        return $this->annualBreakdown($status, $annualGross, $annualPensionContribution, $months)['tax'];
+    }
+
+    /**
+     * Rincian perhitungan setahun, urut seperti baris 8–17 formulir 1721-A1.
+     *
+     * @return array{gross: int, position_cost: int, pension: int, net: int, ptkp: int, taxable_income: int, tax: int}
+     */
+    public function annualBreakdown(PtkpStatus $status, int $annualGross, int $annualPensionContribution, int $months = 12): array
+    {
+        $positionCostMax = intdiv(self::POSITION_COST_ANNUAL_MAX, 12) * max(1, min(12, $months));
+        $positionCost = min(intdiv($annualGross * self::POSITION_COST_RATE, 100), $positionCostMax);
         $net = $annualGross - $positionCost - $annualPensionContribution;
-        $taxableIncome = intdiv(max(0, $net - $status->annualAmount()), 1000) * 1000;
+        $ptkp = $status->annualAmount();
+        $taxableIncome = intdiv(max(0, $net - $ptkp), 1000) * 1000;
 
         $tax = 0;
         $lowerLimit = 0;
@@ -140,6 +153,14 @@ class Pph21Calculator
             $lowerLimit = (int) $upperLimit;
         }
 
-        return $tax;
+        return [
+            'gross' => $annualGross,
+            'position_cost' => $positionCost,
+            'pension' => $annualPensionContribution,
+            'net' => $net,
+            'ptkp' => $ptkp,
+            'taxable_income' => $taxableIncome,
+            'tax' => $tax,
+        ];
     }
 }
