@@ -18,6 +18,7 @@ import 'loan_screen.dart';
 import 'notifications_screen.dart';
 import 'overtime_screen.dart';
 import 'payslip_screen.dart';
+import 'purchase_screen.dart';
 import 'reimbursement_screen.dart';
 import 'repair_screen.dart';
 import 'requests_screen.dart';
@@ -231,6 +232,7 @@ class _HomeScreenState extends State<HomeScreen> {
       _Menu(Icons.account_balance_wallet_outlined, 'Kasbon', () => _push(const LoanScreen())),
       _Menu(Icons.edit_note_outlined, 'Bon ATK', () => _push(const StationeryScreen())),
       _Menu(Icons.inventory_2_outlined, 'Pinjam Inventaris', () => _push(const InventoryLoanScreen())),
+      if (session.canUsePurchases) _Menu(Icons.shopping_cart_outlined, 'Purchase', () => _push(const PurchaseScreen())),
       if (session.canUseRepairs) _Menu(Icons.build_outlined, 'Tiket Perbaikan', () => _push(const RepairScreen())),
     ];
     final onClock = widget.onOpenAttendance ?? () => _push(const AttendanceScreen());

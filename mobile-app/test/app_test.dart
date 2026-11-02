@@ -517,6 +517,63 @@ void main() {
     });
   });
 
+  testWidgets('head submits a purchase with one item from the phone', (tester) async {
+    usePhoneScreen(tester);
+    FlutterSecureStorage.setMockInitialValues({'token': '1|token', 'device_id': 'abc'});
+    final posted = <String, String>{};
+    final session = Session(
+      api: ApiClient(client: MockClient((request) async {
+        final path = request.url.path;
+        if (path.endsWith('/me')) {
+          return http.Response(jsonEncode({'data': {...employee(mode: 'mesin'), 'can_use_purchases': true}}), 200);
+        }
+        if (path.endsWith('/purchases/options')) {
+          return http.Response(jsonEncode({
+            'can_submit': true, 'categories': [{'value': 'peralatan_kantor', 'label': 'Peralatan kantor'}], 'repair_tickets': [], 'max_lines': 30, 'max_photos': 3,
+          }), 200);
+        }
+        if (request.method == 'POST') {
+          posted[path] = request.body;
+          return http.Response(jsonEncode({'data': {}}), 201);
+        }
+        return http.Response(jsonEncode({'data': []}), 200);
+      })),
+    );
+    await session.init();
+
+    await tester.pumpWidget(CemerlangPeopleApp(session: session));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Purchase'), 200, scrollable: find.byType(Scrollable).first);
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -200));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Purchase'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ajukan purchase'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.widgetWithText(TextFormField, 'Untuk keperluan apa'), 'Kursi operator yang patah');
+    await tester.enterText(find.widgetWithText(TextFormField, 'Barang diterima di'), 'Lantai produksi');
+    await tester.enterText(find.widgetWithText(TextFormField, 'Nama barang'), 'Kursi kerja');
+    await tester.enterText(find.widgetWithText(TextFormField, 'Jumlah'), '2');
+    await tester.tap(find.text('Kategori'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Peralatan kantor').last);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.widgetWithText(TextFormField, 'Perkiraan harga satuan'), '500000');
+    await tester.pumpAndSettle();
+    tester.testTextInput.hide();
+    await tester.scrollUntilVisible(find.text('Kirim pengajuan'), 300, scrollable: find.descendant(of: find.byType(ListView).last, matching: find.byType(Scrollable)).first);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('1.000.000'), findsOneWidget);
+    await tester.tap(find.text('Kirim pengajuan'));
+    await tester.pumpAndSettle();
+
+    final body = posted['/api/v1/purchases']!;
+    expect(body, contains('name="lines[0][name]"\r\n\r\nKursi kerja'));
+    expect(body, contains('name="lines[0][category]"\r\n\r\nperalatan_kantor'));
+    expect(body, contains('name="lines[0][unit_price]"\r\n\r\n500000'));
+  });
+
   testWidgets('trial build lets the tester point the app to another server', (tester) async {
     usePhoneScreen(tester);
     FlutterSecureStorage.setMockInitialValues({});
