@@ -50,6 +50,7 @@ class LinesRelationManager extends RelationManager
                 $money('pph21', 'PPh 21'),
                 TextColumn::make('other_deductions')->label('Potongan + koperasi')->numeric(locale: 'id')
                     ->state(fn (PayrollLine $record): int => $record->deduction + $record->cooperative_deduction),
+                $money('loan_deduction', 'Kasbon')->toggleable(),
                 $money('net_pay', 'Gaji bersih')->weight('bold'),
                 TextColumn::make('bank_account_number')->label('Rekening')->placeholder('Belum ada')->color(fn ($state): ?string => $state ? null : 'danger'),
                 TextColumn::make('calculation_note')->label('Catatan')->placeholder('-')->color('warning')->wrap()->toggleable(),

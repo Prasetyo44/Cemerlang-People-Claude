@@ -13,6 +13,7 @@ use App\Models\CollectiveLeave;
 use App\Models\CustomerVisit;
 use App\Models\Department;
 use App\Models\Employee;
+use App\Models\EmployeeLoan;
 use App\Models\EmployeePayrollProfile;
 use App\Models\EmployeeRequest;
 use App\Models\Holiday;
@@ -41,6 +42,7 @@ use App\Models\User;
 use App\Policies\AnnouncementPolicy;
 use App\Policies\AttendancePolicy;
 use App\Policies\CustomerVisitPolicy;
+use App\Policies\EmployeeLoanPolicy;
 use App\Policies\EmployeePayrollProfilePolicy;
 use App\Policies\EmployeePolicy;
 use App\Policies\EmployeeRequestPolicy;
@@ -114,6 +116,7 @@ class AppServiceProvider extends ServiceProvider
 
         Gate::policy(User::class, SuperAdminPolicy::class);
         Gate::policy(PayrollAdjustment::class, PayrollAdjustmentPolicy::class);
+        Gate::policy(EmployeeLoan::class, EmployeeLoanPolicy::class);
         Gate::policy(AttendanceMachine::class, SuperAdminPolicy::class);
         Gate::policy(Employee::class, EmployeePolicy::class);
         Gate::policy(Attendance::class, AttendancePolicy::class);

@@ -32,6 +32,7 @@ use App\Models\Shift;
 use App\Models\User;
 use App\Services\CollectiveLeaveService;
 use App\Services\CustomerVisitService;
+use App\Services\EmployeeLoanService;
 use App\Services\EmployeeRequestService;
 use App\Services\GpsAttendanceService;
 use App\Services\InventoryLoanService;
@@ -146,6 +147,9 @@ class DemoActivitySeeder extends Seeder
             }
 
             $adjustments->create($person('DEMO005'), null, PayrollAdjustmentKind::Underpaid, 120_000, 'Lembur 2 jam stok opname bulan sebelumnya belum terbayar (BA/HRD/2026/014)', $person('DEMO002')->user);
+            $kasbon = app(EmployeeLoanService::class);
+            $kasbon->approve($kasbon->submit($person('DEMO005'), 1_500_000, 3, 'Biaya daftar ulang sekolah anak', $person('DEMO005')->user), $person('DEMO002')->user);
+            $kasbon->submit($person('DEMO010'), 750_000, 1, 'Servis motor untuk berangkat kerja', $person('DEMO010')->user);
             $periodLocks->close($now->subMonthsNoOverflow(2)->startOfMonth(), 'Rekap absensi sudah dicek dan gaji sudah dibayar.', $person('DEMO006')->user);
         } finally {
             CarbonImmutable::setTestNow();
