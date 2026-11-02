@@ -129,7 +129,7 @@ class _Field {
 
 /// Formulir sederhana untuk setiap tindakan tiket (lapor, keputusan, catat pengerjaan, selesai, verifikasi, batal).
 class _ActionForm extends StatefulWidget {
-  const _ActionForm({required this.title, required this.path, required this.fields, required this.submitLabel, required this.doneMessage, this.photoLabel, this.maxPhotos = 3, this.fixed = const {}, this.intro});
+  const _ActionForm({required this.title, required this.path, required this.fields, required this.submitLabel, required this.doneMessage, this.photoLabel, this.maxPhotos = 3, this.fixed = const {}, this.intro, this.initial = const {}});
 
   final String title;
   final String path;
@@ -143,6 +143,9 @@ class _ActionForm extends StatefulWidget {
   final Map<String, dynamic> fixed;
   final String? intro;
 
+  /// Nilai awal isian, misalnya saat mengubah laporan yang sudah ada.
+  final Map<String, dynamic> initial;
+
   @override
   State<_ActionForm> createState() => _ActionFormState();
 }
@@ -153,6 +156,26 @@ class _ActionFormState extends State<_ActionForm> {
   final Map<String, String> _values = {};
   final List<XFile> _photos = [];
   bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    for (final field in widget.fields) {
+      final value = widget.initial[field.name];
+      if (value == null) {
+        continue;
+      }
+      if (field.date || field.choices != null) {
+        final text = '$value';
+        final known = field.date || field.choices!.cast<Map<String, dynamic>>().any((choice) => '${choice['value'] ?? choice['id']}' == text);
+        if (known) {
+          _values[field.name] = text;
+        }
+      } else {
+        _controller(field.name).text = '$value';
+      }
+    }
+  }
 
   @override
   void dispose() {
@@ -296,22 +319,33 @@ class _ActionFormState extends State<_ActionForm> {
   }
 }
 
-/// Lapor kerusakan baru.
+/// Lapor kerusakan baru, atau ubah laporan yang belum diperiksa Maintenance (bila [ticket] diisi).
 class RepairForm extends StatelessWidget {
-  const RepairForm({super.key, required this.options});
+  const RepairForm({super.key, required this.options, this.ticket});
 
   final Map<String, dynamic> options;
+  final Map<String, dynamic>? ticket;
 
   @override
   Widget build(BuildContext context) {
+    final editing = ticket != null;
+    final forOthers = options['can_submit_for_others'] == true;
+    final requesters = (options['requesters'] as List<dynamic>?) ?? const [];
     return _ActionForm(
-      title: 'Lapor Kerusakan',
-      path: 'repairs',
-      submitLabel: 'Kirim ke Maintenance',
-      doneMessage: 'Tiket terkirim. Teknisi Maintenance sudah diberi tahu.',
-      photoLabel: 'Foto kerusakan (maks. ${options['max_photos']})',
-      maxPhotos: options['max_photos'] as int? ?? 3,
+      title: editing ? 'Ubah Laporan' : 'Lapor Kerusakan',
+      path: editing ? 'repairs/${ticket!['id']}/update' : 'repairs',
+      submitLabel: editing ? 'Simpan perubahan' : 'Kirim ke Maintenance',
+      doneMessage: editing ? 'Laporan diperbarui.' : 'Tiket terkirim. Teknisi Maintenance sudah diberi tahu.',
+      photoLabel: editing ? 'Tambah foto (opsional)' : 'Foto kerusakan (maks. ${options['max_photos']})',
+      maxPhotos: editing ? ((options['max_photos'] as int? ?? 3) - (ticket!['photo_count'] as int? ?? 0)).clamp(0, 3) : options['max_photos'] as int? ?? 3,
+      intro: forOthers ? 'Pilih pemohon = pemilik area/atasan yang nanti memeriksa hasil perbaikan. Teknisi tidak bisa jadi PIC untuk laporan atas namanya sendiri.' : null,
+      initial: {
+        if (!editing) 'requester_employee_id': options['default_requester_id'],
+        if (!editing) 'incident_date': apiDate(DateTime.now()),
+        ...?ticket,
+      },
       fields: [
+        if (forOthers && requesters.isNotEmpty) _Field('requester_employee_id', 'Pemohon / pemilik area', choices: requesters, optional: true),
         _Field('asset_type', 'Jenis aset', choices: options['asset_types'] as List<dynamic>),
         const _Field('asset_name', 'Nama aset', hint: 'Contoh: Mixer tinta 200 L'),
         const _Field('asset_code', 'Kode / nomor aset', hint: 'Contoh: MSN-03'),
@@ -319,8 +353,8 @@ class RepairForm extends StatelessWidget {
         const _Field('incident_date', 'Tanggal rusak', date: true),
         _Field('priority', 'Prioritas', choices: options['priorities'] as List<dynamic>),
         _Field('asset_condition', 'Kondisi aset', choices: options['conditions'] as List<dynamic>),
-        const _Field('description', 'Kerusakan yang terjadi', hint: 'Ceritakan gejalanya', lines: 3),
-        const _Field('impact', 'Dampak ke pekerjaan', hint: 'Contoh: Produksi tertunda', lines: 2),
+        const _Field('description', 'Kerusakan yang terjadi', hint: 'Ceritakan gejalanya', lines: 3, minLength: 10),
+        const _Field('impact', 'Dampak ke pekerjaan', hint: 'Contoh: Produksi tertunda', lines: 2, minLength: 5),
         const _Field('contact', 'Kontak yang bisa dihubungi', hint: 'Contoh: Ext. 214 / nomor HP'),
       ],
     );
@@ -447,10 +481,16 @@ class _RepairDetailState extends State<RepairDetail> {
           ))
         ),
       ],
+      if (can['edit'] == true)
+        OutlinedButton.icon(
+          icon: const Icon(Icons.edit_outlined),
+          label: const Text('Ubah laporan'),
+          onPressed: () => _open(RepairForm(options: widget.options, ticket: ticket)),
+        ),
       if (can['cancel'] == true)
         TextButton.icon(
-          icon: const Icon(Icons.close),
-          label: const Text('Batalkan tiket'),
+          icon: const Icon(Icons.delete_outline),
+          label: const Text('Hapus / batalkan tiket'),
           onPressed: () => _open(_ActionForm(
             title: 'Batalkan Tiket',
             path: '$path/cancel',

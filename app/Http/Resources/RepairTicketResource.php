@@ -40,6 +40,9 @@ class RepairTicketResource extends JsonResource
             'impact' => $this->impact,
             'contact' => $this->contact,
             'requester' => $this->requester?->name,
+            'requester_employee_id' => $this->requester_employee_id,
+            'asset_type' => $this->asset_type->value,
+            'asset_condition' => $this->asset_condition->value,
             'department' => $this->department?->name,
             'method' => $this->method?->value,
             'method_label' => $this->method?->getLabel(),
@@ -65,6 +68,7 @@ class RepairTicketResource extends JsonResource
                 'assess' => $service->canAssess($this->resource, $user),
                 'work' => $service->canWork($this->resource, $user),
                 'verify' => $service->canVerify($this->resource, $user),
+                'edit' => $service->canEdit($this->resource, $user),
                 'cancel' => $service->canCancel($this->resource, $user),
             ],
         ];

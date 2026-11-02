@@ -8,6 +8,7 @@ use App\Enums\RequestKind;
 use App\Enums\RequestStatus;
 use App\Exceptions\BusinessRuleException;
 use App\Filament\Resources\GatePasses\Pages\ManageGatePasses;
+use App\Models\Branch;
 use App\Models\Employee;
 use App\Models\EmployeeRequest;
 use App\Models\GatePass;
@@ -177,12 +178,34 @@ class GatePassTest extends TestCase
         $api()->getJson(route('api.v1.gate.index'))->assertOk()->assertJsonCount(0, 'data');
     }
 
+    public function test_security_clocks_in_and_out_of_a_shift_from_the_phone_at_the_post(): void
+    {
+        $branch = Branch::factory()->create(['latitude' => -6.1783, 'longitude' => 106.8, 'radius_m' => 100]);
+        $this->guard->securityGuard->update(['branch_id' => $branch->id]);
+        $this->guard->device()->create(['device_id' => 'hp-pos']);
+        $api = fn () => $this->actingAs($this->guard, 'sanctum')->withHeader('X-Device-Id', 'hp-pos');
+
+        $api()->getJson(route('api.v1.gate.shift'))->assertOk()->assertJsonPath('open_shift', null)->assertJsonPath('guard.code', 'SEC-0001');
+        $api()->postJson(route('api.v1.gate.shift.clock'), ['direction' => 'in', 'latitude' => -6.19, 'longitude' => 106.8, 'accuracy' => 10])
+            ->assertUnprocessable()->assertJsonPath('message', fn (string $message): bool => str_contains($message, 'lokasi jaga'));
+        $api()->postJson(route('api.v1.gate.shift.clock'), ['direction' => 'out', 'latitude' => -6.1783, 'longitude' => 106.8, 'accuracy' => 10])->assertUnprocessable();
+
+        $api()->postJson(route('api.v1.gate.shift.clock'), ['direction' => 'in', 'latitude' => -6.1783, 'longitude' => 106.8, 'accuracy' => 10])
+            ->assertOk()->assertJsonPath('data.check_out_at', null);
+        $api()->getJson(route('api.v1.gate.shift'))->assertOk()->assertJsonPath('open_shift.check_out_at', null)->assertJsonCount(1, 'history');
+
+        $api()->postJson(route('api.v1.gate.shift.clock'), ['direction' => 'out', 'latitude' => -6.1783, 'longitude' => 106.8])->assertOk();
+        $api()->getJson(route('api.v1.gate.shift'))->assertOk()->assertJsonPath('open_shift', null);
+    }
+
     public function test_employees_cannot_use_the_gate_api(): void
     {
         $this->staff->user->device()->create(['device_id' => 'hp-staff']);
 
         $this->actingAs($this->staff->user, 'sanctum')->withHeader('X-Device-Id', 'hp-staff')
             ->getJson(route('api.v1.gate.index'))->assertForbidden();
+        $this->actingAs($this->staff->user, 'sanctum')->withHeader('X-Device-Id', 'hp-staff')
+            ->getJson(route('api.v1.gate.shift'))->assertForbidden();
     }
 
     public function test_security_records_from_the_website_and_sees_who_is_outside(): void

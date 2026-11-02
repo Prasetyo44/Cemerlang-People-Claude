@@ -338,6 +338,9 @@ void main() {
         if (path.endsWith('/me')) {
           return http.Response(jsonEncode({'data': null, 'guard': {'id': 1, 'code': 'GAS-0112', 'name': 'Slamet Riyadi', 'vendor': 'PT Garda', 'branch': 'Tangerang'}}), 200);
         }
+        if (path.endsWith('/gate/shift')) {
+          return http.Response(jsonEncode({'guard': {'name': 'Slamet Riyadi', 'code': 'GAS-0112', 'branch': 'Tangerang', 'shift': 'Pagi'}, 'open_shift': null, 'history': [], 'max_accuracy_meters': 200}), 200);
+        }
         if (path.endsWith('/gate') && request.url.queryParameters['filter'] == null) {
           return http.Response(jsonEncode({'data': posted.isEmpty ? [pass] : []}), 200);
         }
@@ -364,6 +367,83 @@ void main() {
 
     expect(posted, ['/api/v1/gate/3/in']);
     expect(find.text('Tidak ada yang sedang di luar.'), findsOneWidget);
+
+    await tester.tap(find.text('Absen jaga'));
+    await tester.pumpAndSettle();
+    expect(find.text('Belum absen masuk'), findsOneWidget);
+    expect(find.text('Absen masuk jaga'), findsOneWidget);
+  });
+
+  testWidgets('requester edits a new repair report from the ticket detail', (tester) async {
+    usePhoneScreen(tester);
+    FlutterSecureStorage.setMockInitialValues({'token': '1|token', 'device_id': 'abc'});
+    final posted = <String, String>{};
+    final ticket = {
+      'id': 9, 'code': 'TKT/202611/0002', 'status': 'baru', 'status_label': 'Baru', 'priority': 'tinggi', 'priority_label': 'Tinggi',
+      'asset_type': 'mesin', 'asset_type_label': 'Mesin', 'asset_name': 'Kompresor', 'asset_code': 'KMP-01', 'location': 'Gudang', 'incident_date': '2026-11-02',
+      'asset_condition': 'terbatas', 'asset_condition_label': 'Terbatas', 'description': 'Tekanan angin turun terus.', 'impact': 'Pengecatan lambat', 'contact': 'Ext. 9',
+      'requester': 'Rina', 'requester_employee_id': 1, 'department': 'Produksi', 'method': null, 'method_label': null, 'diagnosis': null, 'plan': null, 'pic': null,
+      'pic_employee_id': null, 'target_date': null, 'is_overdue': false, 'work_done': null, 'test_result': null, 'actual_cost': null, 'photo_count': 0,
+      'created_at': '2026-11-02T08:00:00+07:00', 'updated_at': '2026-11-02T08:00:00+07:00', 'events': [],
+      'can': {'assess': false, 'work': false, 'verify': false, 'edit': true, 'cancel': true},
+    };
+    final session = Session(
+      api: ApiClient(client: MockClient((request) async {
+        final path = request.url.path;
+        if (path.endsWith('/me')) {
+          return http.Response(jsonEncode({'data': {...employee(mode: 'mesin'), 'can_use_repairs': true}}), 200);
+        }
+        if (path.endsWith('/repairs/options')) {
+          return http.Response(jsonEncode({
+            'can_submit': true, 'is_technician': false, 'can_submit_for_others': false, 'requesters': [], 'default_requester_id': 1,
+            'asset_types': [{'value': 'mesin', 'label': 'Mesin'}], 'priorities': [{'value': 'tinggi', 'label': 'Tinggi'}],
+            'conditions': [{'value': 'terbatas', 'label': 'Terbatas'}], 'methods': [], 'technicians': [], 'max_photos': 3,
+          }), 200);
+        }
+        if (path.endsWith('/repairs') && request.url.queryParameters['filter'] == 'berjalan') {
+          return http.Response(jsonEncode({'data': [ticket]}), 200);
+        }
+        if (path.endsWith('/repairs/9')) {
+          return http.Response(jsonEncode({'data': ticket}), 200);
+        }
+        if (request.method == 'POST') {
+          posted[path] = request.body;
+          return http.Response(jsonEncode({'data': ticket}), 200);
+        }
+        return http.Response(jsonEncode({'data': []}), 200);
+      })),
+    );
+    await session.init();
+
+    await tester.pumpWidget(CemerlangPeopleApp(session: session));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Tiket Perbaikan'), 200, scrollable: find.byType(Scrollable).first);
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -200));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Tiket Perbaikan'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Kompresor · KMP-01'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Ubah laporan'), 200, scrollable: find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
+    expect(find.text('Hapus / batalkan tiket'), findsOneWidget);
+
+    await tester.tap(find.text('Ubah laporan'));
+    await tester.pumpAndSettle();
+    expect(find.text('Kompresor'), findsOneWidget);
+    await tester.enterText(find.widgetWithText(TextFormField, 'Kompresor'), 'Kompresor 10 HP');
+    tester.testTextInput.hide();
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Simpan perubahan'), 300, scrollable: find.descendant(of: find.byType(ListView).last, matching: find.byType(Scrollable)).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Simpan perubahan'));
+    await tester.pumpAndSettle();
+
+    expect(posted.keys, ['/api/v1/repairs/9/update']);
+    final body = posted['/api/v1/repairs/9/update']!;
+    expect(body, contains('Kompresor 10 HP'));
+    expect(body, contains('name="asset_type"\r\n\r\nmesin'));
+    expect(body, contains('name="incident_date"\r\n\r\n2026-11-02'));
   });
 
   testWidgets('trial build lets the tester point the app to another server', (tester) async {
