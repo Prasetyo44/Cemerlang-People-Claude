@@ -59,6 +59,7 @@
                 @if ($line->deduction)<tr><td>Potongan{{ $line->deduction_note ? ' ('.$line->deduction_note.')' : '' }}</td><td class="right">{{ $rupiah($line->deduction) }}</td></tr>@endif
                 @if ($line->cooperative_deduction)<tr><td>Koperasi</td><td class="right">{{ $rupiah($line->cooperative_deduction) }}</td></tr>@endif
                 @if ($line->adjustment_deduction)<tr><td>Kelebihan bayar periode lalu</td><td class="right">{{ $rupiah($line->adjustment_deduction) }}</td></tr>@endif
+                @if ($line->loan_deduction)<tr><td>Cicilan kasbon</td><td class="right">{{ $rupiah($line->loan_deduction) }}</td></tr>@endif
                 <tr><th>Total potongan</th><th class="right">{{ $rupiah($line->totalDeductions()) }}</th></tr>
             </tbody>
         </table>

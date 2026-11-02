@@ -65,6 +65,8 @@ class _PayslipDetail extends StatelessWidget {
         money('PPh 21', 'pph21', deductions),
         money('Potongan', 'deduction', deductions, noteKey: 'deduction_note'),
         money('Koperasi', 'cooperative', deductions),
+        money('Kelebihan bayar lalu', 'adjustment', deductions),
+        money('Cicilan kasbon', 'loan', deductions),
         InfoRow('Total potongan', rupiah(deductions['total'] as num), bold: true),
         const Divider(height: 32),
         InfoRow('Gaji diterima', rupiah(item['net_pay'] as num), bold: true),
