@@ -16,6 +16,7 @@ import 'attendance_screen.dart';
 import 'notifications_screen.dart';
 import 'overtime_screen.dart';
 import 'payslip_screen.dart';
+import 'repair_screen.dart';
 import 'reimbursement_screen.dart';
 import 'requests_screen.dart';
 import 'visit_screen.dart';
@@ -224,6 +225,7 @@ class _HomeScreenState extends State<HomeScreen> {
       _Menu(Icons.storefront_outlined, 'Kunjungan', () => _push(const VisitScreen())),
       _Menu(Icons.payments_outlined, 'Slip Gaji', () => _push(const PayslipScreen())),
       _Menu(Icons.campaign_outlined, 'Pengumuman', () => _push(const AnnouncementsScreen())),
+      if (session.canUseRepairs) _Menu(Icons.build_outlined, 'Tiket Perbaikan', () => _push(const RepairScreen())),
     ];
     final onClock = widget.onOpenAttendance ?? () => _push(const AttendanceScreen());
 

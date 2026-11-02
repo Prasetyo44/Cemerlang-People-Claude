@@ -256,6 +256,72 @@ void main() {
     expect(find.text('Persetujuan'), findsWidgets);
   });
 
+  testWidgets('technician opens a repair ticket from the home menu and logs work with the PIC button', (tester) async {
+    usePhoneScreen(tester);
+    FlutterSecureStorage.setMockInitialValues({'token': '1|token', 'device_id': 'abc'});
+    final posted = <String>[];
+    final ticket = {
+      'id': 7, 'code': 'TKT/202611/0001', 'status': 'dikerjakan', 'status_label': 'Sedang dikerjakan', 'priority': 'tinggi', 'priority_label': 'Tinggi',
+      'asset_type_label': 'Mesin', 'asset_name': 'Mixer tinta 200 L', 'asset_code': 'MSN-03', 'location': 'Lantai produksi', 'incident_date': '2026-11-02',
+      'asset_condition_label': 'Terbatas', 'description': 'Motor berbunyi keras.', 'impact': 'Produksi tertunda', 'contact': 'Ext. 214',
+      'requester': 'Rina', 'department': 'Produksi', 'method': 'perbaiki_sendiri', 'method_label': 'Perbaiki sendiri', 'diagnosis': 'Bearing aus.',
+      'plan': 'Ganti bearing.', 'pic': 'Hendra', 'pic_employee_id': 10, 'target_date': '2026-11-04', 'is_overdue': false, 'work_done': null,
+      'test_result': null, 'actual_cost': null, 'photo_count': 1, 'created_at': '2026-11-02T08:00:00+07:00', 'updated_at': '2026-11-02T09:00:00+07:00',
+      'events': [{'action': 'Keputusan: Perbaiki sendiri', 'note': 'PIC Hendra', 'actor': 'Hendra', 'at': '2026-11-02T09:00:00+07:00'}],
+      'can': {'assess': true, 'work': true, 'verify': false, 'cancel': false},
+    };
+    final session = Session(
+      api: ApiClient(client: MockClient((request) async {
+        final path = request.url.path;
+        if (path.endsWith('/me')) {
+          return http.Response(jsonEncode({'data': {...employee(mode: 'mesin'), 'can_use_repairs': true}}), 200);
+        }
+        if (path.endsWith('/repairs/options')) {
+          return http.Response(jsonEncode({'can_submit': true, 'is_technician': true, 'asset_types': [], 'priorities': [], 'conditions': [], 'methods': [], 'technicians': [], 'max_photos': 3}), 200);
+        }
+        if (path.endsWith('/repairs') && request.url.queryParameters['filter'] == 'berjalan') {
+          return http.Response(jsonEncode({'data': [ticket]}), 200);
+        }
+        if (path.endsWith('/repairs/7')) {
+          return http.Response(jsonEncode({'data': ticket}), 200);
+        }
+        if (request.method == 'POST') {
+          posted.add(path);
+          return http.Response(jsonEncode({'data': ticket}), 200);
+        }
+        return http.Response(jsonEncode({'data': []}), 200);
+      })),
+    );
+    await session.init();
+
+    await tester.pumpWidget(CemerlangPeopleApp(session: session));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Tiket Perbaikan'), 200, scrollable: find.byType(Scrollable).first);
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -200));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Tiket Perbaikan'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Mixer tinta 200 L · MSN-03'), findsOneWidget);
+    expect(find.text('Lapor kerusakan'), findsOneWidget);
+
+    await tester.tap(find.text('Mixer tinta 200 L · MSN-03'));
+    await tester.pumpAndSettle();
+    expect(find.text('Bearing aus.'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Ubah penanganan / PIC'), 200, scrollable: find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
+    expect(find.text('Catat pengerjaan + foto'), findsOneWidget);
+    expect(find.text('Ubah penanganan / PIC'), findsOneWidget);
+
+    await tester.tap(find.text('Catat pengerjaan + foto'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField), 'Bearing dilepas');
+    await tester.tap(find.text('Simpan catatan'));
+    await tester.pumpAndSettle();
+
+    expect(posted, ['/api/v1/repairs/7/progress']);
+  });
+
   testWidgets('trial build lets the tester point the app to another server', (tester) async {
     usePhoneScreen(tester);
     FlutterSecureStorage.setMockInitialValues({});

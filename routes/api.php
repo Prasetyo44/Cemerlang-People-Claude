@@ -13,6 +13,7 @@ use App\Http\Controllers\Api\V1\OvertimeController;
 use App\Http\Controllers\Api\V1\PayslipController;
 use App\Http\Controllers\Api\V1\ProfileController;
 use App\Http\Controllers\Api\V1\ReimbursementController;
+use App\Http\Controllers\Api\V1\RepairTicketController;
 use App\Http\Middleware\AuthenticateMachine;
 use App\Http\Middleware\EnsureDeviceIsBound;
 use Illuminate\Support\Facades\Route;
@@ -61,6 +62,16 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
 
         Route::get('payslips', [PayslipController::class, 'index'])->name('payslips.index');
         Route::get('payslips/{payrollLine}', [PayslipController::class, 'show'])->name('payslips.show');
+
+        Route::get('repairs/options', [RepairTicketController::class, 'options'])->name('repairs.options');
+        Route::get('repairs', [RepairTicketController::class, 'index'])->name('repairs.index');
+        Route::post('repairs', [RepairTicketController::class, 'store'])->name('repairs.store');
+        Route::get('repairs/{repairTicket}', [RepairTicketController::class, 'show'])->name('repairs.show');
+        Route::post('repairs/{repairTicket}/assess', [RepairTicketController::class, 'assess'])->name('repairs.assess');
+        Route::post('repairs/{repairTicket}/progress', [RepairTicketController::class, 'progress'])->name('repairs.progress');
+        Route::post('repairs/{repairTicket}/complete', [RepairTicketController::class, 'complete'])->name('repairs.complete');
+        Route::post('repairs/{repairTicket}/verify', [RepairTicketController::class, 'verify'])->name('repairs.verify');
+        Route::post('repairs/{repairTicket}/cancel', [RepairTicketController::class, 'cancel'])->name('repairs.cancel');
 
         Route::get('approvals', [ApprovalController::class, 'index'])->name('approvals.index');
         Route::post('approvals/{approvalStep}/approve', [ApprovalController::class, 'approve'])->name('approvals.approve');

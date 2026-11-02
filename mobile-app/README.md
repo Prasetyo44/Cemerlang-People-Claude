@@ -10,6 +10,7 @@ Aplikasi karyawan (Flutter) yang terhubung ke API HRIS (`/api/v1`). Fitur:
 - Reimbursement dengan beberapa nota dan foto nota.
 - Kunjungan customer / dinas luar: foto kamera di lokasi, GPS, kegiatan Sales Retail, hasil, dan tindak lanjut.
 - Slip gaji yang sudah dikonfirmasi Direksi.
+- Tiket perbaikan (sejak 1.3.0): Kepala melapor kerusakan dengan foto; teknisi Maintenance menentukan penanganan dan PIC, mencatat pengerjaan + foto, dan melaporkan hasil; pemohon menerima atau mengembalikan hasilnya.
 
 ## Mendapatkan APK tanpa memasang apa pun
 

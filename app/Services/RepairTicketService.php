@@ -207,12 +207,22 @@ class RepairTicketService
             && ($user->employee?->id === $ticket->pic_employee_id || $user->hasRole(User::ROLE_SUPER_ADMIN));
     }
 
-    public function addProgress(RepairTicket $ticket, User $actor, string $note): void
+    /**
+     * @param  list<UploadedFile>  $photos  Foto kondisi saat dikerjakan (boleh kosong)
+     */
+    public function addProgress(RepairTicket $ticket, User $actor, string $note, array $photos = []): void
     {
         $this->ensure($this->canWork($ticket, $actor), 'Hanya PIC yang ditunjuk yang bisa mencatat perkembangan.');
         $this->ensure(mb_strlen(trim($note)) >= 5, 'Isi catatan perkembangan minimal 5 karakter.');
+        $this->ensure(count($photos) <= self::MAX_PHOTOS, 'Maksimal '.self::MAX_PHOTOS.' foto per catatan.');
 
-        $this->log($ticket, $actor, 'Perkembangan pekerjaan', trim($note));
+        DB::transaction(function () use ($ticket, $actor, $note, $photos): void {
+            foreach ($photos as $photo) {
+                $this->attachments->store($ticket, $photo, $actor);
+            }
+
+            $this->log($ticket, $actor, 'Perkembangan pekerjaan', trim($note).($photos === [] ? '' : ' · '.count($photos).' foto'));
+        });
     }
 
     /**

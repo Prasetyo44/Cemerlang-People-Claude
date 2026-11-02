@@ -30,6 +30,9 @@ class Session extends ChangeNotifier {
 
   bool get canSubmitOvertime => employee?['can_submit_overtime'] == true;
 
+  /// Kepala ke atas, HRD/GA, dan teknisi Maintenance memakai menu Tiket Perbaikan.
+  bool get canUseRepairs => employee?['can_use_repairs'] == true;
+
   Future<void> init() async {
     var deviceId = await _storage.read(key: 'device_id');
     if (deviceId == null) {
