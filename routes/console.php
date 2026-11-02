@@ -12,3 +12,6 @@ Schedule::command('absensi:tutup-hari')->dailyAt('07:00')->withoutOverlapping();
 
 // Tiap 15 menit: ingatkan yang sudah lewat 1 jam dari jam pulang shift tapi belum absen pulang.
 Schedule::command('absensi:ingatkan-pulang')->everyFifteenMinutes()->withoutOverlapping();
+
+// Tiap malam: cadangan database + file unggahan, disimpan 14 hari (menu Sistem > Cadangan Data).
+Schedule::command('cadangan:buat')->dailyAt('01:30')->withoutOverlapping();

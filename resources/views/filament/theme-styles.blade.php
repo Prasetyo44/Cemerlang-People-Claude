@@ -168,6 +168,9 @@
     .cp-span-2 { grid-column: span 2; }
     .cp-muted { color: var(--gray-500); font-size: .875rem; }
     .cp-strong { font-weight: 500; }
+    .cp-backup-list { display: grid; }
+    .cp-backup-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .9rem 0; border-bottom: 1px solid var(--cp-line); }
+    .cp-backup-row:last-child { border-bottom: 0; }
     .cp-guard-actions { margin-top: 1.5rem; }
     .cp-full { width: 100%; justify-content: center; padding-block: .875rem; }
     .cp-error { margin-top: .75rem; font-size: .875rem; color: var(--danger-600); }
