@@ -11,6 +11,7 @@ use App\Enums\RepairMethod;
 use App\Enums\RepairPriority;
 use App\Enums\RepairTicketStatus;
 use App\Exceptions\BusinessRuleException;
+use App\Filament\Resources\PurchaseRequests\Pages\CreatePurchaseRequest;
 use App\Filament\Resources\PurchaseRequests\Pages\ListPurchaseRequests;
 use App\Filament\Resources\PurchaseRequests\Pages\ViewPurchaseRequest;
 use App\Filament\Resources\PurchaseRequests\PurchaseRequestResource;
@@ -229,8 +230,17 @@ class PurchaseTest extends TestCase
     {
         $this->actingAs($this->manager->user);
         Livewire::test(ListPurchaseRequests::class)
-            ->callAction('create', data: $this->purchaseData())
-            ->assertHasNoActionErrors();
+            ->assertActionHasUrl('create', PurchaseRequestResource::getUrl('create'));
+
+        $this->get(PurchaseRequestResource::getUrl('create'))
+            ->assertOk()
+            ->assertSee('Barang yang dibeli');
+
+        Livewire::test(CreatePurchaseRequest::class)
+            ->fillForm($this->purchaseData())
+            ->call('submit')
+            ->assertHasNoFormErrors()
+            ->assertRedirect();
 
         $purchase = PurchaseRequest::query()->sole();
         $this->assertCount(1, $purchase->lines);

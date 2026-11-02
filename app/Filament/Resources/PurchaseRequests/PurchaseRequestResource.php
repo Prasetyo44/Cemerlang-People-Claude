@@ -2,10 +2,10 @@
 
 namespace App\Filament\Resources\PurchaseRequests;
 
-use App\Enums\PurchaseCategory;
 use App\Enums\PurchaseStatus;
 use App\Enums\RepairMethod;
 use App\Enums\RepairTicketStatus;
+use App\Filament\Resources\PurchaseRequests\Pages\CreatePurchaseRequest;
 use App\Filament\Resources\PurchaseRequests\Pages\ListPurchaseRequests;
 use App\Filament\Resources\PurchaseRequests\Pages\ViewPurchaseRequest;
 use App\Filament\Resources\RepairTickets\RepairTicketResource;
@@ -22,10 +22,8 @@ use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Repeater;
-use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
-use Filament\Forms\Components\Toggle;
 use Filament\Infolists\Components\RepeatableEntry;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Notifications\Notification;
@@ -205,42 +203,7 @@ class PurchaseRequestResource extends Resource
         return Action::make('create')
             ->label('Ajukan purchase')
             ->icon(Heroicon::OutlinedShoppingCart)
-            ->modalHeading('Pengajuan pembelian nonbahan baku')
-            ->modalDescription('Perlu persetujuan Kepala Anda, lalu GM/Direksi, sebelum diproses HRD/GA.')
-            ->modalWidth('5xl')
-            ->schema([
-                Grid::make(3)->schema([
-                    TextInput::make('purpose')->label('Tujuan kebutuhan')->required()->minLength(5)->maxLength(255)->columnSpan(2),
-                    DatePicker::make('needed_date')->label('Dibutuhkan tanggal')->minDate(today())->default(today()->addWeek())->required(),
-                    TextInput::make('delivery_location')->label('Lokasi penerimaan')->required()->minLength(3)->maxLength(255),
-                    TextInput::make('vendor_suggestion')->label('Saran vendor (opsional)')->maxLength(255),
-                    TextInput::make('vendor_url')->label('Tautan produk (opsional)')->url()->maxLength(255),
-                    Select::make('repair_ticket_id')->label('Untuk tiket perbaikan (opsional)')
-                        ->options(fn (): array => self::linkableTicketOptions())
-                        ->helperText('Hanya tiket yang diputuskan Maintenance untuk pengadaan.'),
-                    TextInput::make('extra_cost')->label('Ongkir/pemasangan/biaya lain')->prefix('Rp')->integer()->minValue(0)->default(0),
-                    Toggle::make('is_urgent')->label('Mendesak')->inline(false),
-                ]),
-                Repeater::make('lines')->label('Barang')->required()->minItems(1)->maxItems(PurchaseService::MAX_LINES)
-                    ->defaultItems(1)->addActionLabel('Tambah barang')->columns(6)->reorderable(false)
-                    ->schema([
-                        TextInput::make('name')->label('Nama barang')->required()->minLength(2)->maxLength(255)->columnSpan(2),
-                        Select::make('category')->label('Kategori')->options(PurchaseCategory::class)->required()->columnSpan(2),
-                        TextInput::make('quantity')->label('Jumlah')->numeric()->minValue(0.01)->default(1)->required(),
-                        TextInput::make('unit')->label('Satuan')->required()->maxLength(30)->default('unit'),
-                        TextInput::make('specification')->label('Spesifikasi')->maxLength(255)->columnSpan(4),
-                        TextInput::make('unit_price')->label('Harga satuan')->prefix('Rp')->integer()->minValue(0)->required()->columnSpan(2),
-                    ]),
-                FileUpload::make('photos')->label('Foto/penawaran produk (opsional)')
-                    ->multiple()->maxFiles(PurchaseService::MAX_PHOTOS)->maxSize(2048)->image()->storeFiles(false),
-            ])
-            ->action(function (array $data, PurchaseService $service, Action $action): void {
-                $purchase = $service->submit([...$data, 'lines' => array_values($data['lines'])], self::uploaded($data), auth()->user());
-                Notification::make()->title("Purchase {$purchase->code} diajukan")
-                    ->body('Menunggu '.($purchase->status === PurchaseStatus::AwaitingSupervisor ? $purchase->supervisor->name : $purchase->finalApprover->name).'.')
-                    ->success()->send();
-                $action->redirect(self::getUrl('view', ['record' => $purchase]));
-            });
+            ->url(fn (): string => self::getUrl('create'));
     }
 
     /**
@@ -341,7 +304,7 @@ class PurchaseRequestResource extends Resource
     /**
      * @return array<int, string>
      */
-    private static function linkableTicketOptions(): array
+    public static function linkableTicketOptions(): array
     {
         return RepairTicketResource::getEloquentQuery()
             ->where('method', RepairMethod::Procurement)
@@ -366,6 +329,7 @@ class PurchaseRequestResource extends Resource
     {
         return [
             'index' => ListPurchaseRequests::route('/'),
+            'create' => CreatePurchaseRequest::route('/ajukan'),
             'view' => ViewPurchaseRequest::route('/{record}'),
         ];
     }
