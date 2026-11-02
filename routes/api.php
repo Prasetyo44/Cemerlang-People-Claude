@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\V1\AttendanceController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\CustomerVisitController;
 use App\Http\Controllers\Api\V1\EmployeeRequestController;
+use App\Http\Controllers\Api\V1\GatePassController;
 use App\Http\Controllers\Api\V1\LeaveTypeController;
 use App\Http\Controllers\Api\V1\MachineLogController;
 use App\Http\Controllers\Api\V1\NotificationController;
@@ -16,6 +17,7 @@ use App\Http\Controllers\Api\V1\ReimbursementController;
 use App\Http\Controllers\Api\V1\RepairTicketController;
 use App\Http\Middleware\AuthenticateMachine;
 use App\Http\Middleware\EnsureDeviceIsBound;
+use App\Http\Middleware\EnsureEmployeeAccount;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->name('api.v1.')->group(function () {
@@ -29,15 +31,23 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         Route::post('auth/logout', [AuthController::class, 'logout'])->name('auth.logout');
         Route::get('me', [ProfileController::class, 'show'])->name('me');
 
-        Route::get('attendances', [AttendanceController::class, 'index'])->name('attendances.index');
-        Route::post('attendances/clock', [AttendanceController::class, 'clock'])->name('attendances.clock');
-
-        Route::get('announcements', [AnnouncementController::class, 'index'])->name('announcements.index');
-
         Route::get('notifications', [NotificationController::class, 'index'])->name('notifications.index');
         Route::post('notifications/read-all', [NotificationController::class, 'readAll'])->name('notifications.read-all');
         Route::post('notifications/{notification}/read', [NotificationController::class, 'read'])->name('notifications.read');
         Route::post('notifications/push-token', [NotificationController::class, 'registerPushToken'])->name('notifications.push-token');
+
+        Route::get('gate/options', [GatePassController::class, 'options'])->name('gate.options');
+        Route::get('gate/permits', [GatePassController::class, 'permits'])->name('gate.permits');
+        Route::get('gate', [GatePassController::class, 'index'])->name('gate.index');
+        Route::post('gate/out', [GatePassController::class, 'checkOut'])->name('gate.out');
+        Route::post('gate/{gatePass}/in', [GatePassController::class, 'checkIn'])->name('gate.in');
+    });
+
+    Route::middleware(['auth:sanctum', EnsureDeviceIsBound::class, EnsureEmployeeAccount::class])->group(function () {
+        Route::get('attendances', [AttendanceController::class, 'index'])->name('attendances.index');
+        Route::post('attendances/clock', [AttendanceController::class, 'clock'])->name('attendances.clock');
+
+        Route::get('announcements', [AnnouncementController::class, 'index'])->name('announcements.index');
 
         Route::get('leave-types', [LeaveTypeController::class, 'index'])->name('leave-types.index');
 

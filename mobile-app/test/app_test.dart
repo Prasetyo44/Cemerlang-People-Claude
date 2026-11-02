@@ -48,7 +48,7 @@ void main() {
 
     await tester.pumpWidget(CemerlangPeopleApp(session: session));
     await tester.pumpAndSettle();
-    expect(find.text('Masuk dengan NIK atau email kantor'), findsOneWidget);
+    expect(find.text('Masuk dengan NIK, email kantor, atau kode petugas security'), findsOneWidget);
 
     await tester.tap(find.text('Masuk'));
     await tester.pump();
@@ -320,6 +320,50 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(posted, ['/api/v1/repairs/7/progress']);
+  });
+
+  testWidgets('security guard sees who is outside and records the return', (tester) async {
+    usePhoneScreen(tester);
+    FlutterSecureStorage.setMockInitialValues({'token': '1|token', 'device_id': 'abc'});
+    final posted = <String>[];
+    final pass = {
+      'id': 3, 'code': 'GTP/202611/0003', 'kind': 'dinas_luar', 'kind_label': 'Dinas luar', 'person_name': 'Agus Salim', 'department': 'Sales Retail',
+      'permit_code': null, 'without_permit': true, 'vehicle_type': 'motor', 'vehicle_label': 'Motor', 'needs_cabin_photo': false, 'is_company_vehicle': false,
+      'vehicle_plate': 'B 3321 TTA', 'driver_name': null, 'delivery_note_number': null, 'destination': 'Toko cat Cikarang', 'purpose': 'Kunjungan',
+      'goods': null, 'out_at': '2026-11-04T09:05:00+07:00', 'in_at': null, 'is_outside': true, 'photo_count': 1,
+    };
+    final session = Session(
+      api: ApiClient(client: MockClient((request) async {
+        final path = request.url.path;
+        if (path.endsWith('/me')) {
+          return http.Response(jsonEncode({'data': null, 'guard': {'id': 1, 'code': 'GAS-0112', 'name': 'Slamet Riyadi', 'vendor': 'PT Garda', 'branch': 'Tangerang'}}), 200);
+        }
+        if (path.endsWith('/gate') && request.url.queryParameters['filter'] == null) {
+          return http.Response(jsonEncode({'data': posted.isEmpty ? [pass] : []}), 200);
+        }
+        if (request.method == 'POST') {
+          posted.add(path);
+          return http.Response(jsonEncode({'data': {...pass, 'is_outside': false}}), 200);
+        }
+        return http.Response(jsonEncode({'data': []}), 200);
+      })),
+    );
+    await session.init();
+
+    await tester.pumpWidget(CemerlangPeopleApp(session: session));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Pos Security'), findsOneWidget);
+    expect(find.text('Agus Salim'), findsOneWidget);
+    expect(find.text('Tanpa izin di sistem, HRD sudah diberi tahu'), findsOneWidget);
+
+    await tester.tap(find.text('Catat kembali'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Simpan, sudah kembali'));
+    await tester.pumpAndSettle();
+
+    expect(posted, ['/api/v1/gate/3/in']);
+    expect(find.text('Tidak ada yang sedang di luar.'), findsOneWidget);
   });
 
   testWidgets('trial build lets the tester point the app to another server', (tester) async {

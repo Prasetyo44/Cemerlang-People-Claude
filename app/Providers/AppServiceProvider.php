@@ -16,6 +16,7 @@ use App\Models\Employee;
 use App\Models\EmployeeLoan;
 use App\Models\EmployeePayrollProfile;
 use App\Models\EmployeeRequest;
+use App\Models\GatePass;
 use App\Models\Holiday;
 use App\Models\HrLetter;
 use App\Models\InventoryItem;
@@ -47,6 +48,7 @@ use App\Policies\EmployeeLoanPolicy;
 use App\Policies\EmployeePayrollProfilePolicy;
 use App\Policies\EmployeePolicy;
 use App\Policies\EmployeeRequestPolicy;
+use App\Policies\GatePassPolicy;
 use App\Policies\HrdManagedPolicy;
 use App\Policies\HrLetterPolicy;
 use App\Policies\InventoryItemPolicy;
@@ -102,6 +104,7 @@ class AppServiceProvider extends ServiceProvider
             'repair_ticket' => RepairTicket::class,
             'purchase_request' => PurchaseRequest::class,
             'candidate' => Candidate::class,
+            'gate_pass' => GatePass::class,
         ]);
 
         foreach ([Branch::class, Department::class, Position::class, Shift::class, Holiday::class, LeaveType::class, LeaveBalance::class, ApprovalRule::class, CollectiveLeave::class, StationeryItem::class, KpiTemplate::class, Candidate::class, SecurityGuard::class, SecurityAttendance::class, PeriodLock::class] as $model) {
@@ -120,6 +123,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(PayrollAdjustment::class, PayrollAdjustmentPolicy::class);
         Gate::policy(EmployeeLoan::class, EmployeeLoanPolicy::class);
         Gate::policy(HrLetter::class, HrLetterPolicy::class);
+        Gate::policy(GatePass::class, GatePassPolicy::class);
         Gate::policy(AttendanceMachine::class, SuperAdminPolicy::class);
         Gate::policy(Employee::class, EmployeePolicy::class);
         Gate::policy(Attendance::class, AttendancePolicy::class);

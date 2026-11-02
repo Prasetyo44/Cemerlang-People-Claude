@@ -134,11 +134,11 @@ class _LoginScreenState extends State<LoginScreen> {
                                 children: [
                                   Text('Selamat datang', style: theme.textTheme.headlineMedium),
                                   const SizedBox(height: 4),
-                                  const Text('Masuk dengan NIK atau email kantor', style: TextStyle(color: AppTheme.muted)),
+                                  const Text('Masuk dengan NIK, email kantor, atau kode petugas security', style: TextStyle(color: AppTheme.muted)),
                                   const SizedBox(height: 24),
                                   TextFormField(
                                     controller: _login,
-                                    decoration: const InputDecoration(labelText: 'NIK atau email', prefixIcon: Icon(Icons.badge_outlined)),
+                                    decoration: const InputDecoration(labelText: 'NIK / email / kode security', prefixIcon: Icon(Icons.badge_outlined)),
                                     textInputAction: TextInputAction.next,
                                     autofillHints: const [AutofillHints.username],
                                     validator: requiredText,

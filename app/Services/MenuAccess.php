@@ -8,6 +8,7 @@ use App\Models\Candidate;
 use App\Models\CustomerVisit;
 use App\Models\EmployeePayrollProfile;
 use App\Models\EmployeeRequest;
+use App\Models\GatePass;
 use App\Models\InventoryItem;
 use App\Models\InventoryLoan;
 use App\Models\KpiTemplate;
@@ -51,7 +52,7 @@ class MenuAccess
         'purchase' => ['label' => 'Purchase', 'models' => [PurchaseRequest::class]],
         'performance' => ['label' => 'Penilaian kinerja', 'models' => [PerformanceReview::class, KpiTemplate::class]],
         'recruitment' => ['label' => 'Rekrutmen', 'models' => [Candidate::class]],
-        'security' => ['label' => 'Security pihak ketiga', 'models' => [SecurityGuard::class, SecurityAttendance::class]],
+        'security' => ['label' => 'Security: petugas, absen jaga & keluar-masuk', 'models' => [SecurityGuard::class, SecurityAttendance::class, GatePass::class]],
         'payroll' => ['label' => 'Penggajian & koreksi gaji', 'models' => [PayrollRun::class, PayrollAdjustment::class, EmployeePayrollProfile::class]],
         'payslips' => ['label' => 'Slip gaji saya', 'models' => []],
     ];

@@ -62,7 +62,9 @@ class RemoteListState extends State<RemoteList> {
 
   Future<void> reload() async {
     final future = widget.load();
-    setState(() => _items = future);
+    setState(() {
+      _items = future;
+    });
     try {
       await future;
     } on Object {
