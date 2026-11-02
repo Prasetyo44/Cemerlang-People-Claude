@@ -56,11 +56,20 @@ class RepairTicketController extends Controller
 
     public function options(Request $request): JsonResponse
     {
+        /** @var User $user */
+        $user = $request->user();
+        $forOthers = RepairTicketService::canSubmitForOthers($user);
         $enum = fn (array $cases): array => array_map(fn ($case): array => ['value' => $case->value, 'label' => $case->getLabel()], $cases);
 
         return response()->json([
-            'can_submit' => RepairTicketService::canSubmit($request->user()),
-            'is_technician' => RepairTicketService::isHandler($request->user()),
+            'can_submit' => RepairTicketService::canSubmit($user),
+            'is_technician' => RepairTicketService::isHandler($user),
+            'can_submit_for_others' => $forOthers,
+            'requesters' => $forOthers
+                ? RepairTicketService::requesterOptions()->with('department')->orderBy('name')->get()
+                    ->map(fn (Employee $employee): array => ['id' => $employee->id, 'name' => $employee->name.($employee->department ? ' · '.$employee->department->name : '')])->values()
+                : [],
+            'default_requester_id' => RepairTicketService::isTechnician($user) ? ($user->employee?->supervisor_id ?? $user->employee?->id) : $user->employee?->id,
             'asset_types' => $enum(RepairAssetType::cases()),
             'priorities' => $enum(RepairPriority::cases()),
             'conditions' => $enum(RepairAssetCondition::cases()),
@@ -80,7 +89,27 @@ class RepairTicketController extends Controller
 
     public function store(Request $request): JsonResponse
     {
-        $data = $request->validate([
+        $ticket = $this->service->submit($this->validatedReport($request), $request->file('photos', []), $request->user());
+
+        return $this->detail($ticket)->response()->setStatusCode(201);
+    }
+
+    /**
+     * Ubah laporan yang belum diperiksa Maintenance. Foto yang dikirim ditambahkan ke foto sebelumnya.
+     */
+    public function update(Request $request, RepairTicket $repairTicket): RepairTicketResource
+    {
+        $this->service->update($repairTicket, $this->validatedReport($request), $request->file('photos', []), $request->user());
+
+        return $this->detail($repairTicket);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function validatedReport(Request $request): array
+    {
+        return $request->validate([
             'asset_type' => ['required', Rule::enum(RepairAssetType::class)],
             'asset_name' => ['required', 'string', 'max:150'],
             'asset_code' => ['required', 'string', 'max:60'],
@@ -91,12 +120,9 @@ class RepairTicketController extends Controller
             'description' => ['required', 'string', 'max:2000'],
             'impact' => ['required', 'string', 'max:1000'],
             'contact' => ['required', 'string', 'max:100'],
+            'requester_employee_id' => ['nullable', 'integer'],
             ...$this->photoRules(),
         ]);
-
-        $ticket = $this->service->submit($data, $request->file('photos', []), $request->user());
-
-        return $this->detail($ticket)->response()->setStatusCode(201);
     }
 
     public function assess(Request $request, RepairTicket $repairTicket): RepairTicketResource

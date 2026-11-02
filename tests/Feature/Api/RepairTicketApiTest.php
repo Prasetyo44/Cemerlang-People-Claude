@@ -113,6 +113,49 @@ class RepairTicketApiTest extends TestCase
             ->assertJsonStructure(['message']);
     }
 
+    public function test_requester_edits_and_cancels_a_new_report_from_the_phone(): void
+    {
+        $ticket = $this->asEmployee($this->head)->postJson(route('api.v1.repairs.store'), $this->ticketData())
+            ->assertCreated()->assertJsonPath('data.can.edit', true)->json('data.id');
+
+        $this->asEmployee($this->head)
+            ->post(route('api.v1.repairs.update', $ticket), [...$this->ticketData(), 'asset_name' => 'Mixer tinta 300 L', 'photos' => [UploadedFile::fake()->image('baru.jpg')]], ['Accept' => 'application/json'])
+            ->assertOk()
+            ->assertJsonPath('data.asset_name', 'Mixer tinta 300 L')
+            ->assertJsonPath('data.photo_count', 1)
+            ->assertJsonFragment(['action' => 'Laporan diubah']);
+
+        $this->asEmployee($this->staff)->postJson(route('api.v1.repairs.update', $ticket), $this->ticketData())->assertUnprocessable();
+
+        $this->asEmployee($this->head)->postJson(route('api.v1.repairs.cancel', $ticket), ['note' => 'Ternyata sudah normal'])
+            ->assertOk()->assertJsonPath('data.status', RepairTicketStatus::Cancelled->value)->assertJsonPath('data.can.edit', false);
+        $this->asEmployee($this->head)->postJson(route('api.v1.repairs.update', $ticket), $this->ticketData())->assertUnprocessable();
+    }
+
+    public function test_technician_reports_on_behalf_of_the_area_head_and_can_still_be_the_pic(): void
+    {
+        $this->asEmployee($this->technician)->getJson(route('api.v1.repairs.options'))
+            ->assertOk()->assertJsonPath('can_submit_for_others', true)->assertJsonFragment(['id' => $this->head->id]);
+        $this->asEmployee($this->head)->getJson(route('api.v1.repairs.options'))->assertJsonPath('can_submit_for_others', false)->assertJsonPath('requesters', []);
+
+        $ticket = $this->asEmployee($this->technician)->postJson(route('api.v1.repairs.store'), [...$this->ticketData(), 'requester_employee_id' => $this->head->id])
+            ->assertCreated()
+            ->assertJsonPath('data.requester_employee_id', $this->head->id)
+            ->assertJsonPath('data.can.edit', true)
+            ->json('data.id');
+
+        $this->asEmployee($this->technician)->postJson(route('api.v1.repairs.assess', $ticket), [
+            'method' => RepairMethod::InHouse->value,
+            'diagnosis' => 'Bearing motor aus dan kering.',
+            'plan' => 'Ganti bearing lalu uji putaran.',
+            'pic_employee_id' => $this->technician->id,
+            'target_date' => today()->addDay()->toDateString(),
+        ])->assertOk()->assertJsonPath('data.can.edit', false);
+
+        $this->asEmployee($this->head)->postJson(route('api.v1.repairs.store'), [...$this->ticketData(), 'requester_employee_id' => $this->staff->id])
+            ->assertUnprocessable();
+    }
+
     private function employee(PositionLevel $level, Department $department): Employee
     {
         return Employee::factory()->create([

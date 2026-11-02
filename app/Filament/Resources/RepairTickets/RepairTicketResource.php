@@ -201,22 +201,7 @@ class RepairTicketResource extends Resource
             ->modalHeading('Permintaan perbaikan')
             ->modalDescription('Nama pemohon, departemen, nomor tiket, dan waktu pengajuan dicatat otomatis.')
             ->modalWidth('3xl')
-            ->schema([
-                Grid::make(3)->schema([
-                    Select::make('asset_type')->label('Jenis aset')->options(RepairAssetType::class)->required(),
-                    TextInput::make('asset_name')->label('Nama alat/mesin/kendaraan')->required()->minLength(3)->maxLength(255),
-                    TextInput::make('asset_code')->label('Kode aset/nomor seri/nomor polisi')->required()->minLength(2)->maxLength(100),
-                    TextInput::make('location')->label('Lokasi aset')->required()->minLength(3)->maxLength(255),
-                    DatePicker::make('incident_date')->label('Tanggal kejadian')->default(today())->maxDate(today())->required(),
-                    TextInput::make('contact')->label('Kontak yang bisa dihubungi')->required()->minLength(3)->maxLength(100)
-                        ->default(fn (): ?string => auth()->user()->employee?->phone),
-                    Select::make('priority')->label('Prioritas')->options(RepairPriority::class)->default(RepairPriority::Normal)->required(),
-                    Select::make('asset_condition')->label('Kondisi aset')->options(RepairAssetCondition::class)->required()->columnSpan(2),
-                ]),
-                Textarea::make('description')->label('Keluhan, gejala, dan kronologi kerusakan')->required()->minLength(10)->maxLength(2000),
-                Textarea::make('impact')->label('Dampak pada pekerjaan dan tindakan awal')->required()->minLength(5)->maxLength(2000),
-                self::photosField('Foto kerusakan (opsional)'),
-            ])
+            ->schema(self::reportFields('Foto kerusakan (opsional)'))
             ->action(function (array $data, RepairTicketService $service, Action $action): void {
                 $ticket = $service->submit($data, self::uploaded($data), auth()->user());
                 Notification::make()->title("Tiket {$ticket->code} terkirim ke Maintenance")->success()->send();
@@ -302,6 +287,17 @@ class RepairTicketResource extends Resource
                     $service()->verify($record, auth()->user(), $accepted, $data['note']);
                     $done($accepted ? 'Tiket selesai' : 'Tiket dikembalikan ke Maintenance');
                 }),
+            Action::make('edit')->label('Ubah laporan')->icon(Heroicon::OutlinedPencilSquare)->color('gray')
+                ->visible(fn (RepairTicket $record): bool => $service()->canEdit($record, auth()->user()))
+                ->modalWidth('3xl')
+                ->fillForm(fn (RepairTicket $record): array => [
+                    ...$record->only(['requester_employee_id', 'asset_type', 'asset_name', 'asset_code', 'location', 'incident_date', 'priority', 'asset_condition', 'description', 'impact', 'contact']),
+                ])
+                ->schema(fn (): array => self::reportFields('Tambah foto (opsional)'))
+                ->action(function (RepairTicket $record, array $data) use ($service, $done): void {
+                    $service()->update($record, $data, self::uploaded($data), auth()->user());
+                    $done('Laporan diperbarui');
+                }),
             Action::make('cancel')->label('Batalkan tiket')->icon(Heroicon::OutlinedNoSymbol)->color('gray')
                 ->visible(fn (RepairTicket $record): bool => $service()->canCancel($record, auth()->user()))
                 ->schema([$note('Alasan pembatalan')])
@@ -309,6 +305,35 @@ class RepairTicketResource extends Resource
                     $service()->cancel($record, auth()->user(), $data['note']);
                     $done('Tiket dibatalkan');
                 }),
+        ];
+    }
+
+    /**
+     * @return array<int, mixed>
+     */
+    private static function reportFields(string $photoLabel): array
+    {
+        return [
+            Select::make('requester_employee_id')->label('Pemohon / pemilik area yang memeriksa hasil')
+                ->helperText('Untuk teknisi atau HRD yang mencatat laporan atas nama orang lain. Kosongkan bila Anda sendiri pemohonnya.')
+                ->visible(fn (): bool => RepairTicketService::canSubmitForOthers(auth()->user()))
+                ->options(fn (): array => RepairTicketService::requesterOptions()->orderBy('name')->pluck('name', 'id')->all())
+                ->default(fn (): ?int => RepairTicketService::isTechnician(auth()->user()) ? auth()->user()->employee?->supervisor_id : null)
+                ->searchable(),
+            Grid::make(3)->schema([
+                Select::make('asset_type')->label('Jenis aset')->options(RepairAssetType::class)->required(),
+                TextInput::make('asset_name')->label('Nama alat/mesin/kendaraan')->required()->minLength(3)->maxLength(255),
+                TextInput::make('asset_code')->label('Kode aset/nomor seri/nomor polisi')->required()->minLength(2)->maxLength(100),
+                TextInput::make('location')->label('Lokasi aset')->required()->minLength(3)->maxLength(255),
+                DatePicker::make('incident_date')->label('Tanggal kejadian')->default(today())->maxDate(today())->required(),
+                TextInput::make('contact')->label('Kontak yang bisa dihubungi')->required()->minLength(3)->maxLength(100)
+                    ->default(fn (): ?string => auth()->user()->employee?->phone),
+                Select::make('priority')->label('Prioritas')->options(RepairPriority::class)->default(RepairPriority::Normal)->required(),
+                Select::make('asset_condition')->label('Kondisi aset')->options(RepairAssetCondition::class)->required()->columnSpan(2),
+            ]),
+            Textarea::make('description')->label('Keluhan, gejala, dan kronologi kerusakan')->required()->minLength(10)->maxLength(2000),
+            Textarea::make('impact')->label('Dampak pada pekerjaan dan tindakan awal')->required()->minLength(5)->maxLength(2000),
+            self::photosField($photoLabel),
         ];
     }
 

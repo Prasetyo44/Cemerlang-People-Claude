@@ -7,6 +7,7 @@ import '../core/photo_picker.dart';
 import '../core/theme.dart';
 import '../core/widgets.dart';
 import '../main.dart';
+import 'guard_shift_screen.dart';
 
 /// Layar utama petugas security: siapa yang masih di luar, izin keluar/dinas luar hari ini, dan catatan hari ini.
 class SecurityShell extends StatefulWidget {
@@ -132,7 +133,14 @@ class _SecurityShellState extends State<SecurityShell> {
             const Text('Pos Security'),
             Text('${guard['name'] ?? ''} · ${guard['code'] ?? ''}', style: const TextStyle(fontSize: 12, color: AppTheme.muted)),
           ]),
-          actions: [IconButton(tooltip: 'Keluar', icon: const Icon(Icons.logout), onPressed: _logout)],
+          actions: [
+            TextButton.icon(
+              icon: const Icon(Icons.badge_outlined),
+              label: const Text('Absen jaga'),
+              onPressed: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const GuardShiftScreen())),
+            ),
+            IconButton(tooltip: 'Keluar', icon: const Icon(Icons.logout), onPressed: _logout),
+          ],
           bottom: const TabBar(tabs: [Tab(text: 'Di luar'), Tab(text: 'Izin hari ini'), Tab(text: 'Hari ini')]),
         ),
         floatingActionButton: FloatingActionButton.extended(

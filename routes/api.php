@@ -15,6 +15,7 @@ use App\Http\Controllers\Api\V1\PayslipController;
 use App\Http\Controllers\Api\V1\ProfileController;
 use App\Http\Controllers\Api\V1\ReimbursementController;
 use App\Http\Controllers\Api\V1\RepairTicketController;
+use App\Http\Controllers\Api\V1\SecurityShiftController;
 use App\Http\Middleware\AuthenticateMachine;
 use App\Http\Middleware\EnsureDeviceIsBound;
 use App\Http\Middleware\EnsureEmployeeAccount;
@@ -41,6 +42,8 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         Route::get('gate', [GatePassController::class, 'index'])->name('gate.index');
         Route::post('gate/out', [GatePassController::class, 'checkOut'])->name('gate.out');
         Route::post('gate/{gatePass}/in', [GatePassController::class, 'checkIn'])->name('gate.in');
+        Route::get('gate/shift', [SecurityShiftController::class, 'show'])->name('gate.shift');
+        Route::post('gate/shift/clock', [SecurityShiftController::class, 'clock'])->name('gate.shift.clock');
     });
 
     Route::middleware(['auth:sanctum', EnsureDeviceIsBound::class, EnsureEmployeeAccount::class])->group(function () {
@@ -77,6 +80,7 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         Route::get('repairs', [RepairTicketController::class, 'index'])->name('repairs.index');
         Route::post('repairs', [RepairTicketController::class, 'store'])->name('repairs.store');
         Route::get('repairs/{repairTicket}', [RepairTicketController::class, 'show'])->name('repairs.show');
+        Route::post('repairs/{repairTicket}/update', [RepairTicketController::class, 'update'])->name('repairs.update');
         Route::post('repairs/{repairTicket}/assess', [RepairTicketController::class, 'assess'])->name('repairs.assess');
         Route::post('repairs/{repairTicket}/progress', [RepairTicketController::class, 'progress'])->name('repairs.progress');
         Route::post('repairs/{repairTicket}/complete', [RepairTicketController::class, 'complete'])->name('repairs.complete');
