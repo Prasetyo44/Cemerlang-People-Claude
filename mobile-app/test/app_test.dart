@@ -574,6 +574,66 @@ void main() {
     expect(body, contains('name="lines[0][unit_price]"\r\n\r\n500000'));
   });
 
+  testWidgets('supervisor fills in a performance review and publishes it', (tester) async {
+    usePhoneScreen(tester);
+    FlutterSecureStorage.setMockInitialValues({'token': '1|token', 'device_id': 'abc'});
+    final posted = <String, Map<String, dynamic>>{};
+    final review = {
+      'id': 4, 'employee': 'Dewi', 'department': 'QC', 'period': 'Triwulan 3 2026', 'status': 'draft', 'score': null, 'grade': null, 'grade_label': null,
+      'strengths': null, 'improvements': null, 'published_at': null, 'can_edit': true,
+      'lines': [
+        {'id': 11, 'name': 'Pengujian sesuai SLA', 'weight': 100, 'target': 95, 'unit': '%', 'direction': 'higher', 'direction_label': 'Makin tinggi makin baik',
+          'evidence_source': 'Log sampel', 'actual': null, 'score': null, 'evidence_note': null},
+      ],
+    };
+    final session = Session(
+      api: ApiClient(client: MockClient((request) async {
+        final path = request.url.path;
+        if (path.endsWith('/me')) {
+          return http.Response(jsonEncode({'data': employee(mode: 'mesin')}), 200);
+        }
+        if (path.endsWith('/reviews') && request.url.queryParameters['filter'] == 'menilai') {
+          return http.Response(jsonEncode({'data': posted.isEmpty ? [review] : []}), 200);
+        }
+        if (request.method == 'POST') {
+          posted[path] = jsonDecode(request.body) as Map<String, dynamic>;
+          return http.Response(jsonEncode({'data': {...review, 'status': 'terbit', 'score': 100, 'grade': 'B', 'can_edit': false}}), 200);
+        }
+        return http.Response(jsonEncode({'data': []}), 200);
+      })),
+    );
+    await session.init();
+
+    await tester.pumpWidget(CemerlangPeopleApp(session: session));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Penilaian Kinerja'), 200, scrollable: find.byType(Scrollable).first);
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -200));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Penilaian Kinerja'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Perlu saya nilai'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Dewi · Triwulan 3 2026'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.widgetWithText(TextField, 'Capaian'), '95');
+    await tester.enterText(find.widgetWithText(TextField, 'Kekuatan'), 'Teliti');
+    await tester.enterText(find.widgetWithText(TextField, 'Yang perlu ditingkatkan'), 'Dokumentasi');
+    tester.testTextInput.hide();
+    await tester.scrollUntilVisible(find.text('Simpan & terbitkan'), 300, scrollable: find.descendant(of: find.byType(ListView).last, matching: find.byType(Scrollable)).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Simpan & terbitkan'));
+    await tester.pumpAndSettle();
+
+    expect(posted['/api/v1/reviews/4'], {
+      'actuals': {'11': {'actual': '95', 'evidence_note': ''}},
+      'strengths': 'Teliti',
+      'improvements': 'Dokumentasi',
+      'publish': true,
+    });
+    expect(find.text('Tidak ada penilaian yang perlu Anda isi. Penilaian baru dibuat atasan/HRD dari website.'), findsOneWidget);
+  });
+
   testWidgets('trial build lets the tester point the app to another server', (tester) async {
     usePhoneScreen(tester);
     FlutterSecureStorage.setMockInitialValues({});
