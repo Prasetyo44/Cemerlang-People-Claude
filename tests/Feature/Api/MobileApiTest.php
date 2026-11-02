@@ -2,14 +2,17 @@
 
 namespace Tests\Feature\Api;
 
+use App\Enums\AttendanceSource;
 use App\Enums\PositionLevel;
 use App\Models\Announcement;
+use App\Models\AttendanceLog;
 use App\Models\AttendanceMachine;
 use App\Models\Employee;
 use App\Models\LeaveBalance;
 use App\Models\LeaveType;
 use App\Models\Position;
 use App\Models\User;
+use App\Services\AttendanceProcessor;
 use Carbon\CarbonImmutable;
 use Database\Seeders\ApprovalRuleSeeder;
 use Database\Seeders\RoleSeeder;
@@ -99,6 +102,50 @@ class MobileApiTest extends TestCase
         $this->asStaff()->getJson(route('api.v1.attendances.index'))->assertOk()->assertJsonCount(1, 'data');
     }
 
+    public function test_field_employee_cannot_clock_in_twice(): void
+    {
+        $clockIn = ['direction' => 'in', 'latitude' => -6.2, 'longitude' => 106.8, 'accuracy' => 12, 'is_mock' => false];
+        $this->asStaff()->postJson(route('api.v1.attendances.clock'), $clockIn)->assertOk();
+
+        $this->asStaff()->postJson(route('api.v1.attendances.clock'), $clockIn)
+            ->assertUnprocessable()->assertJsonPath('message', 'Anda sudah absen masuk hari ini pukul 08:30.');
+    }
+
+    public function test_weak_gps_signal_is_refused_like_customer_visits(): void
+    {
+        $this->asStaff()->postJson(route('api.v1.attendances.clock'), [
+            'direction' => 'in', 'latitude' => -6.2, 'longitude' => 106.8, 'accuracy' => 150, 'is_mock' => false,
+        ])->assertUnprocessable()->assertJsonPath('message', fn (string $message): bool => str_contains($message, '100 meter'));
+    }
+
+    public function test_office_employee_clocks_out_from_the_phone_after_a_machine_check_in(): void
+    {
+        $technician = Employee::factory()->create(['user_id' => User::factory(), 'machine_pin' => '77']);
+        AttendanceLog::create(['employee_id' => $technician->id, 'source' => AttendanceSource::Machine, 'scanned_at' => '2026-11-04 07:55:00', 'punch_code' => '0']);
+        app(AttendanceProcessor::class)->process($technician, CarbonImmutable::parse('2026-11-04'));
+        CarbonImmutable::setTestNow('2026-11-04 17:10:00');
+
+        $this->asEmployee($technician)->postJson(route('api.v1.attendances.clock'), [
+            'direction' => 'in', 'latitude' => -6.2, 'longitude' => 106.8, 'accuracy' => 10, 'is_mock' => false,
+        ])->assertUnprocessable()->assertJsonPath('message', fn (string $message): bool => str_contains($message, 'hanya bisa absen pulang'));
+
+        $this->asEmployee($technician)->postJson(route('api.v1.attendances.clock'), [
+            'direction' => 'out', 'latitude' => -6.25, 'longitude' => 106.9, 'accuracy' => 10, 'is_mock' => false,
+        ])->assertOk()
+            ->assertJsonPath('data.check_in_source', 'mesin')
+            ->assertJsonPath('data.check_out_source', 'gps')
+            ->assertJsonPath('data.check_out_at', fn (string $time): bool => str_contains($time, 'T17:10'));
+    }
+
+    public function test_office_employee_without_machine_check_in_is_told_to_request_a_correction(): void
+    {
+        $technician = Employee::factory()->create(['user_id' => User::factory()]);
+
+        $this->asEmployee($technician)->postJson(route('api.v1.attendances.clock'), [
+            'direction' => 'out', 'latitude' => -6.25, 'longitude' => 106.9, 'accuracy' => 10, 'is_mock' => false,
+        ])->assertUnprocessable()->assertJsonPath('message', fn (string $message): bool => str_contains($message, 'koreksi absensi'));
+    }
+
     public function test_fake_gps_returns_a_clear_error(): void
     {
         $this->asStaff()->postJson(route('api.v1.attendances.clock'), [
@@ -180,8 +227,13 @@ class MobileApiTest extends TestCase
 
     private function asStaff(): static
     {
-        $this->staff->user->device()->firstOrCreate([], ['device_id' => 'hp-satu']);
+        return $this->asEmployee($this->staff);
+    }
 
-        return $this->actingAs($this->staff->user, 'sanctum')->withHeader('X-Device-Id', 'hp-satu');
+    private function asEmployee(Employee $employee): static
+    {
+        $employee->user->device()->firstOrCreate([], ['device_id' => 'hp-satu']);
+
+        return $this->actingAs($employee->user, 'sanctum')->withHeader('X-Device-Id', 'hp-satu');
     }
 }

@@ -11,18 +11,21 @@ use App\Models\Employee;
 use Carbon\CarbonImmutable;
 
 /**
- * Absen masuk/pulang lewat GPS aplikasi Android, khusus karyawan lapangan (teknisi, sales).
+ * Absen lewat GPS aplikasi Android.
+ * Karyawan lapangan (teknisi, sales) absen masuk dan pulang dari HP. Karyawan kantor yang sudah absen masuk di mesin
+ * boleh absen pulang dari HP, misalnya teknisi yang berangkat ke customer dan tidak sempat kembali ke kantor.
  */
 class GpsAttendanceService
 {
-    public const MAX_ACCURACY_METERS = 200;
+    /** Sama dengan laporan kunjungan, supaya lokasi absen sama tepatnya. */
+    public const MAX_ACCURACY_METERS = 100;
 
     public function __construct(private AttendanceProcessor $processor) {}
 
     public function clock(Employee $employee, string $direction, float $latitude, float $longitude, ?int $accuracyMeters, bool $isMockLocation, string $deviceId): Attendance
     {
-        if ($employee->attendance_mode !== AttendanceMode::Field) {
-            throw new BusinessRuleException('Absensi Anda memakai mesin di kantor. Absen GPS hanya untuk karyawan lapangan.');
+        if ($employee->attendance_mode !== AttendanceMode::Field && $direction === AttendanceProcessor::GPS_IN) {
+            throw new BusinessRuleException('Absen masuk Anda lewat mesin di kantor. Dari HP hanya bisa absen pulang saat bertugas di luar kantor.');
         }
 
         if ($isMockLocation) {
@@ -42,7 +45,9 @@ class GpsAttendanceService
         }
 
         if ($direction === AttendanceProcessor::GPS_OUT && $attendance?->check_in_at === null) {
-            throw new BusinessRuleException('Belum ada absen masuk hari ini. Absen masuk dulu, atau ajukan koreksi absensi.');
+            throw new BusinessRuleException($employee->attendance_mode === AttendanceMode::Field
+                ? 'Belum ada absen masuk hari ini. Absen masuk dulu, atau ajukan koreksi absensi.'
+                : 'Belum ada absen masuk dari mesin hari ini. Bila lupa absen di mesin, ajukan koreksi absensi.');
         }
 
         if ($attendance?->employee_request_id !== null || $attendance?->is_locked) {
