@@ -395,14 +395,14 @@ class _TodayCard extends StatelessWidget {
           Expanded(child: _ClockValue(label: 'Pulang', time: today == null ? '…' : timeLabel(row['check_out_at'] as String?))),
         ]),
         const SizedBox(height: 18),
-        if (isFieldEmployee)
+        if (isFieldEmployee || (row['check_in_at'] != null && row['check_out_at'] == null))
           SizedBox(
             width: double.infinity,
             child: FilledButton.icon(
               onPressed: onClock,
               style: FilledButton.styleFrom(backgroundColor: AppTheme.gold, foregroundColor: AppTheme.ink),
               icon: const Icon(Icons.my_location),
-              label: const Text('Absen dengan GPS'),
+              label: Text(isFieldEmployee ? 'Absen dengan GPS' : 'Absen pulang dari luar kantor'),
             ),
           )
         else

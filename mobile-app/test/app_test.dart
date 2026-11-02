@@ -118,6 +118,61 @@ void main() {
     expect(find.textContaining('terlambat 12 menit'), findsOneWidget);
   });
 
+  /// Sesi uji dengan absensi hari ini yang sudah berisi jam masuk.
+  Future<Session> sessionCheckedInToday({required String mode, required String source}) async {
+    FlutterSecureStorage.setMockInitialValues({'token': '1|token', 'device_id': 'abc'});
+    final now = DateTime.now();
+    final today = '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
+    final session = Session(
+      api: ApiClient(client: MockClient((request) async {
+        if (request.url.path.endsWith('/me')) {
+          return http.Response(jsonEncode({'data': employee(mode: mode)}), 200);
+        }
+        if (request.url.path.endsWith('/attendances')) {
+          return http.Response(jsonEncode({
+            'data': [
+              {'work_date': today, 'status': 'hadir', 'status_label': 'Hadir', 'check_in_at': '${today}T07:55:00+07:00', 'check_out_at': null, 'check_in_source': source, 'late_minutes': 0},
+            ],
+          }), 200);
+        }
+        return http.Response(jsonEncode({'data': []}), 200);
+      })),
+    );
+    await session.init();
+    return session;
+  }
+
+  testWidgets('field staff cannot press clock-in again after clocking in today', (tester) async {
+    usePhoneScreen(tester);
+    final session = await sessionCheckedInToday(mode: 'lapangan', source: 'gps');
+
+    await tester.pumpWidget(CemerlangPeopleApp(session: session));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Absen GPS').last);
+    await tester.pumpAndSettle();
+
+    expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Sudah masuk')).onPressed, isNull);
+    expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Absen pulang')).onPressed, isNotNull);
+  });
+
+  testWidgets('office staff who clocked in at the machine can clock out from the phone', (tester) async {
+    usePhoneScreen(tester);
+    final session = await sessionCheckedInToday(mode: 'mesin', source: 'mesin');
+
+    await tester.pumpWidget(CemerlangPeopleApp(session: session));
+    await tester.pumpAndSettle();
+    expect(find.text('Absen pulang dari luar kantor'), findsOneWidget);
+
+    await tester.tap(find.text('Absen pulang dari luar kantor'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Absen masuk'), findsNothing);
+    expect(find.textContaining('(mesin)'), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilledButton, 'Absen pulang dari luar kantor'));
+    await tester.pumpAndSettle();
+    expect(find.text('Absen pulang dari luar kantor?'), findsOneWidget);
+  });
+
   testWidgets('home shows the latest announcements and opens the full text', (tester) async {
     usePhoneScreen(tester);
     FlutterSecureStorage.setMockInitialValues({'token': '1|token', 'device_id': 'abc'});
