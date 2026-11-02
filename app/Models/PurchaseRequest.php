@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 
 /**
- * Pengajuan pembelian barang nonbahan baku. Diketahui atasan, disetujui GM/Direksi, lalu ditindaklanjuti HRD/GA
+ * Pengajuan pembelian barang nonbahan baku. Disetujui Kepala, lalu GM/Direksi, lalu ditindaklanjuti HRD/GA
  * sampai barang diterima dan invoice cocok dengan PO.
  */
 #[Fillable([
