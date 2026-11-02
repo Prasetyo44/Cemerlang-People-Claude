@@ -110,6 +110,13 @@
     .fi-no-notification { border-radius: 1.25rem; }
     .fi-topbar-database-notifications-btn .fi-badge { background: var(--cp-gold); color: var(--cp-ink); }
 
+    /* Sakelar (toggle): saat aktif berwarna arang pekat supaya jelas tidak terlihat seperti mati */
+    .fi-toggle.fi-toggle-on { background-color: var(--cp-ink); }
+    .fi-toggle.fi-toggle-off { background-color: rgb(36 34 31 / .14); }
+
+    /* Isi halaman memakai lebar penuh, dengan batas baca yang nyaman di layar sangat lebar */
+    .fi-main { max-width: 1680px; }
+
     /* Gerak masuk: kartu muncul berurutan dari bawah, cepat dan halus.
        Memakai "backwards", bukan "both": setelah animasi selesai elemen tidak lagi punya transform,
        sehingga jendela pop-up (modal) di dalam tabel tetap tampil penuh di layar, tidak terpotong. */
