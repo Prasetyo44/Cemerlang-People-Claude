@@ -22,9 +22,14 @@ class Session extends ChangeNotifier {
   final bool canChangeServer;
 
   Map<String, dynamic>? employee;
+
+  /// Profil petugas security pihak ketiga (bukan karyawan). Bila terisi, aplikasi membuka layar Pos Security.
+  Map<String, dynamic>? guard;
   bool ready = false;
 
-  bool get isLoggedIn => api.token != null && employee != null;
+  bool get isLoggedIn => api.token != null && (employee != null || guard != null);
+
+  bool get isSecurity => employee == null && guard != null;
 
   bool get isFieldEmployee => employee?['attendance_mode'] == 'lapangan';
 
@@ -70,7 +75,8 @@ class Session extends ChangeNotifier {
     }) as Map<String, dynamic>;
 
     api.token = result['token'] as String;
-    employee = result['employee'] as Map<String, dynamic>;
+    employee = result['employee'] as Map<String, dynamic>?;
+    guard = result['guard'] as Map<String, dynamic>?;
     await _storage.write(key: 'token', value: api.token);
     notifyListeners();
   }
@@ -85,7 +91,8 @@ class Session extends ChangeNotifier {
 
   Future<void> refreshProfile() async {
     final result = await api.get('me') as Map<String, dynamic>;
-    employee = result['data'] as Map<String, dynamic>;
+    employee = result['data'] as Map<String, dynamic>?;
+    guard = result['guard'] as Map<String, dynamic>?;
     notifyListeners();
   }
 
@@ -101,6 +108,7 @@ class Session extends ChangeNotifier {
   Future<void> _clear() async {
     api.token = null;
     employee = null;
+    guard = null;
     await _storage.delete(key: 'token');
     notifyListeners();
   }

@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\RateLimiter;
 class AuthController extends Controller
 {
     /**
-     * Login aplikasi Android dengan email atau NIK. HP pertama yang login akan terikat ke akun.
+     * Login aplikasi Android dengan email, NIK, atau kode petugas security. HP pertama yang login akan terikat ke akun.
      */
     public function login(LoginRequest $request): JsonResponse
     {
@@ -28,6 +28,7 @@ class AuthController extends Controller
         $user = User::query()
             ->where('email', $login)
             ->orWhereHas('employee', fn ($query) => $query->where('nik', $login))
+            ->orWhereHas('securityGuard', fn ($query) => $query->where('guard_code', $login))
             ->first();
 
         if ($user === null || ! Hash::check($request->string('password'), $user->password)) {
@@ -36,7 +37,9 @@ class AuthController extends Controller
             return response()->json(['message' => 'Email/NIK atau kata sandi salah.'], 422);
         }
 
-        if (! $user->is_active || $user->employee === null || ! $user->employee->is_active) {
+        $isGuard = $user->employee === null && $user->isSecurityGuard() && $user->securityGuard?->is_active === true;
+
+        if (! $user->is_active || (! $isGuard && ($user->employee === null || ! $user->employee->is_active))) {
             return response()->json(['message' => 'Akun tidak aktif atau belum terhubung ke data karyawan. Hubungi HRD.'], 403);
         }
 
@@ -60,7 +63,8 @@ class AuthController extends Controller
 
         return response()->json([
             'token' => $token,
-            'employee' => new EmployeeResource($user->employee->load(['branch', 'department', 'position', 'supervisor', 'shift', 'leaveBalances'])),
+            'employee' => $isGuard ? null : new EmployeeResource($user->employee->load(['branch', 'department', 'position', 'supervisor', 'shift', 'leaveBalances'])),
+            'guard' => $isGuard ? ProfileController::guardProfile($user->securityGuard) : null,
         ]);
     }
 

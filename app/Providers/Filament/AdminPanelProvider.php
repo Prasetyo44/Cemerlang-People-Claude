@@ -4,6 +4,7 @@ namespace App\Providers\Filament;
 
 use App\Filament\AvatarProviders\InitialsAvatarProvider;
 use App\Filament\Pages\SecurityClock;
+use App\Filament\Resources\GatePasses\GatePassResource;
 use App\Http\Middleware\RestrictSecurityGuardAccess;
 use Filament\Auth\Pages\Login;
 use Filament\Http\Middleware\Authenticate;
@@ -82,7 +83,7 @@ class AdminPanelProvider extends PanelProvider
                 NavigationGroup::make('Sistem'),
             ])
             ->navigation(fn (NavigationBuilder $builder): NavigationBuilder|bool => auth()->user()?->isSecurityGuard() && ! auth()->user()->isHrd()
-                ? $builder->items(SecurityClock::getNavigationItems())
+                ? $builder->items([...SecurityClock::getNavigationItems(), ...GatePassResource::getNavigationItems()])
                 : true)
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\Filament\Pages')

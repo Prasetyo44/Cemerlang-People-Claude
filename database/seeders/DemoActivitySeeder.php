@@ -2,6 +2,8 @@
 
 namespace Database\Seeders;
 
+use App\Enums\GatePassKind;
+use App\Enums\GateVehicleType;
 use App\Enums\InventoryCategory;
 use App\Enums\InventoryCondition;
 use App\Enums\InventoryStatus;
@@ -14,6 +16,8 @@ use App\Enums\RepairAssetCondition;
 use App\Enums\RepairAssetType;
 use App\Enums\RepairMethod;
 use App\Enums\RepairPriority;
+use App\Enums\RequestKind;
+use App\Enums\RequestStatus;
 use App\Enums\VisitActivity;
 use App\Enums\VisitCategory;
 use App\Enums\VisitOutcome;
@@ -34,6 +38,7 @@ use App\Services\CollectiveLeaveService;
 use App\Services\CustomerVisitService;
 use App\Services\EmployeeLoanService;
 use App\Services\EmployeeRequestService;
+use App\Services\GatePassService;
 use App\Services\GpsAttendanceService;
 use App\Services\HrLetterService;
 use App\Services\InventoryLoanService;
@@ -139,6 +144,7 @@ class DemoActivitySeeder extends Seeder
             $this->performance($reviews, $person, $now);
             $this->recruitment($recruitment, $person('DEMO006')->user, $now);
             $this->security($security, $machineLogs, $machine, $person('DEMO006')->user, $now);
+            $this->gatePasses(app(GatePassService::class), $person, $now);
             CarbonImmutable::setTestNow($now);
 
             $lastMonth = $now->subMonthNoOverflow()->startOfMonth();
@@ -496,6 +502,59 @@ class DemoActivitySeeder extends Seeder
         if ($now->isAfter($now->setTime(7, 58))) {
             CarbonImmutable::setTestNow($now->setTime(7, 58));
             $security->clockByGps($slamet, 'in', (float) $branch->latitude, (float) $branch->longitude + 0.0003, 12);
+        }
+    }
+
+    /**
+     * Pos security hari ini: sales dinas luar (izin cocok, masih di luar), truk pengiriman dengan surat jalan (sudah kembali),
+     * dan teknisi yang keluar tanpa izin di sistem (HRD diberi tahu).
+     */
+    private function gatePasses(GatePassService $gate, callable $person, CarbonImmutable $now): void
+    {
+        $guard = User::query()->where('email', 'slamet@demo.cemerlang.test')->sole();
+        $sales = $person('DEMO008');
+        $photo = fn (string $name): UploadedFile => UploadedFile::fake()->image($name, 800, 600);
+
+        EmployeeRequest::query()->create([
+            'code' => RequestKind::FieldDuty->codePrefix().'/'.$now->format('Ym').'/0901',
+            'employee_id' => $sales->id,
+            'kind' => RequestKind::FieldDuty,
+            'start_date' => $now->toDateString(),
+            'end_date' => $now->toDateString(),
+            'days' => 1,
+            'reason' => 'Kunjungan toko cat area Cikarang',
+            'status' => RequestStatus::Approved,
+            'created_by_user_id' => $sales->user?->id,
+            'decided_at' => $now->setTime(7, 30),
+        ]);
+
+        CarbonImmutable::setTestNow($now->setTime(8, 40));
+        $delivery = $gate->checkOut([
+            'kind' => GatePassKind::Delivery->value, 'person_name' => 'Sopir Andi (ekspedisi)', 'vehicle_type' => GateVehicleType::Truck->value,
+            'is_company_vehicle' => true, 'vehicle_plate' => 'B 9001 KJA', 'driver_name' => 'Andi', 'delivery_note_number' => 'SJ/2026/0451',
+            'destination' => 'Toko Sinar Jaya, Bekasi', 'purpose' => 'Kirim pesanan tinta', 'goods' => '40 pail tinta hitam 20 L',
+        ], ['cabin' => $photo('bak-truk.jpg'), 'delivery_note' => $photo('surat-jalan.jpg')], $guard);
+
+        CarbonImmutable::setTestNow($now->setTime(9, 5));
+        $gate->checkOut([
+            'kind' => GatePassKind::FieldDuty->value, 'employee_id' => $sales->id, 'vehicle_type' => GateVehicleType::Motorcycle->value,
+            'vehicle_plate' => 'B 3321 TTA', 'destination' => 'Toko cat area Cikarang', 'purpose' => 'Kunjungan toko dan penawaran produk',
+        ], ['person' => $photo('sales.jpg')], $guard);
+
+        CarbonImmutable::setTestNow($now->setTime(10, 15));
+        $errand = $gate->checkOut([
+            'kind' => GatePassKind::Permission->value, 'employee_id' => $person('DEMO010')->id, 'vehicle_type' => GateVehicleType::None->value,
+            'destination' => 'Toko bangunan depan', 'purpose' => 'Beli baut untuk mesin mixer',
+        ], [], $guard);
+
+        if ($now->isAfter($now->setTime(11, 0))) {
+            CarbonImmutable::setTestNow($now->setTime(10, 50));
+            $gate->checkIn($errand, $guard, 'Membawa 1 kantong baut', []);
+        }
+
+        if ($now->isAfter($now->setTime(14, 0))) {
+            CarbonImmutable::setTestNow($now->setTime(13, 30));
+            $gate->checkIn($delivery, $guard, 'Bak kosong, surat jalan sudah ditandatangani toko', ['cabin' => $photo('bak-kembali.jpg')]);
         }
     }
 
