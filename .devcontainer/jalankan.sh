@@ -9,16 +9,17 @@ if [ ! -f vendor/autoload.php ] || [ ! -s database/database.sqlite ]; then
     bash .devcontainer/siapkan.sh
 fi
 
+# Hentikan server web lama. "artisan serve" (versi skrip lama) menyalakan proses anak ".../resources/server.php" yang bisa
+# tertinggal memegang port 8000 dan menampilkan "Broken pipe" di web, jadi proses itu juga dihentikan.
 pkill -f "[a]rtisan serve" > /dev/null 2>&1 || true
-# "artisan serve" menjalankan proses anak (server.php) yang tidak ikut mati; tanpa ini server lama tetap memegang
-# port 8000 dan menampilkan "Broken pipe" di web.
-pkill -f "[F]oundation/resources/server.php" > /dev/null 2>&1 || true
+pkill -f "[r]esources/server.php" > /dev/null 2>&1 || true
 sleep 1
 pkill -f "[a]rtisan schedule:work" > /dev/null 2>&1 || true
 # Tugas otomatis (Alpa harian, pengingat lupa absen pulang) berjalan selama Codespace menyala.
 setsid nohup php artisan schedule:work > storage/logs/schedule.log 2>&1 < /dev/null &
+# Server web PHP dijalankan langsung (tanpa "artisan serve") supaya catatannya ditulis ke file dan tidak pernah "Broken pipe".
 # setsid: server dipisah dari proses pemanggil, supaya tidak ikut mati saat perintah start Codespaces selesai.
-setsid nohup php artisan serve --host=0.0.0.0 --port=8000 > storage/logs/serve.log 2>&1 < /dev/null &
+(cd public && PHP_CLI_SERVER_WORKERS=4 setsid nohup php -S 0.0.0.0:8000 ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php > ../storage/logs/serve.log 2>&1 < /dev/null &)
 
 for _ in $(seq 1 60); do
     if curl -fs -o /dev/null http://127.0.0.1:8000/up 2> /dev/null; then
