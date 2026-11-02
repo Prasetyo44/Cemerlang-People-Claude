@@ -15,6 +15,7 @@ use App\Http\Controllers\Api\V1\NotificationController;
 use App\Http\Controllers\Api\V1\OvertimeController;
 use App\Http\Controllers\Api\V1\PayslipController;
 use App\Http\Controllers\Api\V1\ProfileController;
+use App\Http\Controllers\Api\V1\PurchaseRequestController;
 use App\Http\Controllers\Api\V1\ReimbursementController;
 use App\Http\Controllers\Api\V1\RepairTicketController;
 use App\Http\Controllers\Api\V1\SecurityShiftController;
@@ -102,6 +103,14 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         Route::post('inventory-loans/{inventoryLoan}/confirm-receipt', [InventoryLoanController::class, 'confirmReceipt'])->name('inventory-loans.confirm-receipt');
         Route::post('inventory-loans/{inventoryLoan}/physical-receipt', [InventoryLoanController::class, 'physicalReceipt'])->name('inventory-loans.physical-receipt');
         Route::post('inventory-loans/{inventoryLoan}/return', [InventoryLoanController::class, 'receiveReturn'])->name('inventory-loans.return');
+
+        Route::get('purchases/options', [PurchaseRequestController::class, 'options'])->name('purchases.options');
+        Route::get('purchases', [PurchaseRequestController::class, 'index'])->name('purchases.index');
+        Route::post('purchases', [PurchaseRequestController::class, 'store'])->name('purchases.store');
+        Route::get('purchases/{purchaseRequest}', [PurchaseRequestController::class, 'show'])->name('purchases.show');
+        Route::post('purchases/{purchaseRequest}/approve', [PurchaseRequestController::class, 'approve'])->name('purchases.approve');
+        Route::post('purchases/{purchaseRequest}/reject', [PurchaseRequestController::class, 'reject'])->name('purchases.reject');
+        Route::post('purchases/{purchaseRequest}/cancel', [PurchaseRequestController::class, 'cancel'])->name('purchases.cancel');
 
         Route::get('repairs/options', [RepairTicketController::class, 'options'])->name('repairs.options');
         Route::get('repairs', [RepairTicketController::class, 'index'])->name('repairs.index');
