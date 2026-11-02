@@ -25,6 +25,7 @@ class NotificationResource extends JsonResource
         'slip-gaji' => 'payslips',
         'pengumuman' => 'announcements',
         'kunjungan' => 'visits',
+        'absensi' => 'attendance',
     ];
 
     /**

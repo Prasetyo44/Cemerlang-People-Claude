@@ -6,6 +6,7 @@ import '../core/widgets.dart';
 import '../main.dart';
 import 'announcements_screen.dart';
 import 'approvals_screen.dart';
+import 'attendance_screen.dart';
 import 'overtime_screen.dart';
 import 'payslip_screen.dart';
 import 'reimbursement_screen.dart';
@@ -21,6 +22,7 @@ Widget? notificationTarget(String? screen) => switch (screen) {
       'payslips' => const PayslipScreen(),
       'announcements' => const AnnouncementsScreen(),
       'visits' => const VisitScreen(),
+      'attendance' => const AttendanceScreen(),
       _ => null,
     };
 

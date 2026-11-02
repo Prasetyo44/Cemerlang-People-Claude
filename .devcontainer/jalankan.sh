@@ -10,6 +10,9 @@ if [ ! -f vendor/autoload.php ] || [ ! -s database/database.sqlite ]; then
 fi
 
 pkill -f "[a]rtisan serve" > /dev/null 2>&1 || true
+pkill -f "[a]rtisan schedule:work" > /dev/null 2>&1 || true
+# Tugas otomatis (Alpa harian, pengingat lupa absen pulang) berjalan selama Codespace menyala.
+setsid nohup php artisan schedule:work > storage/logs/schedule.log 2>&1 < /dev/null &
 # setsid: server dipisah dari proses pemanggil, supaya tidak ikut mati saat perintah start Codespaces selesai.
 setsid nohup php artisan serve --host=0.0.0.0 --port=8000 > storage/logs/serve.log 2>&1 < /dev/null &
 
