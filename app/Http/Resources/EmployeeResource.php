@@ -4,6 +4,7 @@ namespace App\Http\Resources;
 
 use App\Enums\PositionLevel;
 use App\Models\Employee;
+use App\Services\RepairTicketService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -36,6 +37,7 @@ class EmployeeResource extends JsonResource
                 'end_time' => substr($this->shift->end_time, 0, 5),
             ],
             'can_submit_overtime' => $this->user?->isHrd() || $this->positionLevel()->value >= PositionLevel::Kepala->value,
+            'can_use_repairs' => $this->user !== null && (RepairTicketService::canSubmit($this->user) || RepairTicketService::isHandler($this->user)),
             'leave_balance' => $balance === null ? null : [
                 'year' => $balance->year,
                 'remaining_days' => $balance->remainingDays(),
