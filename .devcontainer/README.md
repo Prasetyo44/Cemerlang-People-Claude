@@ -43,6 +43,12 @@ Karyawan **DEMO013** (Rizky Ramadhan) dan **DEMO014** (Putri Ayu) belum punya ak
 6. Kendaraan supplier yang datang dicatat di **Kendaraan Supplier** (tombol **Catat kedatangan**, lalu **Catat keluar**).
 7. Jadwal siapa jaga shift apa ada di **Jadwal Jaga Security**. Jam kerja shift diatur HRD di **Shift & Jam Kerja** (centang "Shift security").
 
+## Mencoba form kunjungan customer
+
+1. Buka `/form/kunjungan-customer` (tanpa login). Isi data lalu **Kirim data kunjungan**.
+2. Login sebagai HRD (`dewi@demo.cemerlang.test`) atau Tim IT, buka **Aset & Umum > Customer Visit**. Kunjungan baru langsung muncul dan ada notifikasi.
+3. Tombol **Tautan form** untuk menyalin tautan yang dikirim ke customer, **Atur form** untuk mengubah judul, keterangan, atau menutup form.
+
 ## Mencoba aplikasi Android
 
 1. Di tab **PORTS**, klik kanan port 8000, pilih **Port Visibility**, lalu **Public**.
