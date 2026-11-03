@@ -21,7 +21,8 @@ Server ini hanya untuk mencoba. Isinya data contoh, bukan data karyawan asli. Ja
 | Sales Retail (absen GPS, kunjungan) | agus@demo.cemerlang.test | DEMO008 |
 | Finance | maya@demo.cemerlang.test | DEMO009 |
 | Teknisi Maintenance (e-Tiket perbaikan) | hendra@demo.cemerlang.test | DEMO010 |
-| Security pihak ketiga (absen jaga lewat browser HP) | slamet@demo.cemerlang.test | - |
+| Security pihak ketiga, Danru pos (absen jaga, serah terima, atur jadwal) | slamet@demo.cemerlang.test | GAS-0112 |
+| Security pihak ketiga, jaga malam | bambang@demo.cemerlang.test | GAS-0145 |
 
 ## Mencoba daftar akun sendiri
 
@@ -31,6 +32,15 @@ Karyawan **DEMO013** (Rizky Ramadhan) dan **DEMO014** (Putri Ayu) belum punya ak
 2. Isi NIK (misalnya `DEMO013`), no. HP, dan kata sandi baru.
 3. Setelah daftar, hanya halaman **Biodata Saya** yang terbuka. Isi biodata dan foto KTP, lalu kirim.
 4. Login sebagai HRD (`dewi@demo.cemerlang.test`), buka **Karyawan > Biodata & Pendaftaran**, lalu klik **Verifikasi**. Setelah itu semua menu karyawan terbuka.
+
+## Mencoba serah terima jaga security
+
+1. Login sebagai Slamet (`GAS-0112`). Buka **Serah Terima Jaga**: buku jaga Security Pagi hari ini sudah terbuka.
+2. Klik **Tambah kegiatan** untuk mencatat jam dan uraian, **Periksa barang** untuk kondisi HT, senter, dan lainnya.
+3. Klik **Serahkan tugas** di akhir shift.
+4. Login sebagai Bambang (`GAS-0145`), buka buku jaga yang diserahkan, lalu **Terima tugas**. Buku jaga malam Bambang langsung terbuka.
+5. Slamet (Danru) atau HRD menekan **Mengetahui** pada serah terima yang sudah diterima.
+6. Jadwal siapa jaga shift apa ada di **Jadwal Jaga Security**. Jam kerja shift diatur HRD di **Shift & Jam Kerja** (centang "Shift security").
 
 ## Mencoba aplikasi Android
 

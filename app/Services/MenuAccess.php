@@ -23,6 +23,8 @@ use App\Models\ReimbursementItem;
 use App\Models\RepairTicket;
 use App\Models\SecurityAttendance;
 use App\Models\SecurityGuard;
+use App\Models\SecurityHandover;
+use App\Models\SecurityPostItem;
 use App\Models\Setting;
 use App\Models\StationeryItem;
 use App\Models\StationeryRequest;
@@ -52,7 +54,7 @@ class MenuAccess
         'purchase' => ['label' => 'Purchase', 'models' => [PurchaseRequest::class]],
         'performance' => ['label' => 'Penilaian kinerja', 'models' => [PerformanceReview::class, KpiTemplate::class]],
         'recruitment' => ['label' => 'Rekrutmen', 'models' => [Candidate::class]],
-        'security' => ['label' => 'Security: petugas, absen jaga & keluar-masuk', 'models' => [SecurityGuard::class, SecurityAttendance::class, GatePass::class]],
+        'security' => ['label' => 'Security: petugas, absen jaga, keluar-masuk & serah terima', 'models' => [SecurityGuard::class, SecurityAttendance::class, GatePass::class, SecurityHandover::class, SecurityPostItem::class]],
         'payroll' => ['label' => 'Penggajian & koreksi gaji', 'models' => [PayrollRun::class, PayrollAdjustment::class, EmployeePayrollProfile::class]],
         'payslips' => ['label' => 'Slip gaji saya', 'models' => []],
     ];

@@ -47,6 +47,8 @@ class ShiftResource extends Resource
                 CheckboxList::make('work_days')->label('Hari kerja')->options([1 => 'Senin', 2 => 'Selasa', 3 => 'Rabu', 4 => 'Kamis', 5 => 'Jumat', 6 => 'Sabtu', 7 => 'Minggu'])
                     ->columns(4)->default([1, 2, 3, 4, 5])->required()->columnSpanFull(),
                 Toggle::make('is_active')->label('Aktif')->default(true),
+                Toggle::make('is_security')->label('Shift security')
+                    ->helperText('Muncul sebagai pilihan di Jadwal Jaga Security dan buku jaga.'),
             ]);
     }
 
@@ -61,6 +63,7 @@ class ShiftResource extends Resource
                 TextColumn::make('work_days')->label('Hari kerja')
                     ->formatStateUsing(fn ($state): string => collect(is_array($state) ? $state : explode(',', (string) $state))
                         ->map(fn ($day): string => ['', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'][(int) $day] ?? '')->implode(', ')),
+                IconColumn::make('is_security')->label('Security')->boolean(),
                 IconColumn::make('is_active')->label('Aktif')->boolean(),
             ])
             ->recordActions([

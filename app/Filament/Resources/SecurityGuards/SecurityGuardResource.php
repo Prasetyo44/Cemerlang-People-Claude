@@ -61,13 +61,15 @@ class SecurityGuardResource extends Resource
                     Select::make('branch_id')->label('Lokasi jaga')->relationship('branch', 'name')->preload()
                         ->helperText('Absen GPS hanya diterima di dalam radius lokasi ini.'),
                     Select::make('shift_id')->label('Shift')->relationship('shift', 'name')->preload()
-                        ->helperText('Untuk menghitung keterlambatan.'),
+                        ->helperText('Shift bawaan bila belum ada jadwal jaga. Untuk menghitung keterlambatan.'),
                     TextInput::make('machine_pin')->label('ID di mesin absensi')->maxLength(30)->unique(ignoreRecord: true)
                         ->rules([Rule::unique('employees', 'machine_pin')])
                         ->validationMessages(['unique' => 'ID mesin ini sudah dipakai karyawan atau petugas lain.'])
                         ->helperText('Isi bila petugas juga scan di mesin Magic Fiface.'),
                     Toggle::make('is_active')->label('Aktif')->default(true)->inline(false)
                         ->helperText('Nonaktifkan bila petugas berganti. Akun loginnya ikut nonaktif.'),
+                    Toggle::make('is_squad_leader')->label('Danru (komandan regu)')->inline(false)
+                        ->helperText('Danru boleh mengatur jadwal jaga dan barang pos petugas di lokasinya, serta menandai "Mengetahui" serah terima.'),
                 ]),
                 Textarea::make('notes')->label('Catatan')->maxLength(1000)->columnSpanFull(),
             ]);
@@ -82,7 +84,7 @@ class SecurityGuardResource extends Resource
             ->emptyStateDescription('Tambahkan petugas dari vendor agar absensinya bisa dicatat.')
             ->columns([
                 TextColumn::make('name')->label('Petugas')->searchable()->weight('medium')
-                    ->description(fn (SecurityGuard $record): string => $record->guard_code),
+                    ->description(fn (SecurityGuard $record): string => $record->guard_code.($record->is_squad_leader ? ' · Danru' : '')),
                 TextColumn::make('vendor_name')->label('Vendor')->searchable()->sortable(),
                 TextColumn::make('branch.name')->label('Lokasi jaga')->placeholder('Belum ditetapkan')
                     ->description(fn (SecurityGuard $record): ?string => $record->shift?->name),

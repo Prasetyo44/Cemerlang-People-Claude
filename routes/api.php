@@ -22,6 +22,7 @@ use App\Http\Controllers\Api\V1\ProfileController;
 use App\Http\Controllers\Api\V1\PurchaseRequestController;
 use App\Http\Controllers\Api\V1\ReimbursementController;
 use App\Http\Controllers\Api\V1\RepairTicketController;
+use App\Http\Controllers\Api\V1\SecurityHandoverController;
 use App\Http\Controllers\Api\V1\SecurityShiftController;
 use App\Http\Controllers\Api\V1\StationeryRequestController;
 use App\Http\Middleware\AuthenticateMachine;
@@ -54,6 +55,16 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         Route::post('gate/{gatePass}/in', [GatePassController::class, 'checkIn'])->name('gate.in');
         Route::get('gate/shift', [SecurityShiftController::class, 'show'])->name('gate.shift');
         Route::post('gate/shift/clock', [SecurityShiftController::class, 'clock'])->name('gate.shift.clock');
+        Route::get('gate/schedule', [SecurityHandoverController::class, 'schedule'])->name('gate.schedule');
+        Route::get('gate/handover', [SecurityHandoverController::class, 'current'])->name('gate.handover');
+        Route::post('gate/handover', [SecurityHandoverController::class, 'start'])->name('gate.handover.start');
+        Route::get('gate/handover/{handover}', [SecurityHandoverController::class, 'show'])->name('gate.handover.show');
+        Route::post('gate/handover/{handover}/entries', [SecurityHandoverController::class, 'addEntry'])->name('gate.handover.entries');
+        Route::delete('gate/handover/{handover}/entries/{entry}', [SecurityHandoverController::class, 'deleteEntry'])->name('gate.handover.entries.delete');
+        Route::post('gate/handover/{handover}/items', [SecurityHandoverController::class, 'updateItems'])->name('gate.handover.items');
+        Route::post('gate/handover/{handover}/hand-over', [SecurityHandoverController::class, 'handOver'])->name('gate.handover.hand-over');
+        Route::post('gate/handover/{handover}/receive', [SecurityHandoverController::class, 'receive'])->name('gate.handover.receive');
+        Route::post('gate/handover/{handover}/acknowledge', [SecurityHandoverController::class, 'acknowledge'])->name('gate.handover.acknowledge');
     });
 
     Route::middleware(['auth:sanctum', EnsureDeviceIsBound::class, EnsureEmployeeAccount::class])->group(function () {
