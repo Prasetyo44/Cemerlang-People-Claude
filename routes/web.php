@@ -4,6 +4,7 @@ use App\Http\Controllers\AnnualTaxPrintController;
 use App\Http\Controllers\AttachmentController;
 use App\Http\Controllers\BackupDownloadController;
 use App\Http\Controllers\EmployeeDocumentController;
+use App\Http\Controllers\GuestVisitFormController;
 use App\Http\Controllers\HrLetterPrintController;
 use App\Http\Controllers\PayslipPrintController;
 use App\Http\Controllers\ReimbursementPrintController;
@@ -40,3 +41,9 @@ Route::get('pajak-tahunan/{year}/{employee}/cetak', AnnualTaxPrintController::cl
     ->middleware('auth')
     ->whereNumber('year')
     ->name('annual-tax.print');
+
+// Form kunjungan customer untuk umum (tanpa login). Datanya masuk ke menu Customer Visit.
+Route::get('form/kunjungan-customer', [GuestVisitFormController::class, 'show'])->name('guest-visit.form');
+Route::post('form/kunjungan-customer', [GuestVisitFormController::class, 'store'])
+    ->middleware('throttle:6,1')
+    ->name('guest-visit.submit');

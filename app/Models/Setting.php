@@ -41,6 +41,14 @@ class Setting extends Model
         'company.name' => 'PT Warnatama Cemerlang',
         'company.address' => '',
         'company.city' => 'Tangerang',
+        'guest_visit_form' => [
+            'is_open' => true,
+            'title' => 'Form Kunjungan Customer',
+            'intro' => 'Silakan isi data kunjungan Anda. Tim kami akan menyiapkan pertemuan dan menyampaikan ke bagian yang dituju.',
+            'success_message' => 'Terima kasih, data kunjungan Anda sudah kami terima. Tunjukkan nomor kunjungan ini kepada security saat tiba.',
+            'ask_email' => true,
+            'ask_vehicle' => true,
+        ],
     ];
 
     private const CACHE_KEY = 'settings.all';

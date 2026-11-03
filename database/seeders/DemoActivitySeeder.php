@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Enums\GatePassKind;
 use App\Enums\GateVehicleType;
+use App\Enums\GuestVisitStatus;
 use App\Enums\InventoryCategory;
 use App\Enums\InventoryCondition;
 use App\Enums\InventoryStatus;
@@ -26,6 +27,7 @@ use App\Models\AttendanceMachine;
 use App\Models\Branch;
 use App\Models\Employee;
 use App\Models\EmployeeRequest;
+use App\Models\GuestVisit;
 use App\Models\InventoryItem;
 use App\Models\KpiTemplate;
 use App\Models\LeaveType;
@@ -43,6 +45,7 @@ use App\Services\EmployeeLoanService;
 use App\Services\EmployeeRequestService;
 use App\Services\GatePassService;
 use App\Services\GpsAttendanceService;
+use App\Services\GuestVisitService;
 use App\Services\HrLetterService;
 use App\Services\InventoryLoanService;
 use App\Services\KpiPresets;
@@ -157,6 +160,7 @@ class DemoActivitySeeder extends Seeder
             CarbonImmutable::setTestNow($now);
             $this->supplierVehicles(app(SupplierVehicleService::class), $now);
             CarbonImmutable::setTestNow($now);
+            $this->guestVisits(app(GuestVisitService::class), $person('DEMO006')->user, $now);
 
             $lastMonth = $now->subMonthNoOverflow()->startOfMonth();
 
@@ -612,6 +616,29 @@ class DemoActivitySeeder extends Seeder
             'vehicle_plate' => 'B 4521 KJT', 'vehicle_type' => GateVehicleType::Motorcycle, 'driver_name' => 'Rudi', 'supplier_name' => 'CV Warna Tinta',
             'goods' => 'Sampel tinta 3 botol',
         ], [], $guard);
+    }
+
+    /**
+     * Kunjungan customer: satu diisi lewat form website untuk besok, satu dicatat HRD dan sudah datang hari ini.
+     */
+    private function guestVisits(GuestVisitService $visits, User $hrd, CarbonImmutable $now): void
+    {
+        if (GuestVisit::query()->exists()) {
+            return;
+        }
+
+        $visits->submitFromWeb([
+            'visitor_name' => 'Linda Wijaya', 'company_name' => 'PT Kemasan Prima', 'phone' => '0812-9988-7766', 'email' => 'linda@kemasanprima.test',
+            'visitor_count' => 2, 'host_name' => 'Bagian Purchasing', 'visit_date' => $now->addDay()->toDateString(), 'visit_time' => '10:30',
+            'purpose' => 'Presentasi produk kemasan karton', 'vehicle_plate' => 'B 1771 KPR',
+        ], '127.0.0.1');
+
+        $today = $visits->record([
+            'visitor_name' => 'Budi Hartono', 'company_name' => 'CV Maju Printing', 'phone' => '0813 4455 6677', 'visitor_count' => 3,
+            'host_name' => 'Pak Andi (Manager Tinta)', 'visit_date' => $now->toDateString(), 'visit_time' => '09:00',
+            'purpose' => 'Negosiasi harga tinta untuk kuartal depan', 'internal_note' => 'Siapkan ruang meeting lantai 2',
+        ], $hrd);
+        $visits->changeStatus($today, GuestVisitStatus::Arrived, $hrd);
     }
 
     /**

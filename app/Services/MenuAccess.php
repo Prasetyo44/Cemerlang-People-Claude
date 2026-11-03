@@ -9,6 +9,7 @@ use App\Models\CustomerVisit;
 use App\Models\EmployeePayrollProfile;
 use App\Models\EmployeeRequest;
 use App\Models\GatePass;
+use App\Models\GuestVisit;
 use App\Models\InventoryItem;
 use App\Models\InventoryLoan;
 use App\Models\KpiTemplate;
@@ -47,6 +48,7 @@ class MenuAccess
         'overtime' => ['label' => 'Lembur (SPL)', 'models' => [OvertimeRequest::class, OvertimeParticipant::class]],
         'reimbursement' => ['label' => 'Reimbursement', 'models' => [Reimbursement::class, ReimbursementItem::class]],
         'visits' => ['label' => 'Kunjungan', 'models' => [CustomerVisit::class]],
+        'guest_visits' => ['label' => 'Customer visit (tamu) & form website', 'models' => [GuestVisit::class]],
         'announcements' => ['label' => 'Pengumuman', 'models' => [Announcement::class]],
         'reports' => ['label' => 'Laporan Excel', 'models' => []],
         'inventory' => ['label' => 'Inventaris & peminjaman', 'models' => [InventoryItem::class, InventoryLoan::class]],
