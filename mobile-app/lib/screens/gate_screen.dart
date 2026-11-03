@@ -9,6 +9,7 @@ import '../core/widgets.dart';
 import '../main.dart';
 import 'guard_shift_screen.dart';
 import 'handover_screen.dart';
+import 'supplier_screen.dart';
 
 /// Layar utama petugas security: siapa yang masih di luar, izin keluar/dinas luar hari ini, dan catatan hari ini.
 class SecurityShell extends StatefulWidget {
@@ -141,6 +142,7 @@ class _SecurityShellState extends State<SecurityShell> {
               onSelected: (screen) => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => screen())),
               itemBuilder: (context) => [
                 PopupMenuItem(value: () => const GuardShiftScreen(), child: const ListTile(leading: Icon(Icons.badge_outlined), title: Text('Absen jaga'))),
+                PopupMenuItem(value: () => const SupplierScreen(), child: const ListTile(leading: Icon(Icons.local_shipping_outlined), title: Text('Kendaraan supplier'))),
                 PopupMenuItem(value: () => const HandoverScreen(), child: const ListTile(leading: Icon(Icons.swap_horiz), title: Text('Serah terima jaga'))),
                 PopupMenuItem(value: () => const GuardScheduleScreen(), child: const ListTile(leading: Icon(Icons.calendar_month_outlined), title: Text('Jadwal jaga'))),
               ],

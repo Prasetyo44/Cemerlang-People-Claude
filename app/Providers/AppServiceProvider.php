@@ -43,6 +43,7 @@ use App\Models\SecurityPostItem;
 use App\Models\Shift;
 use App\Models\StationeryItem;
 use App\Models\StationeryRequest;
+use App\Models\SupplierVehicleCheck;
 use App\Models\User;
 use App\Policies\AnnouncementPolicy;
 use App\Policies\AttendancePolicy;
@@ -68,6 +69,7 @@ use App\Policies\SecurityHandoverPolicy;
 use App\Policies\SecurityPostItemPolicy;
 use App\Policies\StationeryRequestPolicy;
 use App\Policies\SuperAdminPolicy;
+use App\Policies\SupplierVehicleCheckPolicy;
 use App\Services\MenuAccess;
 use Filament\Notifications\Notification;
 use Illuminate\Database\Eloquent\Relations\Relation;
@@ -111,6 +113,7 @@ class AppServiceProvider extends ServiceProvider
             'purchase_request' => PurchaseRequest::class,
             'candidate' => Candidate::class,
             'gate_pass' => GatePass::class,
+            'supplier_vehicle_check' => SupplierVehicleCheck::class,
             'employee_biodata' => EmployeeBiodata::class,
         ]);
 
@@ -133,6 +136,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(GatePass::class, GatePassPolicy::class);
         Gate::policy(SecurityHandover::class, SecurityHandoverPolicy::class);
         Gate::policy(SecurityPostItem::class, SecurityPostItemPolicy::class);
+        Gate::policy(SupplierVehicleCheck::class, SupplierVehicleCheckPolicy::class);
         Gate::policy(EmployeeBiodata::class, EmployeeBiodataPolicy::class);
         Gate::policy(AttendanceMachine::class, SuperAdminPolicy::class);
         Gate::policy(Employee::class, EmployeePolicy::class);

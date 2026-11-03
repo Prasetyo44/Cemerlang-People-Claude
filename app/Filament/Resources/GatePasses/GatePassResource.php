@@ -10,6 +10,7 @@ use App\Models\Attachment;
 use App\Models\Employee;
 use App\Models\EmployeeRequest;
 use App\Models\GatePass;
+use App\Models\SupplierVehicleCheck;
 use App\Services\GatePassService;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -154,7 +155,7 @@ class GatePassResource extends Resource
     /**
      * Foto pemeriksaan ditampilkan langsung di halaman; klik foto untuk membuka ukuran penuh.
      */
-    private static function photoGallery(GatePass $record): string
+    public static function photoGallery(GatePass|SupplierVehicleCheck $record): string
     {
         if ($record->attachments->isEmpty()) {
             return 'Tidak ada foto';

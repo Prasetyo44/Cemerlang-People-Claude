@@ -40,7 +40,8 @@ Karyawan **DEMO013** (Rizky Ramadhan) dan **DEMO014** (Putri Ayu) belum punya ak
 3. Klik **Serahkan tugas** di akhir shift.
 4. Login sebagai Bambang (`GAS-0145`), buka buku jaga yang diserahkan, lalu **Terima tugas**. Buku jaga malam Bambang langsung terbuka.
 5. Slamet (Danru) atau HRD menekan **Mengetahui** pada serah terima yang sudah diterima.
-6. Jadwal siapa jaga shift apa ada di **Jadwal Jaga Security**. Jam kerja shift diatur HRD di **Shift & Jam Kerja** (centang "Shift security").
+6. Kendaraan supplier yang datang dicatat di **Kendaraan Supplier** (tombol **Catat kedatangan**, lalu **Catat keluar**).
+7. Jadwal siapa jaga shift apa ada di **Jadwal Jaga Security**. Jam kerja shift diatur HRD di **Shift & Jam Kerja** (centang "Shift security").
 
 ## Mencoba aplikasi Android
 

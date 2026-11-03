@@ -35,6 +35,7 @@ use App\Models\SecurityGuard;
 use App\Models\SecurityHandover;
 use App\Models\SecurityPostItem;
 use App\Models\Shift;
+use App\Models\SupplierVehicleCheck;
 use App\Models\User;
 use App\Services\CollectiveLeaveService;
 use App\Services\CustomerVisitService;
@@ -58,6 +59,7 @@ use App\Services\RepairTicketService;
 use App\Services\SecurityAttendanceService;
 use App\Services\SecurityHandoverService;
 use App\Services\StationeryService;
+use App\Services\SupplierVehicleService;
 use App\Services\WorkCalendar;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Seeder;
@@ -152,6 +154,8 @@ class DemoActivitySeeder extends Seeder
             $this->gatePasses(app(GatePassService::class), $person, $now);
             CarbonImmutable::setTestNow($now);
             $this->securityHandovers(app(SecurityHandoverService::class), $person('DEMO006')->user, $now);
+            CarbonImmutable::setTestNow($now);
+            $this->supplierVehicles(app(SupplierVehicleService::class), $now);
             CarbonImmutable::setTestNow($now);
 
             $lastMonth = $now->subMonthNoOverflow()->startOfMonth();
@@ -580,6 +584,34 @@ class DemoActivitySeeder extends Seeder
             CarbonImmutable::setTestNow($at($dayDate, '19:58'));
             $handovers->receive($dayLog, $bambang->user, $night, $dayDate, [$bambang->id], null);
         }
+    }
+
+    /**
+     * Kendaraan supplier: truk kertas pagi tadi sudah keluar, motor kurir tinta masih di dalam.
+     */
+    private function supplierVehicles(SupplierVehicleService $suppliers, CarbonImmutable $now): void
+    {
+        $guard = User::query()->where('email', 'slamet@demo.cemerlang.test')->sole();
+        $morning = $now->startOfDay()->setTime(8, 40);
+        $morning = $now->isBefore($morning->addHours(2)) ? $morning->subDay() : $morning;
+
+        if (SupplierVehicleCheck::query()->exists()) {
+            return;
+        }
+
+        CarbonImmutable::setTestNow($morning);
+        $truck = $suppliers->arrive([
+            'vehicle_plate' => 'B 9123 TKL', 'vehicle_type' => GateVehicleType::Truck, 'driver_name' => 'Darto', 'supplier_name' => 'PT Kertas Nusantara',
+            'goods' => 'Kertas karton 20 bal', 'delivery_note_number' => 'SJ-KN-0912',
+        ], [UploadedFile::fake()->image('surat-jalan.jpg', 800, 600)], $guard);
+        CarbonImmutable::setTestNow($morning->addMinutes(55));
+        $suppliers->depart($truck, $guard, 'Barang diterima gudang');
+
+        CarbonImmutable::setTestNow($morning->addMinutes(80));
+        $suppliers->arrive([
+            'vehicle_plate' => 'B 4521 KJT', 'vehicle_type' => GateVehicleType::Motorcycle, 'driver_name' => 'Rudi', 'supplier_name' => 'CV Warna Tinta',
+            'goods' => 'Sampel tinta 3 botol',
+        ], [], $guard);
     }
 
     /**

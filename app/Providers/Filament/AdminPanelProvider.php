@@ -11,6 +11,7 @@ use App\Filament\Pages\SecuritySchedulePage;
 use App\Filament\Resources\GatePasses\GatePassResource;
 use App\Filament\Resources\SecurityHandovers\SecurityHandoverResource;
 use App\Filament\Resources\SecurityPostItems\SecurityPostItemResource;
+use App\Filament\Resources\SupplierVehicleChecks\SupplierVehicleCheckResource;
 use App\Http\Middleware\RestrictSecurityGuardAccess;
 use App\Http\Middleware\RestrictUnapprovedRegistration;
 use Filament\Http\Middleware\Authenticate;
@@ -94,6 +95,7 @@ class AdminPanelProvider extends PanelProvider
                 auth()->user()?->isSecurityGuard() && ! auth()->user()->isHrd() => $builder->items([
                     ...SecurityClock::getNavigationItems(),
                     ...GatePassResource::getNavigationItems(),
+                    ...SupplierVehicleCheckResource::getNavigationItems(),
                     ...SecurityHandoverResource::getNavigationItems(),
                     ...SecuritySchedulePage::getNavigationItems(),
                     ...(SecurityPostItemResource::canViewAny() ? SecurityPostItemResource::getNavigationItems() : []),
