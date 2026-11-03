@@ -100,7 +100,7 @@ void main() {
         }
         return http.Response(jsonEncode({
           'data': [
-            {'work_date': '2026-11-03', 'status': 'terlambat', 'status_label': 'Terlambat', 'check_in_at': '2026-11-03T08:12:00+07:00', 'check_out_at': null, 'late_minutes': 12},
+            {'work_date': '2020-01-06', 'status': 'terlambat', 'status_label': 'Terlambat', 'check_in_at': '2020-01-06T08:12:00+07:00', 'check_out_at': null, 'late_minutes': 12},
           ],
         }), 200);
       })),
@@ -369,6 +369,8 @@ void main() {
     expect(posted, ['/api/v1/gate/3/in']);
     expect(find.text('Tidak ada yang sedang di luar.'), findsOneWidget);
 
+    await tester.tap(find.byTooltip('Menu pos'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Absen jaga'));
     await tester.pumpAndSettle();
     expect(find.text('Belum absen masuk'), findsOneWidget);

@@ -7,7 +7,10 @@ use App\Filament\Pages\Auth\Login;
 use App\Filament\Pages\Auth\Register;
 use App\Filament\Pages\MyBiodata;
 use App\Filament\Pages\SecurityClock;
+use App\Filament\Pages\SecuritySchedulePage;
 use App\Filament\Resources\GatePasses\GatePassResource;
+use App\Filament\Resources\SecurityHandovers\SecurityHandoverResource;
+use App\Filament\Resources\SecurityPostItems\SecurityPostItemResource;
 use App\Http\Middleware\RestrictSecurityGuardAccess;
 use App\Http\Middleware\RestrictUnapprovedRegistration;
 use Filament\Http\Middleware\Authenticate;
@@ -88,7 +91,13 @@ class AdminPanelProvider extends PanelProvider
             ])
             ->navigation(fn (NavigationBuilder $builder): NavigationBuilder|bool => match (true) {
                 auth()->user()?->awaitsRegistrationApproval() === true => $builder->items(MyBiodata::getNavigationItems()),
-                auth()->user()?->isSecurityGuard() && ! auth()->user()->isHrd() => $builder->items([...SecurityClock::getNavigationItems(), ...GatePassResource::getNavigationItems()]),
+                auth()->user()?->isSecurityGuard() && ! auth()->user()->isHrd() => $builder->items([
+                    ...SecurityClock::getNavigationItems(),
+                    ...GatePassResource::getNavigationItems(),
+                    ...SecurityHandoverResource::getNavigationItems(),
+                    ...SecuritySchedulePage::getNavigationItems(),
+                    ...(SecurityPostItemResource::canViewAny() ? SecurityPostItemResource::getNavigationItems() : []),
+                ]),
                 default => true,
             })
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')

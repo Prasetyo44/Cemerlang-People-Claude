@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
-#[Fillable(['name', 'start_time', 'end_time', 'break_minutes', 'late_tolerance_minutes', 'work_days', 'is_active'])]
+#[Fillable(['name', 'start_time', 'end_time', 'break_minutes', 'late_tolerance_minutes', 'work_days', 'is_active', 'is_security'])]
 class Shift extends Model
 {
     /** @use HasFactory<ShiftFactory> */
@@ -20,6 +20,7 @@ class Shift extends Model
         return [
             'work_days' => 'array',
             'is_active' => 'boolean',
+            'is_security' => 'boolean',
         ];
     }
 

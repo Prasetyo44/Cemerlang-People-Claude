@@ -155,7 +155,7 @@ class SecurityAttendanceService
      */
     public function lateMinutes(SecurityGuard $guard, CarbonImmutable $checkIn): int
     {
-        $shift = $guard->shift;
+        $shift = $guard->shiftOn($checkIn);
 
         if ($shift === null) {
             return 0;

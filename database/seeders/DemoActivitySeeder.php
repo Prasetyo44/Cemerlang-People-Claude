@@ -32,6 +32,8 @@ use App\Models\LeaveType;
 use App\Models\PayrollRun;
 use App\Models\RepairTicket;
 use App\Models\SecurityGuard;
+use App\Models\SecurityHandover;
+use App\Models\SecurityPostItem;
 use App\Models\Shift;
 use App\Models\User;
 use App\Services\CollectiveLeaveService;
@@ -54,6 +56,7 @@ use App\Services\RecruitmentService;
 use App\Services\ReimbursementService;
 use App\Services\RepairTicketService;
 use App\Services\SecurityAttendanceService;
+use App\Services\SecurityHandoverService;
 use App\Services\StationeryService;
 use App\Services\WorkCalendar;
 use Carbon\CarbonImmutable;
@@ -147,6 +150,8 @@ class DemoActivitySeeder extends Seeder
             $this->recruitment($recruitment, $person('DEMO006')->user, $now);
             $this->security($security, $machineLogs, $machine, $person('DEMO006')->user, $now);
             $this->gatePasses(app(GatePassService::class), $person, $now);
+            CarbonImmutable::setTestNow($now);
+            $this->securityHandovers(app(SecurityHandoverService::class), $person('DEMO006')->user, $now);
             CarbonImmutable::setTestNow($now);
 
             $lastMonth = $now->subMonthNoOverflow()->startOfMonth();
@@ -504,6 +509,76 @@ class DemoActivitySeeder extends Seeder
         if ($now->isAfter($now->setTime(7, 58))) {
             CarbonImmutable::setTestNow($now->setTime(7, 58));
             $security->clockByGps($slamet, 'in', (float) $branch->latitude, (float) $branch->longitude + 0.0003, 12);
+        }
+    }
+
+    /**
+     * Jadwal jaga dan buku serah terima: Slamet jadi Danru, shift security 12 jam, barang pos seperti di buku mutasi,
+     * lalu rantai serah terima jaga malam (Bambang) ke jaga pagi (Slamet dan Yusuf). Bambang punya akun agar bisa
+     * dicoba menerima tugas dengan login GAS-0145.
+     */
+    private function securityHandovers(SecurityHandoverService $handovers, User $hrd, CarbonImmutable $now): void
+    {
+        $day = Shift::query()->firstOrCreate(['name' => 'Security Pagi'], [
+            'start_time' => '08:00', 'end_time' => '20:00', 'break_minutes' => 0, 'late_tolerance_minutes' => 10, 'work_days' => [1, 2, 3, 4, 5, 6, 7], 'is_security' => true, 'is_active' => true,
+        ]);
+        $night = Shift::query()->firstOrCreate(['name' => 'Security Malam'], [
+            'start_time' => '20:00', 'end_time' => '08:00', 'break_minutes' => 0, 'late_tolerance_minutes' => 10, 'work_days' => [1, 2, 3, 4, 5, 6, 7], 'is_security' => true, 'is_active' => true,
+        ]);
+
+        foreach ([['Buku mutasi', '3'], ['HT - Charger HT', '2 - 2'], ['Kartu visitor', '5'], ['Lampu lalin', '2'], ['Senter', '3'], ['Jas hujan - payung', '1 - 1']] as $index => [$name, $quantity]) {
+            SecurityPostItem::query()->firstOrCreate(['name' => $name], ['quantity' => $quantity, 'sort' => $index + 1]);
+        }
+
+        $slamet = SecurityGuard::query()->where('guard_code', 'GAS-0112')->sole();
+        $bambang = SecurityGuard::query()->where('guard_code', 'GAS-0145')->sole();
+        $yusuf = SecurityGuard::query()->where('guard_code', 'GAS-0150')->sole();
+        $slamet->update(['is_squad_leader' => true]);
+        app(SecurityAttendanceService::class)->createLogin($bambang, 'bambang@demo.cemerlang.test', 'password', $hrd);
+
+        foreach (range(0, 13) as $offset) {
+            $date = $now->startOfWeek()->addDays($offset);
+            $handovers->setSchedule($slamet, $date, $day, $hrd);
+            $handovers->setSchedule($yusuf, $date, $day, $hrd);
+            $handovers->setSchedule($bambang, $date, $night, $hrd);
+        }
+
+        if (SecurityHandover::query()->exists()) {
+            return;
+        }
+
+        $at = fn (CarbonImmutable $date, string $time): CarbonImmutable => $date->setTimeFromTimeString($time);
+        $dayDate = $now->isAfter($at($now->startOfDay(), '08:30')) ? $now->startOfDay() : $now->subDay()->startOfDay();
+        $nightDate = $dayDate->subDay();
+
+        CarbonImmutable::setTestNow($at($nightDate, '19:55'));
+        $nightLog = $handovers->start($bambang->user, $night, $nightDate, [$bambang->id]);
+        $nightLog->update(['items' => collect($nightLog->items)->map(fn (array $item): array => $item['name'] === 'Lampu lalin' ? [...$item, 'condition' => 'rusak', 'note' => 'Pecah'] : $item)->all()]);
+
+        CarbonImmutable::setTestNow($at($dayDate, '07:40'));
+        foreach ([[$nightDate, '20:00', 'Menerima tugas dan tanggung jawab dari petugas pagi dengan situasi area aman kondusif.'], [$nightDate, '22:00', 'Patroli malam area PT, situasi aman kondusif, nihil temuan negatif.'], [$dayDate, '00:09', 'Patroli malam area PT, situasi aman kondusif, nihil temuan negatif.'], [$dayDate, '04:09', 'Patroli pagi area PT, situasi aman kondusif.'], [$dayDate, '07:38', 'Patroli menjelang serah terima tugas jaga, situasi area aman kondusif.']] as [$date, $time, $text]) {
+            $handovers->addEntry($nightLog, $bambang->user, $at($date, $time), $text);
+        }
+        $handovers->handOver($nightLog, $bambang->user, 'Situasi area aman kondusif, nihil temuan negatif. Lampu lalin 2 pecah.');
+
+        CarbonImmutable::setTestNow($at($dayDate, '07:58'));
+        $dayLog = $handovers->receive($nightLog, $slamet->user, $day, $dayDate, [$slamet->id, $yusuf->id], 'HT dan charger lengkap.');
+
+        foreach ([['09:05', 'Pengecekan kantor operasional, terpantau aman. Lanjut penyiraman tanaman.'], ['10:08', 'Patroli awal, situasi area aman.'], ['12:08', 'Situasi area di siang hari aman kondusif.'], ['14:02', 'Patroli area, situasi aman kondusif.'], ['16:06', 'Patroli area, situasi dan kondisi area aman terkendali.'], ['19:30', 'Menjelang serah terima tugas jaga, situasi area aman kondusif, nihil temuan negatif.']] as [$time, $text]) {
+            if ($at($dayDate, $time)->isAfter($now)) {
+                return;
+            }
+
+            CarbonImmutable::setTestNow($at($dayDate, $time)->addMinute());
+            $handovers->addEntry($dayLog, $slamet->user, $at($dayDate, $time), $text);
+        }
+
+        CarbonImmutable::setTestNow($at($dayDate, '19:40'));
+        $handovers->handOver($dayLog, $slamet->user, 'Situasi area aman kondusif, nihil temuan negatif.');
+
+        if ($now->isAfter($at($dayDate, '19:58'))) {
+            CarbonImmutable::setTestNow($at($dayDate, '19:58'));
+            $handovers->receive($dayLog, $bambang->user, $night, $dayDate, [$bambang->id], null);
         }
     }
 

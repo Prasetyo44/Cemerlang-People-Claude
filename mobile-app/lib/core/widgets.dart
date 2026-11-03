@@ -29,10 +29,10 @@ class StatusChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (Color background, Color foreground) = switch (status) {
-      'disetujui' || 'hadir' || 'dibayar' || 'selesai' || 'order' => (const Color(0xFFDDEFD9), const Color(0xFF2F6B2A)),
-      'ditolak' || 'alpa' || 'tidak_order' || 'tidak_bertemu_pic' => (const Color(0xFFF8DCD6), const Color(0xFF9B2C1E)),
+      'disetujui' || 'hadir' || 'dibayar' || 'selesai' || 'order' || 'diterima' || 'baik' => (const Color(0xFFDDEFD9), const Color(0xFF2F6B2A)),
+      'ditolak' || 'alpa' || 'tidak_order' || 'tidak_bertemu_pic' || 'rusak' || 'hilang' => (const Color(0xFFF8DCD6), const Color(0xFF9B2C1E)),
       'dibatalkan' || 'libur' => (const Color(0xFFECE8E0), const Color(0xFF6B655C)),
-      'terlambat' || 'menunggu' || 'final' || 'perlu_tindak_lanjut' || 'kunjungan_ulang' => (AppTheme.goldSoft, AppTheme.goldDeep),
+      'terlambat' || 'menunggu' || 'final' || 'perlu_tindak_lanjut' || 'kunjungan_ulang' || 'diserahkan' || 'berjalan' => (AppTheme.goldSoft, AppTheme.goldDeep),
       _ => (const Color(0xFFE9E5DC), AppTheme.ink),
     };
 

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Carbon\CarbonInterface;
 use Database\Factories\SecurityGuardFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -12,7 +13,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 /**
  * Petugas security dari vendor (pihak ketiga). Bukan karyawan: tidak ikut cuti, payroll, maupun penilaian kinerja.
  */
-#[Fillable(['guard_code', 'name', 'vendor_name', 'phone', 'branch_id', 'shift_id', 'machine_pin', 'user_id', 'is_active', 'notes'])]
+#[Fillable(['guard_code', 'name', 'vendor_name', 'phone', 'branch_id', 'shift_id', 'machine_pin', 'user_id', 'is_active', 'is_squad_leader', 'notes'])]
 class SecurityGuard extends Model
 {
     /** @use HasFactory<SecurityGuardFactory> */
@@ -23,6 +24,7 @@ class SecurityGuard extends Model
      */
     protected $attributes = [
         'is_active' => true,
+        'is_squad_leader' => false,
     ];
 
     protected static function booted(): void
@@ -38,6 +40,7 @@ class SecurityGuard extends Model
     {
         return [
             'is_active' => 'boolean',
+            'is_squad_leader' => 'boolean',
         ];
     }
 
@@ -71,5 +74,23 @@ class SecurityGuard extends Model
     public function attendances(): HasMany
     {
         return $this->hasMany(SecurityAttendance::class);
+    }
+
+    /**
+     * @return HasMany<SecuritySchedule, $this>
+     */
+    public function schedules(): HasMany
+    {
+        return $this->hasMany(SecuritySchedule::class);
+    }
+
+    /**
+     * Shift petugas pada tanggal tertentu: dari jadwal jaga bila sudah diatur, selain itu shift bawaannya.
+     */
+    public function shiftOn(CarbonInterface $date): ?Shift
+    {
+        $scheduled = $this->schedules()->with('shift')->whereDate('work_date', $date->toDateString())->first();
+
+        return $scheduled?->shift ?? $this->shift;
     }
 }
