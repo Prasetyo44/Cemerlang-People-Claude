@@ -25,6 +25,7 @@ use App\Http\Controllers\Api\V1\RepairTicketController;
 use App\Http\Controllers\Api\V1\SecurityHandoverController;
 use App\Http\Controllers\Api\V1\SecurityShiftController;
 use App\Http\Controllers\Api\V1\StationeryRequestController;
+use App\Http\Controllers\Api\V1\SupplierVehicleController;
 use App\Http\Middleware\AuthenticateMachine;
 use App\Http\Middleware\EnsureDeviceIsBound;
 use App\Http\Middleware\EnsureEmployeeAccount;
@@ -55,6 +56,10 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         Route::post('gate/{gatePass}/in', [GatePassController::class, 'checkIn'])->name('gate.in');
         Route::get('gate/shift', [SecurityShiftController::class, 'show'])->name('gate.shift');
         Route::post('gate/shift/clock', [SecurityShiftController::class, 'clock'])->name('gate.shift.clock');
+        Route::get('gate/suppliers/options', [SupplierVehicleController::class, 'options'])->name('gate.suppliers.options');
+        Route::get('gate/suppliers', [SupplierVehicleController::class, 'index'])->name('gate.suppliers.index');
+        Route::post('gate/suppliers', [SupplierVehicleController::class, 'store'])->name('gate.suppliers.store');
+        Route::post('gate/suppliers/{check}/out', [SupplierVehicleController::class, 'depart'])->name('gate.suppliers.out');
         Route::get('gate/schedule', [SecurityHandoverController::class, 'schedule'])->name('gate.schedule');
         Route::get('gate/handover', [SecurityHandoverController::class, 'current'])->name('gate.handover');
         Route::post('gate/handover', [SecurityHandoverController::class, 'start'])->name('gate.handover.start');

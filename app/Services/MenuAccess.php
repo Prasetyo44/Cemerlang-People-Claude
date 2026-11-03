@@ -28,6 +28,7 @@ use App\Models\SecurityPostItem;
 use App\Models\Setting;
 use App\Models\StationeryItem;
 use App\Models\StationeryRequest;
+use App\Models\SupplierVehicleCheck;
 use App\Models\User;
 
 /**
@@ -54,7 +55,7 @@ class MenuAccess
         'purchase' => ['label' => 'Purchase', 'models' => [PurchaseRequest::class]],
         'performance' => ['label' => 'Penilaian kinerja', 'models' => [PerformanceReview::class, KpiTemplate::class]],
         'recruitment' => ['label' => 'Rekrutmen', 'models' => [Candidate::class]],
-        'security' => ['label' => 'Security: petugas, absen jaga, keluar-masuk & serah terima', 'models' => [SecurityGuard::class, SecurityAttendance::class, GatePass::class, SecurityHandover::class, SecurityPostItem::class]],
+        'security' => ['label' => 'Security: petugas, absen jaga, keluar-masuk, serah terima & kendaraan supplier', 'models' => [SecurityGuard::class, SecurityAttendance::class, GatePass::class, SecurityHandover::class, SecurityPostItem::class, SupplierVehicleCheck::class]],
         'payroll' => ['label' => 'Penggajian & koreksi gaji', 'models' => [PayrollRun::class, PayrollAdjustment::class, EmployeePayrollProfile::class]],
         'payslips' => ['label' => 'Slip gaji saya', 'models' => []],
     ];
