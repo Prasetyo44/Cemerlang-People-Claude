@@ -57,9 +57,11 @@ class RemindMissingClockOut extends Command
 
                 $user->notify(new ActivityNotice(
                     'Belum absen pulang',
-                    $employee->attendance_mode === AttendanceMode::Field
-                        ? 'Shift Anda sudah selesai pukul '.$shiftEnd->format('H:i').'. Jangan lupa absen pulang di aplikasi.'
-                        : 'Shift Anda sudah selesai pukul '.$shiftEnd->format('H:i').'. Scan pulang di mesin, atau absen pulang dari HP bila sedang di luar kantor.',
+                    match ($employee->attendance_mode) {
+                        AttendanceMode::Field => 'Shift Anda sudah selesai pukul '.$shiftEnd->format('H:i').'. Jangan lupa absen pulang di aplikasi.',
+                        AttendanceMode::MachineAndGps => 'Shift Anda sudah selesai pukul '.$shiftEnd->format('H:i').'. Scan pulang di mesin, atau absen pulang di aplikasi.',
+                        AttendanceMode::Machine => 'Shift Anda sudah selesai pukul '.$shiftEnd->format('H:i').'. Scan pulang di mesin, atau absen pulang dari HP bila sedang di luar kantor.',
+                    },
                     '/absensi',
                     'heroicon-o-clock',
                     'warning',

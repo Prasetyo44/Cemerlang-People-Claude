@@ -27,6 +27,7 @@ import 'repair_screen.dart';
 import 'requests_screen.dart';
 import 'review_screen.dart';
 import 'stationery_screen.dart';
+import 'technician_report_screen.dart';
 import 'visit_screen.dart';
 
 /// Kerangka setelah login: menu bawah Beranda, Absensi, Pengajuan, Akun. Tab dibuat saat pertama dibuka.
@@ -233,6 +234,7 @@ class _HomeScreenState extends State<HomeScreen> {
       _Menu(Icons.more_time, 'Lembur (SPL)', () => _push(const OvertimeScreen())),
       _Menu(Icons.receipt_long_outlined, 'Reimburse', () => _push(const ReimbursementScreen())),
       _Menu(Icons.storefront_outlined, 'Kunjungan', () => _push(const VisitScreen())),
+      if (session.canUseTechnicianReports) _Menu(Icons.engineering_outlined, 'Laporan Teknisi', () => _push(const TechnicianReportScreen())),
       _Menu(Icons.payments_outlined, 'Slip Gaji', () => _push(const PayslipScreen())),
       _Menu(Icons.campaign_outlined, 'Pengumuman', () => _push(const AnnouncementsScreen())),
       _Menu(Icons.badge_outlined, 'Biodata Saya', () => _push(const BiodataScreen()), badge: const {'belum_diisi', 'perlu_perbaikan'}.contains(employee['biodata_status']) ? 1 : 0),

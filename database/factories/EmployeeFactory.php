@@ -45,4 +45,12 @@ class EmployeeFactory extends Factory
     {
         return $this->state(fn (): array => ['attendance_mode' => AttendanceMode::Field]);
     }
+
+    /**
+     * Karyawan yang absen di mesin, dengan GPS aplikasi sebagai cadangan bila mesin bermasalah.
+     */
+    public function machineAndGps(): static
+    {
+        return $this->state(fn (): array => ['attendance_mode' => AttendanceMode::MachineAndGps]);
+    }
 }

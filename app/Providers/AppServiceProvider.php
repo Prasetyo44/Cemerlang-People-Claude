@@ -45,6 +45,7 @@ use App\Models\Shift;
 use App\Models\StationeryItem;
 use App\Models\StationeryRequest;
 use App\Models\SupplierVehicleCheck;
+use App\Models\TechnicianReport;
 use App\Models\User;
 use App\Policies\AnnouncementPolicy;
 use App\Policies\AttendancePolicy;
@@ -72,6 +73,7 @@ use App\Policies\SecurityPostItemPolicy;
 use App\Policies\StationeryRequestPolicy;
 use App\Policies\SuperAdminPolicy;
 use App\Policies\SupplierVehicleCheckPolicy;
+use App\Policies\TechnicianReportPolicy;
 use App\Services\MenuAccess;
 use Filament\Notifications\Notification;
 use Illuminate\Database\Eloquent\Relations\Relation;
@@ -109,6 +111,7 @@ class AppServiceProvider extends ServiceProvider
             'reimbursement' => Reimbursement::class,
             'reimbursement_item' => ReimbursementItem::class,
             'customer_visit' => CustomerVisit::class,
+            'technician_report' => TechnicianReport::class,
             'inventory_item' => InventoryItem::class,
             'inventory_loan' => InventoryLoan::class,
             'repair_ticket' => RepairTicket::class,
@@ -149,6 +152,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Reimbursement::class, ReimbursementPolicy::class);
         Gate::policy(ReimbursementItem::class, ReimbursementPolicy::class);
         Gate::policy(CustomerVisit::class, CustomerVisitPolicy::class);
+        Gate::policy(TechnicianReport::class, TechnicianReportPolicy::class);
         Gate::policy(EmployeePayrollProfile::class, EmployeePayrollProfilePolicy::class);
         Gate::policy(PayrollRun::class, PayrollRunPolicy::class);
         Gate::policy(PayrollLine::class, PayrollRunPolicy::class);

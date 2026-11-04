@@ -58,7 +58,8 @@ class EmployeeForm
                 Section::make('Absensi')
                     ->columns(3)
                     ->schema([
-                        Select::make('attendance_mode')->label('Cara absen')->options(AttendanceMode::class)->default(AttendanceMode::Machine)->required(),
+                        Select::make('attendance_mode')->label('Cara absen')->options(AttendanceMode::class)->default(AttendanceMode::Machine)->required()
+                            ->helperText('Mesin + GPS: absen di mesin seperti biasa, tetapi bila mesin bermasalah bisa absen masuk dan pulang lewat GPS aplikasi.'),
                         Select::make('shift_id')->label('Shift')->relationship('shift', 'name')->preload(),
                         TextInput::make('machine_pin')->label('ID di mesin absensi')->maxLength(30)->unique(ignoreRecord: true)
                             ->rules([Rule::unique('security_guards', 'machine_pin')])

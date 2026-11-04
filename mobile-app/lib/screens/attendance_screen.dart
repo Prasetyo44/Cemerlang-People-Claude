@@ -115,6 +115,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
           _ClockPanel(
             today: _today,
             isFieldEmployee: session.isFieldEmployee,
+            usesMachineAndGps: session.usesMachineAndGps,
             busyDirection: _busyDirection,
             accuracy: _accuracy,
             onClock: _clock,
@@ -148,10 +149,11 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
 
 /// Kartu atas: jam masuk/pulang hari ini dan tombol absen yang hanya aktif bila memang bisa dipakai.
 class _ClockPanel extends StatelessWidget {
-  const _ClockPanel({required this.today, required this.isFieldEmployee, required this.busyDirection, required this.accuracy, required this.onClock});
+  const _ClockPanel({required this.today, required this.isFieldEmployee, this.usesMachineAndGps = false, required this.busyDirection, required this.accuracy, required this.onClock});
 
   final Map<String, dynamic>? today;
   final bool isFieldEmployee;
+  final bool usesMachineAndGps;
   final String? busyDirection;
   final double? accuracy;
   final Future<void> Function(String direction, {required bool confirm}) onClock;
@@ -202,6 +204,13 @@ class _ClockPanel extends StatelessWidget {
             child: button(direction: 'out', label: checkOut == null ? 'Absen pulang' : 'Perbarui pulang', doneLabel: 'Absen pulang', enabled: loaded && checkIn != null),
           ),
         ]),
+        if (usesMachineAndGps) ...[
+          const SizedBox(height: 10),
+          Text(
+            'Absen utama tetap di mesin. Pakai tombol ini bila mesin absensi bermasalah atau Anda sedang di luar kantor.',
+            style: TextStyle(color: soft, fontSize: 13, height: 1.35),
+          ),
+        ],
       ];
     } else {
       actions = [

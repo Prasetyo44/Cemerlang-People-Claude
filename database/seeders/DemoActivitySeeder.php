@@ -63,6 +63,7 @@ use App\Services\SecurityAttendanceService;
 use App\Services\SecurityHandoverService;
 use App\Services\StationeryService;
 use App\Services\SupplierVehicleService;
+use App\Services\TechnicianReportService;
 use App\Services\WorkCalendar;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Seeder;
@@ -161,6 +162,7 @@ class DemoActivitySeeder extends Seeder
             $this->supplierVehicles(app(SupplierVehicleService::class), $now);
             CarbonImmutable::setTestNow($now);
             $this->guestVisits(app(GuestVisitService::class), $person('DEMO006')->user, $now);
+            $this->technicianReports(app(TechnicianReportService::class), $person, $now);
 
             $lastMonth = $now->subMonthNoOverflow()->startOfMonth();
 
@@ -621,6 +623,56 @@ class DemoActivitySeeder extends Seeder
     /**
      * Kunjungan customer: satu diisi lewat form website untuk besok, satu dicatat HRD dan sudah datang hari ini.
      */
+    /**
+     * Contoh laporan kunjungan teknisi cat dan tinta, supaya cetakan formulirnya bisa langsung dicoba.
+     */
+    private function technicianReports(TechnicianReportService $reports, callable $person, CarbonImmutable $now): void
+    {
+        $paint = $person('DEMO015');
+        $reports->create($paint, $paint->user, [
+            'form' => 'cat',
+            'visit_date' => $now->subDay()->toDateString(),
+            'customer_name' => 'PT Sinar Logistik Indonesia',
+            'contact_person' => 'Bpk. Hendro (Kepala Gudang)',
+            'address' => 'Jl. Raya Serang Km 18, Cikupa, Tangerang',
+            'phone' => '0812 8899 1020',
+            'sales_name' => 'Agus Salim',
+            'topic' => 'Trial cat lantai epoxy area loading dock',
+            'purposes' => ['trial', 'supervisi'],
+            'details' => [
+                'sj_no' => 'SJ/2611/0457', 'sps_no' => 'SPS-0192', 'visco_base' => '95 KU', 'sg' => '1,42', 'nv' => '68%', 'gloss' => '88',
+                'fines' => '< 10 µ', 'concrete_test' => 'K-350', 'mc_floor' => '4%', 'thickness' => '300 µ', 'area' => '420 m²', 'color' => 'Abu-abu RAL 7035',
+            ],
+            'report' => "Lantai dibersihkan dan digerinda, retak kecil ditambal epoxy mortar.\nPrimer 1 lapis, lalu topcoat 2 lapis dengan roller.\nKelembapan lantai 4%, masih di bawah batas 5%.\nPengerjaan selesai pukul 15.30, area ditutup 24 jam.",
+            'conclusion' => 'Hasil trial baik dan rata. Customer setuju lanjut ke area gudang B (± 1.200 m²). Sales menyiapkan penawaran.',
+            'customer_signer_name' => 'Hendro',
+        ]);
+
+        $ink = $person('DEMO016');
+        $reports->create($ink, $ink->user, [
+            'form' => 'tinta',
+            'visit_date' => $now->toDateString(),
+            'customer_name' => 'PT Kemasan Plastik Nusantara',
+            'contact_person' => 'Ibu Sari (Supervisor Printing)',
+            'sales_name' => 'Yusuf Hidayat / Lina Marlina',
+            'topic' => 'Trial tinta gravure seri NT untuk kemasan snack, film OPP',
+            'purposes' => ['trial'],
+            'details' => [
+                'machine' => 'Rotogravure 8 warna', 'speed' => '180 m/menit', 'film' => 'OPP 20 µ', 'ink_type' => 'NT Gravure',
+                'foreman' => 'Pak Dedi', 'checker' => 'Mas Arif', 'time' => '09.00–12.30', 'running_meter' => '6.500 m',
+                'lot_medium' => 'MD-2611-07', 'lot_hardener' => '-', 'solvent' => 'Toluene : MEK 7:3',
+                'units' => [
+                    ['unit' => 'Putih', 'temp' => '27', 'viscosity' => '16"', 'solvent_reducer' => '10%', 'pressure_furnish_roll' => '2', 'pressure_doctor_blade' => '2,5', 'pressure_impression_roll' => '3', 'batch_number' => 'NT-W-2611'],
+                    ['unit' => 'Kuning', 'temp' => '27', 'viscosity' => '15"', 'solvent_reducer' => '12%', 'pressure_furnish_roll' => '2', 'pressure_doctor_blade' => '2,5', 'pressure_impression_roll' => '3', 'batch_number' => 'NT-Y-2608'],
+                    ['unit' => 'Merah', 'temp' => '28', 'viscosity' => '15"', 'solvent_reducer' => '12%', 'pressure_furnish_roll' => '2', 'pressure_doctor_blade' => '2,5', 'pressure_impression_roll' => '3', 'batch_number' => 'NT-M-2610'],
+                    ['unit' => 'Biru', 'temp' => '28', 'viscosity' => '16"', 'solvent_reducer' => '10%', 'pressure_furnish_roll' => '2', 'pressure_doctor_blade' => '2,5', 'pressure_impression_roll' => '3', 'batch_number' => 'NT-C-2609'],
+                    ['unit' => 'Hitam', 'temp' => '28', 'viscosity' => '17"', 'solvent_reducer' => '8%', 'pressure_furnish_roll' => '2', 'pressure_doctor_blade' => '2,5', 'pressure_impression_roll' => '3', 'batch_number' => 'NT-K-2611'],
+                ],
+            ],
+            'report' => "Trial berjalan 6.500 m tanpa berhenti. Warna sesuai standar customer (ΔE < 2).\nAdhesi tape test OK, tidak ada blocking setelah digulung.\nPutih sedikit tipis di awal, viskositas dinaikkan ke 16\" dan hasil membaik.\nCustomer minta trial lanjutan untuk film PET minggu depan.",
+        ]);
+    }
+
     private function guestVisits(GuestVisitService $visits, User $hrd, CarbonImmutable $now): void
     {
         if (GuestVisit::query()->exists()) {

@@ -29,7 +29,14 @@ class Session extends ChangeNotifier {
 
   bool get isSecurity => employee == null && guard != null;
 
-  bool get isFieldEmployee => employee?['attendance_mode'] == 'lapangan';
+  /// Boleh absen masuk dan pulang lewat GPS: karyawan lapangan, dan karyawan "Mesin + GPS" (cadangan bila mesin bermasalah).
+  bool get isFieldEmployee => const {'lapangan', 'mesin_gps'}.contains(employee?['attendance_mode']);
+
+  /// Absen utama di mesin, GPS aplikasi hanya cadangan.
+  bool get usesMachineAndGps => employee?['attendance_mode'] == 'mesin_gps';
+
+  /// Teknisi cat/tinta (dan HRD) mengisi laporan kunjungan teknisi dari HP.
+  bool get canUseTechnicianReports => employee?['can_use_technician_reports'] == true;
 
   bool get canSubmitOvertime => employee?['can_submit_overtime'] == true;
 
