@@ -7,7 +7,6 @@ use App\Contracts\ApprovalHandler;
 use App\Enums\OvertimeResult;
 use App\Enums\OvertimeTiming;
 use App\Enums\PositionLevel;
-use App\Enums\RequestKind;
 use App\Enums\RequestStatus;
 use App\Exceptions\BusinessRuleException;
 use App\Models\Attendance;
@@ -318,16 +317,6 @@ class OvertimeService implements ApprovalHandler
 
     private function nextCode(): string
     {
-        $prefix = RequestKind::Overtime->codePrefix().'/'.now()->format('Ym').'/';
-
-        $last = OvertimeRequest::withTrashed()
-            ->where('code', 'like', $prefix.'%')
-            ->lockForUpdate()
-            ->orderByDesc('code')
-            ->value('code');
-
-        $number = $last === null ? 1 : ((int) substr($last, strlen($prefix))) + 1;
-
-        return $prefix.str_pad((string) $number, 4, '0', STR_PAD_LEFT);
+        return DocumentNumbering::next('lembur', OvertimeRequest::withTrashed());
     }
 }

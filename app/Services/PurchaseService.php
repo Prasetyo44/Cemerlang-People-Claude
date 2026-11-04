@@ -354,10 +354,6 @@ class PurchaseService
 
     private function nextCode(): string
     {
-        $prefix = 'PUR/'.now()->format('Ym').'/';
-        $last = PurchaseRequest::query()->where('code', 'like', $prefix.'%')->lockForUpdate()->orderByDesc('code')->value('code');
-        $number = $last === null ? 1 : ((int) substr($last, strlen($prefix))) + 1;
-
-        return $prefix.str_pad((string) $number, 4, '0', STR_PAD_LEFT);
+        return DocumentNumbering::next('purchase', PurchaseRequest::query());
     }
 }

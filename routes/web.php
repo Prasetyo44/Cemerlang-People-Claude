@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\AttachmentController;
+use App\Http\Controllers\EmployeeRequestPrintController;
+use App\Http\Controllers\OvertimePrintController;
 use App\Http\Controllers\PayslipPrintController;
 use App\Http\Controllers\ReimbursementPrintController;
 use Illuminate\Support\Facades\Route;
@@ -18,3 +20,11 @@ Route::get('reimbursement/{reimbursement}/cetak', ReimbursementPrintController::
 Route::get('slip-gaji/{payrollLine}/cetak', PayslipPrintController::class)
     ->middleware('auth')
     ->name('payslips.print');
+
+Route::get('lembur/{overtimeRequest}/cetak', OvertimePrintController::class)
+    ->middleware('auth')
+    ->name('overtime.print');
+
+Route::get('pengajuan/{employeeRequest}/cetak', EmployeeRequestPrintController::class)
+    ->middleware('auth')
+    ->name('employee-requests.print');

@@ -32,6 +32,8 @@ Semua menu di bawah ada di panel web (sidebar kiri). Kolom "Siapa" adalah peran 
 | Siapa yang menyetujui cuti/lembur/reimburse | Pengaturan → **Alur Approval** | HRD |
 | Uang makan lembur, pengali hari Minggu/libur | Pengaturan → **Aturan Lembur** | HRD |
 | Akurasi GPS absen, umur foto kunjungan, scan ganda security, hari layanan ATK | Pengaturan → **Pengaturan Umum** | HRD |
+| Kode Dok. ISO, Revisi, Tgl. Terbit form; awalan nomor pengajuan (CT, IZ, SPL, dll.) | Pengaturan → **Penomoran Dokumen** | HRD |
+| Mencetak SPL, Surat Ijin/Cuti, Reimbursement (dengan kotak Kode Dok.) | Buka pengajuannya → tombol **Cetak** | Pemohon, atasan, HRD |
 | Persen BPJS, batas upah BPJS (Jaminan Pensiun berubah tiap tahun) | Payroll → **Aturan BPJS & BCA** | Direksi |
 | Rekening, Corporate ID, Transfer Type KlikBCA | Payroll → **Aturan BPJS & BCA** | Direksi |
 | Gaji pokok, tunjangan, rekening karyawan | Payroll → **Data Gaji** | Direksi |
@@ -47,6 +49,7 @@ Setiap perubahan di panel langsung berlaku, tidak perlu restart server. Sebelum 
 - Isi hari libur nasional dan cuti bersama tahun baru.
 - Periksa jatah cuti tahunan di Saldo Cuti.
 - Perbarui **batas upah Jaminan Pensiun** di Aturan BPJS & BCA (BPJS mengumumkannya tiap tahun).
+- Bila form ISO direvisi, perbarui Revisi dan Tgl. Terbit di **Penomoran Dokumen**.
 - Minta akuntan memeriksa tabel tarif PPh 21 (TER). Tabel ini masih di kode; bila pemerintah mengubahnya, minta Claude/freelancer memperbarui (lihat bagian 5).
 
 **Setiap bulan**

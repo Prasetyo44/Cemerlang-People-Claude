@@ -38,6 +38,7 @@ class Setting extends Model
         'payroll.bca_debit_account' => '',
         'payroll.bca_transfer_type' => 'BCA',
         'stationery.service_weekday' => 3,
+        'documents.numbering' => [],
         'attendance.gps_max_accuracy_m' => 200,
         'visit.max_accuracy_m' => 100,
         'visit.max_photo_age_minutes' => 5,

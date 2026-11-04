@@ -326,10 +326,6 @@ class RepairTicketService
 
     private function nextCode(): string
     {
-        $prefix = 'TKT/'.now()->format('Ym').'/';
-        $last = RepairTicket::query()->where('code', 'like', $prefix.'%')->lockForUpdate()->orderByDesc('code')->value('code');
-        $number = $last === null ? 1 : ((int) substr($last, strlen($prefix))) + 1;
-
-        return $prefix.str_pad((string) $number, 4, '0', STR_PAD_LEFT);
+        return DocumentNumbering::next('tiket_perbaikan', RepairTicket::query());
     }
 }

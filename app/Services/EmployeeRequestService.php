@@ -392,16 +392,6 @@ class EmployeeRequestService implements ApprovalHandler
 
     private function nextCode(RequestKind $kind): string
     {
-        $prefix = $kind->codePrefix().'/'.now()->format('Ym').'/';
-
-        $last = EmployeeRequest::withTrashed()
-            ->where('code', 'like', $prefix.'%')
-            ->lockForUpdate()
-            ->orderByDesc('code')
-            ->value('code');
-
-        $number = $last === null ? 1 : ((int) substr($last, strlen($prefix))) + 1;
-
-        return $prefix.str_pad((string) $number, 4, '0', STR_PAD_LEFT);
+        return DocumentNumbering::next($kind->value, EmployeeRequest::withTrashed());
     }
 }
