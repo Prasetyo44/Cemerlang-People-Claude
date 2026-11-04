@@ -201,11 +201,7 @@ class GatePassService
 
     private function nextCode(): string
     {
-        $prefix = 'GTP/'.now()->format('Ym').'/';
-        $last = GatePass::query()->where('code', 'like', $prefix.'%')->lockForUpdate()->orderByDesc('code')->value('code');
-        $number = $last === null ? 1 : ((int) substr($last, strlen($prefix))) + 1;
-
-        return $prefix.str_pad((string) $number, 4, '0', STR_PAD_LEFT);
+        return DocumentNumbering::next('gate_pass', GatePass::query());
     }
 
     private function ensure(bool $condition, string $message): void

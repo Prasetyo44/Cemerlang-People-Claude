@@ -7,6 +7,7 @@ use App\Exceptions\BusinessRuleException;
 use App\Models\Attendance;
 use App\Models\AttendanceLog;
 use App\Models\Employee;
+use App\Models\Setting;
 use Carbon\CarbonImmutable;
 
 /**
@@ -16,9 +17,6 @@ use Carbon\CarbonImmutable;
  */
 class GpsAttendanceService
 {
-    /** Sama dengan laporan kunjungan, supaya lokasi absen sama tepatnya. */
-    public const MAX_ACCURACY_METERS = 100;
-
     public function __construct(private AttendanceProcessor $processor) {}
 
     public function clock(Employee $employee, string $direction, float $latitude, float $longitude, ?int $accuracyMeters, bool $isMockLocation, string $deviceId): Attendance
@@ -31,8 +29,10 @@ class GpsAttendanceService
             throw new BusinessRuleException('Terdeteksi aplikasi lokasi palsu (fake GPS). Matikan aplikasi tersebut lalu coba lagi.');
         }
 
-        if ($accuracyMeters !== null && $accuracyMeters > self::MAX_ACCURACY_METERS) {
-            throw new BusinessRuleException('Sinyal GPS belum akurat (lebih dari '.self::MAX_ACCURACY_METERS.' meter). Tunggu sebentar di tempat terbuka lalu coba lagi.');
+        $maxAccuracy = self::maxAccuracyMeters();
+
+        if ($accuracyMeters !== null && $accuracyMeters > $maxAccuracy) {
+            throw new BusinessRuleException('Sinyal GPS belum akurat (lebih dari '.$maxAccuracy.' meter). Tunggu sebentar di tempat terbuka lalu coba lagi.');
         }
 
         $now = CarbonImmutable::now();
@@ -65,5 +65,13 @@ class GpsAttendanceService
         ]);
 
         return $this->processor->process($employee, $workDate);
+    }
+
+    /**
+     * Batas akurasi GPS absen lapangan, diatur HRD di menu Pengaturan Umum.
+     */
+    public static function maxAccuracyMeters(): int
+    {
+        return (int) Setting::get('attendance.gps_max_accuracy_m');
     }
 }

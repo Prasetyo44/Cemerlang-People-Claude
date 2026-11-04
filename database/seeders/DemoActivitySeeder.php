@@ -41,6 +41,7 @@ use App\Models\SupplierVehicleCheck;
 use App\Models\User;
 use App\Services\CollectiveLeaveService;
 use App\Services\CustomerVisitService;
+use App\Services\DocumentNumbering;
 use App\Services\EmployeeLoanService;
 use App\Services\EmployeeRequestService;
 use App\Services\GatePassService;
@@ -704,7 +705,7 @@ class DemoActivitySeeder extends Seeder
         $photo = fn (string $name): UploadedFile => UploadedFile::fake()->image($name, 800, 600);
 
         EmployeeRequest::query()->create([
-            'code' => RequestKind::FieldDuty->codePrefix().'/'.$now->format('Ym').'/0901',
+            'code' => DocumentNumbering::prefix(RequestKind::FieldDuty->value).'/'.$now->format('Ym').'/0901',
             'employee_id' => $sales->id,
             'kind' => RequestKind::FieldDuty,
             'start_date' => $now->toDateString(),

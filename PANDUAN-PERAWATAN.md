@@ -1,0 +1,121 @@
+# Panduan Perawatan Cemerlang People
+
+Panduan ini untuk tim IT atau HRD yang merawat aplikasi, **bukan untuk programmer**. Bacalah dari atas sekali, lalu pakai bagian "Mau mengubah apa?" sebagai daftar cepat.
+
+## 1. Prinsip: tiga lapis perawatan
+
+| Lapis | Contoh | Siapa yang mengerjakan | Perlu programmer? |
+|---|---|---|---|
+| **1. Lewat panel web** | Karyawan baru, shift, hari libur, alur approval, uang makan lembur, persen BPJS, menu per peran | HRD / Tim IT / Direksi | Tidak |
+| **2. Server berjalan otomatis** | Memasang versi baru ke server, memperbarui sertifikat HTTPS | GitHub Actions (otomatis) | Tidak |
+| **3. Mengubah kode** | Menambah menu baru, mengubah rumus, memperbaiki error | Claude Code atau freelancer, **selalu lewat Pull Request + tes otomatis** | Ya, tapi bisa dibantu Claude |
+
+Sebagian besar kebutuhan sehari-hari cukup di **lapis 1**. Coba cari dulu di panel sebelum meminta perubahan kode.
+
+## 2. Mau mengubah apa? Buka menu apa?
+
+Semua menu di bawah ada di panel web (sidebar kiri). Kolom "Siapa" adalah peran yang bisa membuka menu tersebut.
+
+| Mau mengubah | Menu | Siapa |
+|---|---|---|
+| Data karyawan, karyawan baru/keluar | Karyawan → **Data Karyawan** | HRD |
+| Buat akun login karyawan | Data Karyawan → buka karyawan → **Buat akun login** | HRD |
+| Karyawan ganti HP / HP hilang | Data Karyawan → buka karyawan → **Reset HP terdaftar** | HRD |
+| Lupa kata sandi, ubah peran (HRD, Direksi, Finance, dll.) | Sistem → **Akun Pengguna** | Tim IT |
+| Menu apa saja yang tampil untuk tiap peran/jabatan | Sistem → **Menu per Peran** | Tim IT |
+| Cabang, titik GPS dan radius kantor | Pengaturan → **Cabang & Lokasi** | HRD |
+| Departemen, jabatan | Pengaturan → **Departemen & Bagian** / **Jabatan** | HRD |
+| Jam kerja, jam istirahat, toleransi telat | Absensi → **Shift & Jam Kerja** | HRD |
+| Hari libur nasional (isi tiap awal tahun) | Absensi → **Hari Libur** | HRD |
+| Cuti bersama | Absensi → **Cuti Bersama** | HRD |
+| Jenis cuti dan jatah per tahun | Pengaturan → **Jenis Cuti & Izin**, Karyawan → **Saldo Cuti** | HRD |
+| Siapa yang menyetujui cuti/lembur/reimburse | Pengaturan → **Alur Approval** | HRD |
+| Uang makan lembur, pengali hari Minggu/libur | Pengaturan → **Aturan Lembur** | HRD |
+| Akurasi GPS absen, umur foto kunjungan, scan ganda security, hari layanan ATK | Pengaturan → **Pengaturan Umum** | HRD |
+| Kode Dok. ISO, Revisi, Tgl. Terbit form; awalan nomor pengajuan (CT, IZ, SPL, dll.) | Pengaturan → **Penomoran Dokumen** | HRD |
+| Kode Dok. form Laporan Kunjungan Teknisi (cat & tinta) | Lapangan → **Laporan Kunjungan Teknisi** → tombol **Kepala formulir** | HRD |
+| Cadangan (backup) database harian, unduh cadangan | Sistem → **Cadangan Data** | Tim IT |
+| Mencetak SPL, Surat Ijin/Cuti, Reimbursement (dengan kotak Kode Dok.) | Buka pengajuannya → tombol **Cetak** | Pemohon, atasan, HRD |
+| Persen BPJS, batas upah BPJS (Jaminan Pensiun berubah tiap tahun) | Payroll → **Aturan BPJS & BCA** | Direksi |
+| Rekening, Corporate ID, Transfer Type KlikBCA | Payroll → **Aturan BPJS & BCA** | Direksi |
+| Gaji pokok, tunjangan, rekening karyawan | Payroll → **Data Gaji** | Direksi |
+| Mengunci absensi bulan lalu agar tidak berubah | Absensi → **Tutup Periode** | HRD |
+| Mesin absensi kantor (Magic Fiface) | Sistem → **Mesin Absensi** | Tim IT |
+| Pengumuman untuk karyawan | **Pengumuman** | HRD |
+
+Setiap perubahan di panel langsung berlaku, tidak perlu restart server. Sebelum mengubah angka penting (BPJS, lembur, rekening), catat dulu nilai lamanya supaya mudah dikembalikan.
+
+## 3. Pekerjaan rutin
+
+**Setiap awal tahun**
+- Isi hari libur nasional dan cuti bersama tahun baru.
+- Periksa jatah cuti tahunan di Saldo Cuti.
+- Perbarui **batas upah Jaminan Pensiun** di Aturan BPJS & BCA (BPJS mengumumkannya tiap tahun).
+- Bila form ISO direvisi, perbarui Revisi dan Tgl. Terbit di **Penomoran Dokumen**.
+- Minta akuntan memeriksa tabel tarif PPh 21 (TER). Tabel ini masih di kode; bila pemerintah mengubahnya, minta Claude/freelancer memperbarui (lihat bagian 5).
+
+**Setiap bulan**
+- Setelah gaji dibayar, kunci periode di Tutup Periode.
+
+**Bila karyawan keluar**
+- Nonaktifkan karyawan (jangan dihapus, supaya riwayat absen dan gaji tetap ada).
+- Nonaktifkan akunnya di Sistem → Akun Pengguna.
+
+## 4. Bila ada masalah
+
+| Masalah | Coba ini dulu |
+|---|---|
+| Karyawan tidak bisa login di HP baru | Reset HP terdaftar (lihat tabel di atas), lalu karyawan login lagi. |
+| "Sinyal GPS belum akurat" terus muncul | Minta karyawan ke tempat terbuka. Bila di lokasi tertentu memang sulit, longgarkan di **Pengaturan Umum**. |
+| Absen mesin kantor tidak masuk | Pastikan komputer penghubung mesin (folder `machine-bridge`, baca `PANDUAN.txt`) menyala dan terhubung internet. Cek status mesin di Sistem → Mesin Absensi. |
+| Karyawan tidak melihat menu tertentu | Cek Sistem → Menu per Peran, lalu cek peran akunnya di Sistem → Akun Pengguna. |
+| Approval tidak sampai ke atasan | Cek Pengaturan → Alur Approval, dan pastikan atasan karyawan sudah diisi di Data Karyawan. |
+| Web menampilkan error / halaman putih | Catat jam kejadian dan langkahnya, ambil screenshot, lalu laporkan (lihat bagian 5). Jangan mengubah database langsung. |
+
+## 5. Mengubah aplikasi dengan Claude Code (aman)
+
+Untuk perubahan yang tidak ada di panel, minta bantuan **Claude Code** (claude.ai/code) yang terhubung ke repository GitHub ini.
+
+**Cara meminta perubahan**
+1. Tulis permintaan dalam bahasa sehari-hari, misalnya: *"Tambahkan kolom nomor BPJS di data karyawan dan tampilkan di slip gaji."*
+2. Claude akan membuat **cabang (branch)** baru dan **Pull Request (PR)**. Kode di server asli belum berubah pada tahap ini.
+3. Tunggu tanda centang **hijau** di PR. Itu artinya semua tes otomatis (lebih dari 160 tes) lulus.
+4. Coba perubahannya di **Codespaces** (lihat `.devcontainer/README.md`) sebelum disetujui.
+5. Bila sudah sesuai, klik **Merge** di PR. Server akan diperbarui otomatis.
+
+**Aturan penting**
+- **Jangan merge PR yang tandanya merah (gagal).** Minta Claude memperbaikinya dulu.
+- Satu PR untuk satu perubahan. Lebih mudah dicek dan mudah dibatalkan.
+- Minta Claude selalu menambah tes untuk perubahan yang dibuat.
+- Bila ada yang salah setelah merge, minta Claude: *"Batalkan (revert) PR nomor X."* GitHub juga punya tombol **Revert** di halaman PR.
+- Jangan memberikan kata sandi server, rekening, atau data karyawan asli ke chat mana pun.
+
+## 6. Memperbarui server
+
+Server diperbarui **otomatis** setiap ada PR yang di-merge ke cabang `main`:
+1. GitHub menjalankan semua tes dulu.
+2. Bila tes lulus, versi baru dipasang ke server. Bila tes gagal, server **tidak** disentuh.
+3. Server menyimpan 3 versi terakhir di `/var/www/cemerlang/releases`, dan data (database, file unggahan, `.env`) tetap aman di `/var/www/cemerlang/shared`.
+
+Lihat hasilnya di tab **Actions** di GitHub. Alur "Server uji coba" yang berwarna hijau artinya berhasil.
+
+## 7. Yang JANGAN disentuh
+
+- **Jangan** menjalankan `php artisan migrate:fresh` atau opsi **"Hapus semua data"** di server yang berisi data asli. Perintah ini menghapus seluruh database.
+- **Jangan** mengubah atau membagikan file `.env` dan `APP_KEY`. Bila `APP_KEY` berubah, semua orang harus login ulang dan data terenkripsi tidak bisa dibuka.
+- **Jangan** mengedit database langsung (misalnya lewat phpMyAdmin). Ubah lewat panel supaya tercatat dan aturannya dicek.
+- **Jangan** mengedit file di folder `database/migrations` yang sudah lama. Perubahan struktur database harus lewat file migrasi baru (Claude akan membuatnya).
+- **Jangan** menghapus GitHub Secrets (`VPS_HOST`, `VPS_ROOT_PASSWORD`, `VPS_SSH_KEY`, dll.) kecuali sedang menggantinya.
+- **Jangan** menghapus karyawan yang sudah punya absensi atau gaji; nonaktifkan saja.
+
+## 8. Istilah singkat
+
+| Istilah | Artinya |
+|---|---|
+| Repository (repo) | Tempat penyimpanan seluruh kode aplikasi di GitHub. |
+| Branch (cabang) | Salinan kode untuk mengerjakan satu perubahan tanpa mengganggu versi utama. |
+| Pull Request (PR) | Usulan perubahan yang bisa dicek dulu sebelum digabung ke `main`. |
+| Merge | Menyetujui dan menggabungkan PR ke `main`. |
+| Tes otomatis | Program yang mengecek fitur-fitur utama masih benar setiap ada perubahan. |
+| Codespaces | Server uji coba sementara di GitHub, berisi data contoh. |
+| Migrasi | File yang mengubah struktur database (menambah tabel/kolom). |

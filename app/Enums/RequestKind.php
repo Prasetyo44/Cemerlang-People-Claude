@@ -39,17 +39,4 @@ enum RequestKind: string implements HasLabel
     {
         return [self::Leave, self::Permission, self::Sick, self::FieldDuty, self::AttendanceCorrection];
     }
-
-    public function codePrefix(): string
-    {
-        return match ($this) {
-            self::Leave => 'CT',
-            self::Permission => 'IZ',
-            self::Sick => 'SK',
-            self::FieldDuty => 'DL',
-            self::AttendanceCorrection => 'KA',
-            self::Overtime => 'SPL',
-            self::Reimbursement => 'RB',
-        };
-    }
 }

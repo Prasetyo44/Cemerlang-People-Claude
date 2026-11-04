@@ -5,7 +5,6 @@ namespace App\Services;
 use App\Contracts\Approvable;
 use App\Contracts\ApprovalHandler;
 use App\Enums\PaymentStatus;
-use App\Enums\RequestKind;
 use App\Enums\RequestStatus;
 use App\Exceptions\BusinessRuleException;
 use App\Models\Employee;
@@ -198,16 +197,6 @@ class ReimbursementService implements ApprovalHandler
 
     private function nextCode(): string
     {
-        $prefix = RequestKind::Reimbursement->codePrefix().'/'.now()->format('Ym').'/';
-
-        $last = Reimbursement::withTrashed()
-            ->where('code', 'like', $prefix.'%')
-            ->lockForUpdate()
-            ->orderByDesc('code')
-            ->value('code');
-
-        $number = $last === null ? 1 : ((int) substr($last, strlen($prefix))) + 1;
-
-        return $prefix.str_pad((string) $number, 4, '0', STR_PAD_LEFT);
+        return DocumentNumbering::next('reimburse', Reimbursement::withTrashed());
     }
 }

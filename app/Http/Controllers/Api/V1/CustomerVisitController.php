@@ -30,8 +30,8 @@ class CustomerVisitController extends Controller
             'activities' => $options(VisitActivity::cases()),
             'outcomes' => $options(VisitOutcome::cases()),
             'default_category' => VisitCategory::guessFor($request->user()->employee->load(['department', 'position']))->value,
-            'max_accuracy_m' => CustomerVisitService::MAX_ACCURACY_METERS,
-            'max_photo_age_minutes' => CustomerVisitService::MAX_PHOTO_AGE_MINUTES,
+            'max_accuracy_m' => CustomerVisitService::maxAccuracyMeters(),
+            'max_photo_age_minutes' => CustomerVisitService::maxPhotoAgeMinutes(),
         ]);
     }
 

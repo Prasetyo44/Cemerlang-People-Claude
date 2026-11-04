@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Models\SecurityAttendance;
 use App\Models\SecurityGuard;
+use App\Models\Setting;
 use App\Models\User;
 use App\Services\SecurityAttendanceService;
 use Carbon\CarbonImmutable;
@@ -28,7 +29,7 @@ class SecurityShiftController extends Controller
             'guard' => ['name' => $guard->name, 'code' => $guard->guard_code, 'branch' => $guard->branch?->name, 'shift' => $guard->shift?->name],
             'open_shift' => $open === null ? null : $this->row($open),
             'history' => $guard->attendances()->latest('check_in_at')->limit(14)->get()->map(fn (SecurityAttendance $attendance): array => $this->row($attendance))->values(),
-            'max_accuracy_meters' => SecurityAttendanceService::MAX_ACCURACY_METERS,
+            'max_accuracy_meters' => (int) Setting::get('security.max_accuracy_m'),
         ]);
     }
 

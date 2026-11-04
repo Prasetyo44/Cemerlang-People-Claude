@@ -15,12 +15,14 @@
         .photos figure { margin: 0; width: 230px; }
         .photos img { width: 230px; border: 1px solid #ccc; }
         .footer { margin-top: 16px; color: #555; }
+        @include('print.partials.form-styles')
         @media print { .no-print { display: none; } }
     </style>
 </head>
 <body>
     <button class="no-print" onclick="window.print()">Cetak</button>
-    <h1>Reimbursement {{ $reimbursement->code }}</h1>
+    @include('print.partials.form-header', ['document' => 'reimburse', 'title' => 'REIMBURSEMENT'])
+    <h1>No. {{ $reimbursement->code }}</h1>
     <table class="meta">
         <tr><td>Pemohon</td><td>: {{ $reimbursement->employee->name }} ({{ $reimbursement->employee->nik }}) · {{ $reimbursement->employee->department?->name }}</td></tr>
         <tr><td>Tanggal pengajuan</td><td>: {{ $reimbursement->created_at->translatedFormat('d F Y') }}</td></tr>

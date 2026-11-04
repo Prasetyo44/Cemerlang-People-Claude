@@ -6,7 +6,9 @@ use App\Filament\Actions\DecisionActions;
 use App\Filament\Actions\OvertimeActions;
 use App\Filament\Resources\OvertimeRequests\OvertimeRequestResource;
 use App\Models\OvertimeRequest;
+use Filament\Actions\Action;
 use Filament\Resources\Pages\ViewRecord;
+use Filament\Support\Icons\Heroicon;
 
 class ViewOvertimeRequest extends ViewRecord
 {
@@ -21,6 +23,8 @@ class ViewOvertimeRequest extends ViewRecord
             DecisionActions::reject($currentStep),
             OvertimeActions::recordResult(),
             OvertimeActions::cancel(),
+            Action::make('print')->label('Cetak')->icon(Heroicon::OutlinedPrinter)->color('gray')
+                ->url(fn (OvertimeRequest $record): string => route('overtime.print', $record), shouldOpenInNewTab: true),
         ];
     }
 }

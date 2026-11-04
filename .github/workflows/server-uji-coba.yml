@@ -1,6 +1,7 @@
 name: Server uji coba
 
 # Memasang/memperbarui web Cemerlang People di VPS uji coba setiap ada perubahan di cabang uji coba atau main.
+# Semua tes otomatis dijalankan dulu; bila ada yang gagal, server tidak disentuh.
 # Secrets di GitHub:
 # - VPS_HOST: IP server.
 # - Salah satu: VPS_ROOT_PASSWORD (kata sandi root, VPS biasa) atau VPS_SSH_KEY (isi file kunci privat, misalnya Oracle Cloud).
@@ -25,8 +26,14 @@ permissions:
   contents: read
 
 jobs:
+  tes:
+    name: Tes otomatis
+    uses: ./.github/workflows/tests.yml
+
   deploy:
     name: Pasang ke VPS
+    # Server hanya diperbarui bila semua tes lulus, supaya kode yang rusak tidak sampai ke pengguna.
+    needs: tes
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:

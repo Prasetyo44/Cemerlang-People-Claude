@@ -4,8 +4,10 @@ use App\Http\Controllers\AnnualTaxPrintController;
 use App\Http\Controllers\AttachmentController;
 use App\Http\Controllers\BackupDownloadController;
 use App\Http\Controllers\EmployeeDocumentController;
+use App\Http\Controllers\EmployeeRequestPrintController;
 use App\Http\Controllers\GuestVisitFormController;
 use App\Http\Controllers\HrLetterPrintController;
+use App\Http\Controllers\OvertimePrintController;
 use App\Http\Controllers\PayslipPrintController;
 use App\Http\Controllers\ReimbursementPrintController;
 use App\Http\Controllers\TechnicianReportPrintController;
@@ -24,6 +26,14 @@ Route::get('reimbursement/{reimbursement}/cetak', ReimbursementPrintController::
 Route::get('slip-gaji/{payrollLine}/cetak', PayslipPrintController::class)
     ->middleware('auth')
     ->name('payslips.print');
+
+Route::get('lembur/{overtimeRequest}/cetak', OvertimePrintController::class)
+    ->middleware('auth')
+    ->name('overtime.print');
+
+Route::get('pengajuan/{employeeRequest}/cetak', EmployeeRequestPrintController::class)
+    ->middleware('auth')
+    ->name('employee-requests.print');
 
 Route::get('cadangan-data/unduh/{name}', BackupDownloadController::class)
     ->middleware('auth')
