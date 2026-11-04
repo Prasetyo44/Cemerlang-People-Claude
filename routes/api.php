@@ -26,6 +26,7 @@ use App\Http\Controllers\Api\V1\SecurityHandoverController;
 use App\Http\Controllers\Api\V1\SecurityShiftController;
 use App\Http\Controllers\Api\V1\StationeryRequestController;
 use App\Http\Controllers\Api\V1\SupplierVehicleController;
+use App\Http\Controllers\Api\V1\TechnicianReportController;
 use App\Http\Middleware\AuthenticateMachine;
 use App\Http\Middleware\EnsureDeviceIsBound;
 use App\Http\Middleware\EnsureEmployeeAccount;
@@ -103,6 +104,13 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         Route::get('visits/options', [CustomerVisitController::class, 'options'])->name('visits.options');
         Route::get('visits', [CustomerVisitController::class, 'index'])->name('visits.index');
         Route::post('visits', [CustomerVisitController::class, 'store'])->middleware('throttle:60,60')->name('visits.store');
+
+        Route::get('technician-reports/options', [TechnicianReportController::class, 'options'])->name('technician-reports.options');
+        Route::get('technician-reports', [TechnicianReportController::class, 'index'])->name('technician-reports.index');
+        Route::post('technician-reports', [TechnicianReportController::class, 'store'])->middleware('throttle:60,60')->name('technician-reports.store');
+        Route::get('technician-reports/{technicianReport}', [TechnicianReportController::class, 'show'])->name('technician-reports.show');
+        Route::post('technician-reports/{technicianReport}', [TechnicianReportController::class, 'update'])->name('technician-reports.update');
+        Route::delete('technician-reports/{technicianReport}', [TechnicianReportController::class, 'destroy'])->name('technician-reports.destroy');
 
         Route::get('payslips', [PayslipController::class, 'index'])->name('payslips.index');
         Route::get('payslips/{payrollLine}', [PayslipController::class, 'show'])->name('payslips.show');

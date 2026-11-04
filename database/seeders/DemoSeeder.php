@@ -51,6 +51,8 @@ class DemoSeeder extends Seeder
         Department::query()->whereIn('id', [$sales->id, $salesIndustry->id])->update(['is_sales_team' => true]);
         $finance = $department('FIN', 'Finance');
         $maintenance = $department('MNT', 'Maintenance');
+        $paintTechnicians = $department('TKC', 'Teknisi Cat');
+        $inkTechnicians = $department('TKT', 'Teknisi Tinta', $tinta);
 
         $position = fn (string $name, PositionLevel $level): Position => Position::query()->firstOrCreate(['name' => $name], ['level' => $level]);
         // Contoh jabatan di bawah Kepala yang diizinkan mengajukan purchase (diatur HRD di menu Jabatan).
@@ -69,6 +71,8 @@ class DemoSeeder extends Seeder
             ['DEMO010', 'Hendra Wijaya', $maintenance, $position('Teknisi Maintenance', PositionLevel::Staff), 'DEMO002', [User::ROLE_MAINTENANCE]],
             ['DEMO011', 'Rudi Hartono', $salesIndustry, $position('Kepala Sales Industri', PositionLevel::Kepala), 'DEMO002', []],
             ['DEMO012', 'Lina Marlina', $salesIndustry, $position('Sales Industri', PositionLevel::Staff), 'DEMO011', []],
+            ['DEMO015', 'Bayu Saputra', $paintTechnicians, $position('Teknisi Cat', PositionLevel::Staff), 'DEMO003', []],
+            ['DEMO016', 'Yusuf Hidayat', $inkTechnicians, $position('Teknisi Tinta', PositionLevel::Staff), 'DEMO003', []],
         ];
 
         foreach ($people as [$nik, $name, $dept, $pos, $supervisorNik, $roles]) {
@@ -85,7 +89,12 @@ class DemoSeeder extends Seeder
                 'position_id' => $pos->id,
                 'supervisor_id' => $supervisorNik ? Employee::query()->where('nik', $supervisorNik)->value('id') : null,
                 'shift_id' => $shift->id,
-                'attendance_mode' => in_array($nik, ['DEMO008', 'DEMO012'], true) ? AttendanceMode::Field : AttendanceMode::Machine,
+                // Bayu (teknisi cat) contoh mode "Mesin + GPS": absen di mesin, GPS aplikasi bila mesin bermasalah.
+                'attendance_mode' => match (true) {
+                    in_array($nik, ['DEMO008', 'DEMO012', 'DEMO016'], true) => AttendanceMode::Field,
+                    $nik === 'DEMO015' => AttendanceMode::MachineAndGps,
+                    default => AttendanceMode::Machine,
+                },
                 'machine_pin' => (string) (int) substr($nik, 4),
                 'join_date' => '2020-01-06',
                 // Contoh untuk menu dokumen & kontrak: Agus dan Hendra karyawan kontrak, salah satunya segera habis.

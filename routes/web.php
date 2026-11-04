@@ -8,6 +8,7 @@ use App\Http\Controllers\GuestVisitFormController;
 use App\Http\Controllers\HrLetterPrintController;
 use App\Http\Controllers\PayslipPrintController;
 use App\Http\Controllers\ReimbursementPrintController;
+use App\Http\Controllers\TechnicianReportPrintController;
 use Illuminate\Support\Facades\Route;
 
 // Halaman web utama dilayani panel Filament di path "/" (lihat AdminPanelProvider).
@@ -41,6 +42,15 @@ Route::get('pajak-tahunan/{year}/{employee}/cetak', AnnualTaxPrintController::cl
     ->middleware('auth')
     ->whereNumber('year')
     ->name('annual-tax.print');
+
+Route::get('laporan-teknisi/{report}/cetak', [TechnicianReportPrintController::class, 'show'])
+    ->middleware('auth')
+    ->name('technician-reports.print');
+
+// Link cetak laporan teknisi untuk HP dan customer: tanpa login, berlaku terbatas (lihat TechnicianReport::SHARE_LINK_HOURS).
+Route::get('laporan-teknisi/{report}/lihat', [TechnicianReportPrintController::class, 'shared'])
+    ->middleware('signed')
+    ->name('technician-reports.shared');
 
 // Form kunjungan customer untuk umum (tanpa login). Datanya masuk ke menu Customer Visit.
 Route::get('form/kunjungan-customer', [GuestVisitFormController::class, 'show'])->name('guest-visit.form');

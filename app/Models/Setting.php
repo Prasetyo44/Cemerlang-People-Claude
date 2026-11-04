@@ -41,6 +41,8 @@ class Setting extends Model
         'company.name' => 'PT Warnatama Cemerlang',
         'company.address' => '',
         'company.city' => 'Tangerang',
+        'technician_report.cat' => ['document_no' => 'FR-CAT-TS-01', 'revision' => '01', 'issued_on' => '02-10-2019'],
+        'technician_report.tinta' => ['document_no' => 'FR-INK-TS-03', 'revision' => '02', 'issued_on' => '17-01-2023'],
         'guest_visit_form' => [
             'is_open' => true,
             'title' => 'Form Kunjungan Customer',

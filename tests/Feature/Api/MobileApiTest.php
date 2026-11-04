@@ -137,6 +137,24 @@ class MobileApiTest extends TestCase
             ->assertJsonPath('data.check_out_at', fn (string $time): bool => str_contains($time, 'T17:10'));
     }
 
+    public function test_machine_and_gps_employee_can_clock_in_from_the_phone_when_the_machine_is_down(): void
+    {
+        $employee = Employee::factory()->machineAndGps()->create(['user_id' => User::factory(), 'machine_pin' => '78']);
+
+        $this->asEmployee($employee)->postJson(route('api.v1.attendances.clock'), [
+            'direction' => 'in', 'latitude' => -6.2, 'longitude' => 106.8, 'accuracy' => 10, 'is_mock' => false,
+        ])->assertOk()->assertJsonPath('data.check_in_source', 'gps');
+
+        CarbonImmutable::setTestNow('2026-11-04 17:05:00');
+        AttendanceLog::create(['employee_id' => $employee->id, 'source' => AttendanceSource::Machine, 'scanned_at' => '2026-11-04 17:05:00', 'punch_code' => '1']);
+
+        $attendance = app(AttendanceProcessor::class)->process($employee, CarbonImmutable::parse('2026-11-04'));
+        $this->assertSame(AttendanceSource::Gps, $attendance->check_in_source);
+        $this->assertSame(AttendanceSource::Machine, $attendance->check_out_source);
+
+        $this->asEmployee($employee)->getJson(route('api.v1.me'))->assertJsonPath('data.attendance_mode', 'mesin_gps');
+    }
+
     public function test_office_employee_without_machine_check_in_is_told_to_request_a_correction(): void
     {
         $technician = Employee::factory()->create(['user_id' => User::factory()]);

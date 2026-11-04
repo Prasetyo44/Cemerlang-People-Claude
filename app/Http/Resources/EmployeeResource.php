@@ -3,8 +3,10 @@
 namespace App\Http\Resources;
 
 use App\Enums\PositionLevel;
+use App\Enums\TechnicianReportForm;
 use App\Http\Controllers\Api\V1\ManagerOverviewController;
 use App\Models\Employee;
+use App\Models\TechnicianReport;
 use App\Services\PurchaseService;
 use App\Services\RepairTicketService;
 use Illuminate\Http\Request;
@@ -46,6 +48,8 @@ class EmployeeResource extends JsonResource
             'can_view_sales' => $this->user !== null && ManagerOverviewController::canSeeSales($this->user),
             'can_use_purchases' => $this->user !== null && (PurchaseService::canSubmit($this->user) || $this->positionLevel()->value >= PositionLevel::Kepala->value),
             'can_use_repairs' => $this->user !== null && (RepairTicketService::canSubmit($this->user) || RepairTicketService::isHandler($this->user)),
+            'can_use_technician_reports' => $this->user !== null && $this->user->can('create', TechnicianReport::class)
+                && ($this->user->isHrd() || TechnicianReportForm::isTechnicalEmployee($this->resource)),
             'leave_balance' => $balance === null ? null : [
                 'year' => $balance->year,
                 'remaining_days' => $balance->remainingDays(),

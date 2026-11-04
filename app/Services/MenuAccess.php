@@ -30,6 +30,7 @@ use App\Models\Setting;
 use App\Models\StationeryItem;
 use App\Models\StationeryRequest;
 use App\Models\SupplierVehicleCheck;
+use App\Models\TechnicianReport;
 use App\Models\User;
 
 /**
@@ -48,6 +49,7 @@ class MenuAccess
         'overtime' => ['label' => 'Lembur (SPL)', 'models' => [OvertimeRequest::class, OvertimeParticipant::class]],
         'reimbursement' => ['label' => 'Reimbursement', 'models' => [Reimbursement::class, ReimbursementItem::class]],
         'visits' => ['label' => 'Kunjungan', 'models' => [CustomerVisit::class]],
+        'technician_reports' => ['label' => 'Laporan kunjungan teknisi cat & tinta', 'models' => [TechnicianReport::class]],
         'guest_visits' => ['label' => 'Customer visit (tamu) & form website', 'models' => [GuestVisit::class]],
         'announcements' => ['label' => 'Pengumuman', 'models' => [Announcement::class]],
         'reports' => ['label' => 'Laporan Excel', 'models' => []],

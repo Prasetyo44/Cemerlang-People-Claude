@@ -121,6 +121,8 @@ class ApiClient {
         body: jsonEncode(body ?? {}),
       ));
 
+  Future<dynamic> delete(String path) => _send(() => _http.delete(_uri(path), headers: _headers));
+
   Future<dynamic> multipart(String path, Map<String, String> fields, List<UploadFile> files) => _send(() async {
         final request = http.MultipartRequest('POST', _uri(path))
           ..headers.addAll(_headers)
