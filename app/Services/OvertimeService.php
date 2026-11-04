@@ -36,6 +36,20 @@ class OvertimeService implements ApprovalHandler
     /**
      * @param  list<int>  $participantIds
      */
+    /**
+     * Kepala ke atas, atau jabatan yang dicentang HRD "Boleh membuat SPL lembur" (misalnya Admin Produksi).
+     */
+    public static function employeeCanSubmit(Employee $employee): bool
+    {
+        return $employee->positionLevel()->value >= PositionLevel::Kepala->value
+            || $employee->position?->can_submit_overtime === true;
+    }
+
+    public static function userCanSubmit(User $user): bool
+    {
+        return $user->isHrd() || ($user->employee !== null && self::employeeCanSubmit($user->employee));
+    }
+
     public function submit(
         Employee $requester,
         User $actor,
@@ -48,8 +62,8 @@ class OvertimeService implements ApprovalHandler
         string $location,
         array $participantIds,
     ): OvertimeRequest {
-        if (! $actor->isHrd() && $requester->positionLevel()->value < PositionLevel::Kepala->value) {
-            throw new BusinessRuleException('SPL hanya bisa diajukan oleh Kepala bagian ke atas, atau oleh HRD.');
+        if (! $actor->isHrd() && ! self::employeeCanSubmit($requester)) {
+            throw new BusinessRuleException('SPL hanya bisa diajukan oleh Kepala bagian ke atas, jabatan yang diizinkan HRD (misalnya admin), atau oleh HRD.');
         }
 
         $participantIds = array_values(array_unique(array_map('intval', $participantIds)));

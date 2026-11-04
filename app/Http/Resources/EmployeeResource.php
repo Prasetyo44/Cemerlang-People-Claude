@@ -7,6 +7,7 @@ use App\Enums\TechnicianReportForm;
 use App\Http\Controllers\Api\V1\ManagerOverviewController;
 use App\Models\Employee;
 use App\Models\TechnicianReport;
+use App\Services\OvertimeService;
 use App\Services\PurchaseService;
 use App\Services\RepairTicketService;
 use Illuminate\Http\Request;
@@ -43,7 +44,7 @@ class EmployeeResource extends JsonResource
             'biodata_status' => $this->biodataStatus()->value,
             'biodata_status_label' => $this->biodataStatus()->getLabel(),
             'registration_pending' => $this->user?->awaitsRegistrationApproval() ?? false,
-            'can_submit_overtime' => $this->user?->isHrd() || $this->positionLevel()->value >= PositionLevel::Kepala->value,
+            'can_submit_overtime' => $this->user?->isHrd() || OvertimeService::employeeCanSubmit($this->resource),
             'can_view_team' => $this->user !== null && ManagerOverviewController::canSeeTeam($this->user),
             'can_view_sales' => $this->user !== null && ManagerOverviewController::canSeeSales($this->user),
             'can_use_purchases' => $this->user !== null && (PurchaseService::canSubmit($this->user) || $this->positionLevel()->value >= PositionLevel::Kepala->value),

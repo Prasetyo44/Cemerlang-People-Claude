@@ -36,10 +36,10 @@ class OvertimeActions
             ->visible(fn (): bool => self::canSubmit(auth()->user()))
             ->modalWidth('3xl')
             ->schema([
-                Select::make('requester_employee_id')->label('Pemohon (kepala bagian)')
+                Select::make('requester_employee_id')->label('Pemohon (kepala bagian atau admin)')
                     ->visible(fn (): bool => auth()->user()->isHrd())
                     ->options(fn (): array => Employee::query()->where('is_active', true)
-                        ->whereHas('position', fn ($query) => $query->where('level', '>=', PositionLevel::Kepala->value))
+                        ->whereHas('position', fn ($query) => $query->where(fn ($inner) => $inner->where('level', '>=', PositionLevel::Kepala->value)->orWhere('can_submit_overtime', true)))
                         ->orderBy('name')->get()
                         ->mapWithKeys(fn (Employee $employee): array => [$employee->id => "{$employee->name} ({$employee->nik})"])->all())
                     ->default(fn (): ?int => auth()->user()->employee?->id)
@@ -128,7 +128,7 @@ class OvertimeActions
 
     public static function canSubmit(User $user): bool
     {
-        return $user->isHrd() || ($user->employee !== null && $user->employee->positionLevel()->value >= PositionLevel::Kepala->value);
+        return OvertimeService::userCanSubmit($user);
     }
 
     /**

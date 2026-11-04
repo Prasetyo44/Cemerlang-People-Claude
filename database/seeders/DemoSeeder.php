@@ -55,8 +55,8 @@ class DemoSeeder extends Seeder
         $inkTechnicians = $department('TKT', 'Teknisi Tinta', $tinta);
 
         $position = fn (string $name, PositionLevel $level): Position => Position::query()->firstOrCreate(['name' => $name], ['level' => $level]);
-        // Contoh jabatan di bawah Kepala yang diizinkan mengajukan purchase (diatur HRD di menu Jabatan).
-        $position('Staff QC', PositionLevel::Staff)->update(['can_request_purchase' => true]);
+        // Contoh jabatan di bawah Kepala yang diizinkan mengajukan purchase dan membuat SPL lembur (diatur HRD di menu Jabatan).
+        $position('Staff QC', PositionLevel::Staff)->update(['can_request_purchase' => true, 'can_submit_overtime' => true]);
 
         $people = [
             ['DEMO001', 'Budi Santoso', $direksi, $position('President Director', PositionLevel::PresidentDirector), null, [User::ROLE_DIRECTOR]],

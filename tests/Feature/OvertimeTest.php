@@ -111,6 +111,28 @@ class OvertimeTest extends TestCase
         $this->assertRefused(fn () => $this->submitAfterShift([$this->manager]), 'jenjang Manager');
     }
 
+    public function test_admin_position_allowed_by_hrd_can_submit_overtime_for_their_department(): void
+    {
+        $admin = $this->employee(PositionLevel::Staff, $this->head);
+        $this->assertFalse(OvertimeService::userCanSubmit($admin->user));
+
+        $admin->position->update(['can_submit_overtime' => true]);
+        $admin->refresh();
+
+        $this->assertTrue(OvertimeService::userCanSubmit($admin->user));
+        $request = $this->service->submit($admin, $admin->user, $this->today(), OvertimeTiming::AfterShift, '17:00', '19:00', 0, 'Packing order ekspor', 'Gudang produksi', [$this->operatorA->id, $this->operatorB->id]);
+
+        $this->assertSame($admin->id, $request->requester_employee_id);
+        $this->assertSame(2, $request->participants()->count());
+        $this->assertNotSame($admin->id, $request->currentStep()->approver_employee_id);
+
+        $this->actingAs($admin->user);
+        Livewire::test(ListOvertimeRequests::class)->assertActionVisible('submitOvertime');
+
+        $outsider = $this->employee(PositionLevel::Staff, null, Department::factory()->create(['name' => 'Gudang']));
+        $this->assertRefused(fn () => $this->service->submit($admin, $admin->user, $this->today(), OvertimeTiming::AfterShift, '17:00', '19:00', 0, 'Packing order', 'Gudang', [$outsider->id]), 'departemen Anda');
+    }
+
     public function test_times_must_fit_the_shift_and_the_day_type(): void
     {
         $this->assertRefused(fn () => $this->submit(OvertimeTiming::AfterShift, '16:00', '19:00'), 'paling cepat 17:00');
