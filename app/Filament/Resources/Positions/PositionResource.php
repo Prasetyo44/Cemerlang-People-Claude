@@ -44,6 +44,8 @@ class PositionResource extends Resource
                     ->helperText('Dipakai aturan approval, misal "atasan pertama minimal GM".'),
                 Toggle::make('can_request_purchase')->label('Boleh mengajukan purchase')
                     ->helperText('Untuk jabatan di bawah Kepala, misalnya Admin Produksi. Kepala ke atas selalu boleh.'),
+                Toggle::make('can_submit_overtime')->label('Boleh membuat SPL lembur')
+                    ->helperText('Untuk admin yang mengisi SPL atas nama kepala bagian. Kepala ke atas dan HRD selalu boleh.'),
             ]);
     }
 
@@ -56,6 +58,7 @@ class PositionResource extends Resource
                 TextColumn::make('level')->label('Jenjang')->badge()->sortable(),
                 TextColumn::make('employees_count')->label('Karyawan')->counts('employees'),
                 IconColumn::make('can_request_purchase')->label('Ajukan purchase')->boolean()->toggleable(),
+                IconColumn::make('can_submit_overtime')->label('Buat SPL')->boolean()->toggleable(),
             ])
             ->recordActions([
                 EditAction::make(),
