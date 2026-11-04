@@ -13,9 +13,14 @@ use App\Models\CollectiveLeave;
 use App\Models\CustomerVisit;
 use App\Models\Department;
 use App\Models\Employee;
+use App\Models\EmployeeBiodata;
+use App\Models\EmployeeLoan;
 use App\Models\EmployeePayrollProfile;
 use App\Models\EmployeeRequest;
+use App\Models\GatePass;
+use App\Models\GuestVisit;
 use App\Models\Holiday;
+use App\Models\HrLetter;
 use App\Models\InventoryItem;
 use App\Models\InventoryLoan;
 use App\Models\KpiTemplate;
@@ -34,17 +39,26 @@ use App\Models\ReimbursementItem;
 use App\Models\RepairTicket;
 use App\Models\SecurityAttendance;
 use App\Models\SecurityGuard;
+use App\Models\SecurityHandover;
+use App\Models\SecurityPostItem;
 use App\Models\Shift;
 use App\Models\StationeryItem;
 use App\Models\StationeryRequest;
+use App\Models\SupplierVehicleCheck;
+use App\Models\TechnicianReport;
 use App\Models\User;
 use App\Policies\AnnouncementPolicy;
 use App\Policies\AttendancePolicy;
 use App\Policies\CustomerVisitPolicy;
+use App\Policies\EmployeeBiodataPolicy;
+use App\Policies\EmployeeLoanPolicy;
 use App\Policies\EmployeePayrollProfilePolicy;
 use App\Policies\EmployeePolicy;
 use App\Policies\EmployeeRequestPolicy;
+use App\Policies\GatePassPolicy;
+use App\Policies\GuestVisitPolicy;
 use App\Policies\HrdManagedPolicy;
+use App\Policies\HrLetterPolicy;
 use App\Policies\InventoryItemPolicy;
 use App\Policies\InventoryLoanPolicy;
 use App\Policies\OvertimeRequestPolicy;
@@ -54,8 +68,12 @@ use App\Policies\PerformanceReviewPolicy;
 use App\Policies\PurchaseRequestPolicy;
 use App\Policies\ReimbursementPolicy;
 use App\Policies\RepairTicketPolicy;
+use App\Policies\SecurityHandoverPolicy;
+use App\Policies\SecurityPostItemPolicy;
 use App\Policies\StationeryRequestPolicy;
 use App\Policies\SuperAdminPolicy;
+use App\Policies\SupplierVehicleCheckPolicy;
+use App\Policies\TechnicianReportPolicy;
 use App\Services\MenuAccess;
 use Filament\Notifications\Notification;
 use Illuminate\Database\Eloquent\Relations\Relation;
@@ -93,11 +111,15 @@ class AppServiceProvider extends ServiceProvider
             'reimbursement' => Reimbursement::class,
             'reimbursement_item' => ReimbursementItem::class,
             'customer_visit' => CustomerVisit::class,
+            'technician_report' => TechnicianReport::class,
             'inventory_item' => InventoryItem::class,
             'inventory_loan' => InventoryLoan::class,
             'repair_ticket' => RepairTicket::class,
             'purchase_request' => PurchaseRequest::class,
             'candidate' => Candidate::class,
+            'gate_pass' => GatePass::class,
+            'supplier_vehicle_check' => SupplierVehicleCheck::class,
+            'employee_biodata' => EmployeeBiodata::class,
         ]);
 
         foreach ([Branch::class, Department::class, Position::class, Shift::class, Holiday::class, LeaveType::class, LeaveBalance::class, ApprovalRule::class, CollectiveLeave::class, StationeryItem::class, KpiTemplate::class, Candidate::class, SecurityGuard::class, SecurityAttendance::class, PeriodLock::class] as $model) {
@@ -114,6 +136,14 @@ class AppServiceProvider extends ServiceProvider
 
         Gate::policy(User::class, SuperAdminPolicy::class);
         Gate::policy(PayrollAdjustment::class, PayrollAdjustmentPolicy::class);
+        Gate::policy(EmployeeLoan::class, EmployeeLoanPolicy::class);
+        Gate::policy(HrLetter::class, HrLetterPolicy::class);
+        Gate::policy(GatePass::class, GatePassPolicy::class);
+        Gate::policy(SecurityHandover::class, SecurityHandoverPolicy::class);
+        Gate::policy(SecurityPostItem::class, SecurityPostItemPolicy::class);
+        Gate::policy(SupplierVehicleCheck::class, SupplierVehicleCheckPolicy::class);
+        Gate::policy(GuestVisit::class, GuestVisitPolicy::class);
+        Gate::policy(EmployeeBiodata::class, EmployeeBiodataPolicy::class);
         Gate::policy(AttendanceMachine::class, SuperAdminPolicy::class);
         Gate::policy(Employee::class, EmployeePolicy::class);
         Gate::policy(Attendance::class, AttendancePolicy::class);
@@ -122,6 +152,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Reimbursement::class, ReimbursementPolicy::class);
         Gate::policy(ReimbursementItem::class, ReimbursementPolicy::class);
         Gate::policy(CustomerVisit::class, CustomerVisitPolicy::class);
+        Gate::policy(TechnicianReport::class, TechnicianReportPolicy::class);
         Gate::policy(EmployeePayrollProfile::class, EmployeePayrollProfilePolicy::class);
         Gate::policy(PayrollRun::class, PayrollRunPolicy::class);
         Gate::policy(PayrollLine::class, PayrollRunPolicy::class);

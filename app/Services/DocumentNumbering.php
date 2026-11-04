@@ -14,22 +14,25 @@ class DocumentNumbering
     public const SETTING_KEY = 'documents.numbering';
 
     /**
-     * Jenis dokumen => [nama, awalan bawaan]. Kunci pengajuan sama dengan nilai RequestKind.
+     * Jenis dokumen => [nama, awalan bawaan, identitas form ISO bawaan]. Kunci pengajuan sama dengan nilai RequestKind.
+     * Identitas bawaan diambil dari form kertas perusahaan yang sudah berlaku.
      *
-     * @var array<string, array{label: string, prefix: string}>
+     * @var array<string, array{label: string, prefix: string, form?: array{form_code: string, revision: string, issued_on: string}}>
      */
     public const DOCUMENTS = [
-        'cuti' => ['label' => 'Cuti', 'prefix' => 'CT'],
-        'izin' => ['label' => 'Izin', 'prefix' => 'IZ'],
+        'cuti' => ['label' => 'Cuti', 'prefix' => 'CT', 'form' => ['form_code' => 'FR-HRGA-HR-02-02', 'revision' => '00', 'issued_on' => '2019-10-02']],
+        'izin' => ['label' => 'Izin', 'prefix' => 'IZ', 'form' => ['form_code' => 'FR-HRGA-HR-02-02', 'revision' => '00', 'issued_on' => '2019-10-02']],
         'sakit' => ['label' => 'Sakit', 'prefix' => 'SK'],
         'dinas_luar' => ['label' => 'Dinas Luar', 'prefix' => 'DL'],
         'koreksi_absensi' => ['label' => 'Koreksi Absensi', 'prefix' => 'KA'],
-        'lembur' => ['label' => 'Surat Perintah Lembur (SPL)', 'prefix' => 'SPL'],
+        'lembur' => ['label' => 'Surat Perintah Lembur (SPL)', 'prefix' => 'SPL', 'form' => ['form_code' => 'FR-GA-07', 'revision' => '01', 'issued_on' => '2023-05-15']],
         'reimburse' => ['label' => 'Reimbursement', 'prefix' => 'RB'],
         'atk' => ['label' => 'Bon ATK', 'prefix' => 'ATK'],
         'peminjaman_inventaris' => ['label' => 'Peminjaman Inventaris', 'prefix' => 'PIN'],
         'tiket_perbaikan' => ['label' => 'e-Tiket Perbaikan', 'prefix' => 'TKT'],
         'purchase' => ['label' => 'Purchase', 'prefix' => 'PUR'],
+        'kasbon' => ['label' => 'Kasbon', 'prefix' => 'KSB'],
+        'gate_pass' => ['label' => 'Pemeriksaan Keluar-Masuk (Gate Pass)', 'prefix' => 'GTP'],
     ];
 
     /**
@@ -52,7 +55,12 @@ class DocumentNumbering
     public static function formHeader(string $document): array
     {
         $stored = self::stored($document);
-        $value = fn (string $key): ?string => filled($stored[$key] ?? null) ? (string) $stored[$key] : null;
+        $defaults = self::DOCUMENTS[$document]['form'] ?? [];
+        $value = function (string $key) use ($stored, $defaults): ?string {
+            $current = array_key_exists($key, $stored) ? $stored[$key] : ($defaults[$key] ?? null);
+
+            return filled($current) ? (string) $current : null;
+        };
 
         return ['form_code' => $value('form_code'), 'revision' => $value('revision'), 'issued_on' => $value('issued_on')];
     }

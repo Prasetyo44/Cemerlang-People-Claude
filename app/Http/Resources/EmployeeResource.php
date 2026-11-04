@@ -3,7 +3,12 @@
 namespace App\Http\Resources;
 
 use App\Enums\PositionLevel;
+use App\Enums\TechnicianReportForm;
+use App\Http\Controllers\Api\V1\ManagerOverviewController;
 use App\Models\Employee;
+use App\Models\TechnicianReport;
+use App\Services\PurchaseService;
+use App\Services\RepairTicketService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -35,7 +40,16 @@ class EmployeeResource extends JsonResource
                 'start_time' => substr($this->shift->start_time, 0, 5),
                 'end_time' => substr($this->shift->end_time, 0, 5),
             ],
+            'biodata_status' => $this->biodataStatus()->value,
+            'biodata_status_label' => $this->biodataStatus()->getLabel(),
+            'registration_pending' => $this->user?->awaitsRegistrationApproval() ?? false,
             'can_submit_overtime' => $this->user?->isHrd() || $this->positionLevel()->value >= PositionLevel::Kepala->value,
+            'can_view_team' => $this->user !== null && ManagerOverviewController::canSeeTeam($this->user),
+            'can_view_sales' => $this->user !== null && ManagerOverviewController::canSeeSales($this->user),
+            'can_use_purchases' => $this->user !== null && (PurchaseService::canSubmit($this->user) || $this->positionLevel()->value >= PositionLevel::Kepala->value),
+            'can_use_repairs' => $this->user !== null && (RepairTicketService::canSubmit($this->user) || RepairTicketService::isHandler($this->user)),
+            'can_use_technician_reports' => $this->user !== null && $this->user->can('create', TechnicianReport::class)
+                && ($this->user->isHrd() || TechnicianReportForm::isTechnicalEmployee($this->resource)),
             'leave_balance' => $balance === null ? null : [
                 'year' => $balance->year,
                 'remaining_days' => $balance->remainingDays(),

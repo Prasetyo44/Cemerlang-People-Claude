@@ -43,6 +43,10 @@ class DepartmentResource extends Resource
                 Select::make('parent_id')->label('Bagian dari departemen')->relationship('parent', 'name')->searchable()->preload()
                     ->helperText('Isi jika ini sebuah bagian, misal QC Tinta bagian dari Tinta.'),
                 Toggle::make('is_active')->label('Aktif')->default(true),
+                Toggle::make('can_request_purchase')->label('Semua jabatan boleh mengajukan purchase')
+                    ->helperText('Contoh: IT, Digital Marketing. Kepala ke atas selalu boleh. Tetap perlu persetujuan Kepala dan GM/Direksi.'),
+                Toggle::make('is_sales_team')->label('Tim sales')
+                    ->helperText('Tampil sebagai tim di halaman Pantauan Sales, misal Sales Industri dan Sales Retail.'),
             ]);
     }
 
@@ -55,6 +59,8 @@ class DepartmentResource extends Resource
                 TextColumn::make('parent.name')->label('Bagian dari')->placeholder('-'),
                 TextColumn::make('employees_count')->label('Karyawan')->counts('employees'),
                 IconColumn::make('is_active')->label('Aktif')->boolean(),
+                IconColumn::make('can_request_purchase')->label('Ajukan purchase')->boolean()->toggleable(),
+                IconColumn::make('is_sales_team')->label('Tim sales')->boolean()->toggleable(),
             ])
             ->recordActions([
                 EditAction::make(),

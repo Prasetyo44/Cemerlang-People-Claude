@@ -2,7 +2,6 @@
 
 namespace App\Services;
 
-use App\Enums\AttendanceMode;
 use App\Enums\AttendanceSource;
 use App\Exceptions\BusinessRuleException;
 use App\Models\Attendance;
@@ -12,7 +11,9 @@ use App\Models\Setting;
 use Carbon\CarbonImmutable;
 
 /**
- * Absen masuk/pulang lewat GPS aplikasi Android, khusus karyawan lapangan (teknisi, sales).
+ * Absen lewat GPS aplikasi Android.
+ * Karyawan lapangan (teknisi, sales) dan karyawan mode "Mesin + GPS" absen masuk dan pulang dari HP. Karyawan kantor yang sudah absen masuk di mesin
+ * boleh absen pulang dari HP, misalnya teknisi yang berangkat ke customer dan tidak sempat kembali ke kantor.
  */
 class GpsAttendanceService
 {
@@ -20,8 +21,8 @@ class GpsAttendanceService
 
     public function clock(Employee $employee, string $direction, float $latitude, float $longitude, ?int $accuracyMeters, bool $isMockLocation, string $deviceId): Attendance
     {
-        if ($employee->attendance_mode !== AttendanceMode::Field) {
-            throw new BusinessRuleException('Absensi Anda memakai mesin di kantor. Absen GPS hanya untuk karyawan lapangan.');
+        if (! $employee->attendance_mode->allowsGpsClockIn() && $direction === AttendanceProcessor::GPS_IN) {
+            throw new BusinessRuleException('Absen masuk Anda lewat mesin di kantor. Dari HP hanya bisa absen pulang saat bertugas di luar kantor.');
         }
 
         if ($isMockLocation) {
@@ -43,7 +44,9 @@ class GpsAttendanceService
         }
 
         if ($direction === AttendanceProcessor::GPS_OUT && $attendance?->check_in_at === null) {
-            throw new BusinessRuleException('Belum ada absen masuk hari ini. Absen masuk dulu, atau ajukan koreksi absensi.');
+            throw new BusinessRuleException($employee->attendance_mode->allowsGpsClockIn()
+                ? 'Belum ada absen masuk hari ini. Absen masuk dulu, atau ajukan koreksi absensi.'
+                : 'Belum ada absen masuk dari mesin hari ini. Bila lupa absen di mesin, ajukan koreksi absensi.');
         }
 
         if ($attendance?->employee_request_id !== null || $attendance?->is_locked) {

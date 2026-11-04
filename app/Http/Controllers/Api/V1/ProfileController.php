@@ -4,12 +4,37 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Http\Resources\EmployeeResource;
+use App\Models\SecurityGuard;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class ProfileController extends Controller
 {
-    public function show(Request $request): EmployeeResource
+    /**
+     * Profil karyawan, atau profil petugas security (data = null, guard = profil petugas).
+     */
+    public function show(Request $request): EmployeeResource|JsonResponse
     {
-        return new EmployeeResource($request->user()->employee->load(['branch', 'department', 'position', 'supervisor', 'shift', 'leaveBalances']));
+        $user = $request->user();
+
+        if ($user->employee === null && $user->securityGuard !== null) {
+            return response()->json(['data' => null, 'guard' => self::guardProfile($user->securityGuard)]);
+        }
+
+        return new EmployeeResource($user->employee->load(['branch', 'department', 'position', 'supervisor', 'shift', 'leaveBalances']));
+    }
+
+    /**
+     * @return array{id: int, code: string|null, name: string, vendor: string|null, branch: string|null}
+     */
+    public static function guardProfile(SecurityGuard $guard): array
+    {
+        return [
+            'id' => $guard->id,
+            'code' => $guard->guard_code,
+            'name' => $guard->name,
+            'vendor' => $guard->vendor_name,
+            'branch' => $guard->branch?->name,
+        ];
     }
 }

@@ -25,6 +25,15 @@ class NotificationResource extends JsonResource
         'slip-gaji' => 'payslips',
         'pengumuman' => 'announcements',
         'kunjungan' => 'visits',
+        'absensi' => 'attendance',
+        'tiket-perbaikan' => 'repairs',
+        'kasbon' => 'loans',
+        'purchase' => 'purchases',
+        'penilaian-kinerja' => 'reviews',
+        'pantauan-sales' => 'sales',
+        'surat-hr' => 'records',
+        'bon-atk' => 'stationery',
+        'peminjaman-inventaris' => 'inventory-loans',
     ];
 
     /**

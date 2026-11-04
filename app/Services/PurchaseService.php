@@ -20,7 +20,7 @@ use Illuminate\Support\Facades\Notification;
 
 /**
  * Purchase barang nonbahan baku, mengikuti aplikasi lama:
- * diketahui atasan langsung → disetujui GM/Direksi → HRD/GA memproses, memesan (bandingkan penawaran, biaya tidak
+ * diajukan Kepala ke atas (atau departemen/jabatan yang diizinkan) → disetujui Kepala → disetujui GM/Direksi → HRD/GA memproses, memesan (bandingkan penawaran, biaya tidak
  * boleh melebihi anggaran), mencatat penerimaan, lalu mencocokkan invoice dengan PO.
  */
 class PurchaseService
@@ -35,9 +35,21 @@ class PurchaseService
 
     public function __construct(private AttachmentStorage $attachments) {}
 
+    /**
+     * Kepala ke atas, HRD/GA, serta departemen atau jabatan yang dicentang HRD (misalnya IT, Digital Marketing, Admin Produksi).
+     */
     public static function canSubmit(User $user): bool
     {
-        return $user->employee?->is_active === true;
+        $employee = $user->employee;
+
+        if ($employee === null || ! $employee->is_active) {
+            return false;
+        }
+
+        return $user->isHrd()
+            || $employee->positionLevel()->value >= PositionLevel::Kepala->value
+            || $employee->department?->can_request_purchase === true
+            || $employee->position?->can_request_purchase === true;
     }
 
     public static function isProcessor(User $user): bool
@@ -51,10 +63,10 @@ class PurchaseService
      */
     public function submit(array $data, array $photos, User $actor): PurchaseRequest
     {
-        $this->ensure(self::canSubmit($actor), 'Purchase diajukan oleh karyawan aktif.');
+        $this->ensure(self::canSubmit($actor), 'Purchase diajukan oleh Kepala ke atas, atau departemen/jabatan yang diizinkan HRD.');
         $employee = $actor->employee;
-        $supervisor = $employee->activeSupervisor();
-        $this->ensure($supervisor !== null, 'Atasan Anda belum diatur. Minta HRD mengisi atasan di data karyawan.');
+        $supervisor = $this->headApproverFor($employee);
+        $this->ensure($supervisor !== null, 'Belum ada Kepala/Manager di atas Anda. Minta HRD mengisi atasan di data karyawan.');
         $finalApprover = $this->finalApproverFor($supervisor);
         $this->ensure($finalApprover !== null, 'Belum ada GM/Direksi aktif di atas Anda untuk menyetujui biaya.');
 
@@ -174,7 +186,7 @@ class PurchaseService
         DB::transaction(function () use ($purchase, $actor, $note): void {
             if ($purchase->status === PurchaseStatus::AwaitingSupervisor) {
                 $purchase->update(['status' => PurchaseStatus::AwaitingDirector, 'supervisor_decided_at' => now()]);
-                $this->log($purchase, $actor, 'Diketahui atasan', $note);
+                $this->log($purchase, $actor, 'Disetujui Kepala', $note);
                 DB::afterCommit(fn () => $purchase->finalApprover->user?->notify(new PurchaseNeedsAction($purchase, 'mohon persetujuan GM/Direksi')));
 
                 return;
@@ -310,7 +322,25 @@ class PurchaseService
     }
 
     /**
-     * GM/Direksi pertama di jalur atasan, mulai dari atasan langsung.
+     * Persetujuan pertama: Kepala (atau jabatan lebih tinggi) pertama di jalur atasan, melewati atasan yang masih Staff.
+     */
+    private function headApproverFor(Employee $employee): ?Employee
+    {
+        $visited = [$employee->id];
+
+        for ($candidate = $employee->activeSupervisor(); $candidate !== null && ! in_array($candidate->id, $visited, true); $candidate = $candidate->activeSupervisor()) {
+            if ($candidate->positionLevel()->value >= PositionLevel::Kepala->value) {
+                return $candidate;
+            }
+
+            $visited[] = $candidate->id;
+        }
+
+        return null;
+    }
+
+    /**
+     * GM/Direksi pertama di jalur atasan, mulai dari Kepala yang menyetujui pertama.
      */
     private function finalApproverFor(Employee $supervisor): ?Employee
     {

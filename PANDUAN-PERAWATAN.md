@@ -33,6 +33,8 @@ Semua menu di bawah ada di panel web (sidebar kiri). Kolom "Siapa" adalah peran 
 | Uang makan lembur, pengali hari Minggu/libur | Pengaturan → **Aturan Lembur** | HRD |
 | Akurasi GPS absen, umur foto kunjungan, scan ganda security, hari layanan ATK | Pengaturan → **Pengaturan Umum** | HRD |
 | Kode Dok. ISO, Revisi, Tgl. Terbit form; awalan nomor pengajuan (CT, IZ, SPL, dll.) | Pengaturan → **Penomoran Dokumen** | HRD |
+| Kode Dok. form Laporan Kunjungan Teknisi (cat & tinta) | Lapangan → **Laporan Kunjungan Teknisi** → tombol **Kepala formulir** | HRD |
+| Cadangan (backup) database harian, unduh cadangan | Sistem → **Cadangan Data** | Tim IT |
 | Mencetak SPL, Surat Ijin/Cuti, Reimbursement (dengan kotak Kode Dok.) | Buka pengajuannya → tombol **Cetak** | Pemohon, atasan, HRD |
 | Persen BPJS, batas upah BPJS (Jaminan Pensiun berubah tiap tahun) | Payroll → **Aturan BPJS & BCA** | Direksi |
 | Rekening, Corporate ID, Transfer Type KlikBCA | Payroll → **Aturan BPJS & BCA** | Direksi |

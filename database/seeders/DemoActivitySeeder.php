@@ -2,6 +2,9 @@
 
 namespace Database\Seeders;
 
+use App\Enums\GatePassKind;
+use App\Enums\GateVehicleType;
+use App\Enums\GuestVisitStatus;
 use App\Enums\InventoryCategory;
 use App\Enums\InventoryCondition;
 use App\Enums\InventoryStatus;
@@ -14,6 +17,8 @@ use App\Enums\RepairAssetCondition;
 use App\Enums\RepairAssetType;
 use App\Enums\RepairMethod;
 use App\Enums\RepairPriority;
+use App\Enums\RequestKind;
+use App\Enums\RequestStatus;
 use App\Enums\VisitActivity;
 use App\Enums\VisitCategory;
 use App\Enums\VisitOutcome;
@@ -22,18 +27,27 @@ use App\Models\AttendanceMachine;
 use App\Models\Branch;
 use App\Models\Employee;
 use App\Models\EmployeeRequest;
+use App\Models\GuestVisit;
 use App\Models\InventoryItem;
 use App\Models\KpiTemplate;
 use App\Models\LeaveType;
 use App\Models\PayrollRun;
 use App\Models\RepairTicket;
 use App\Models\SecurityGuard;
+use App\Models\SecurityHandover;
+use App\Models\SecurityPostItem;
 use App\Models\Shift;
+use App\Models\SupplierVehicleCheck;
 use App\Models\User;
 use App\Services\CollectiveLeaveService;
 use App\Services\CustomerVisitService;
+use App\Services\DocumentNumbering;
+use App\Services\EmployeeLoanService;
 use App\Services\EmployeeRequestService;
+use App\Services\GatePassService;
 use App\Services\GpsAttendanceService;
+use App\Services\GuestVisitService;
+use App\Services\HrLetterService;
 use App\Services\InventoryLoanService;
 use App\Services\KpiPresets;
 use App\Services\MachineLogIngestor;
@@ -47,7 +61,10 @@ use App\Services\RecruitmentService;
 use App\Services\ReimbursementService;
 use App\Services\RepairTicketService;
 use App\Services\SecurityAttendanceService;
+use App\Services\SecurityHandoverService;
 use App\Services\StationeryService;
+use App\Services\SupplierVehicleService;
+use App\Services\TechnicianReportService;
 use App\Services\WorkCalendar;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Seeder;
@@ -128,6 +145,8 @@ class DemoActivitySeeder extends Seeder
             CarbonImmutable::setTestNow($now);
             $this->requestsAndClaims($person, $calendar, $requests, $overtime, $reimbursements, $now);
             $this->visit($sales, $visits, $now);
+            $this->salesTeamVisits($person, $visits, $now);
+            CarbonImmutable::setTestNow($now);
             $this->announcements($person('DEMO006'), $now);
             $this->collectiveLeave($collectiveLeaves, $person('DEMO006'), $now);
             $this->inventory($loans, $person, $now);
@@ -137,7 +156,14 @@ class DemoActivitySeeder extends Seeder
             $this->performance($reviews, $person, $now);
             $this->recruitment($recruitment, $person('DEMO006')->user, $now);
             $this->security($security, $machineLogs, $machine, $person('DEMO006')->user, $now);
+            $this->gatePasses(app(GatePassService::class), $person, $now);
             CarbonImmutable::setTestNow($now);
+            $this->securityHandovers(app(SecurityHandoverService::class), $person('DEMO006')->user, $now);
+            CarbonImmutable::setTestNow($now);
+            $this->supplierVehicles(app(SupplierVehicleService::class), $now);
+            CarbonImmutable::setTestNow($now);
+            $this->guestVisits(app(GuestVisitService::class), $person('DEMO006')->user, $now);
+            $this->technicianReports(app(TechnicianReportService::class), $person, $now);
 
             $lastMonth = $now->subMonthNoOverflow()->startOfMonth();
 
@@ -146,6 +172,12 @@ class DemoActivitySeeder extends Seeder
             }
 
             $adjustments->create($person('DEMO005'), null, PayrollAdjustmentKind::Underpaid, 120_000, 'Lembur 2 jam stok opname bulan sebelumnya belum terbayar (BA/HRD/2026/014)', $person('DEMO002')->user);
+            $kasbon = app(EmployeeLoanService::class);
+            $kasbon->approve($kasbon->submit($person('DEMO005'), 1_500_000, 3, 'Biaya daftar ulang sekolah anak', $person('DEMO005')->user), $person('DEMO002')->user);
+            $kasbon->submit($person('DEMO010'), 750_000, 1, 'Servis motor untuk berangkat kerja', $person('DEMO010')->user);
+            $letters = app(HrLetterService::class);
+            $letters->issue(['type' => 'keterangan_kerja', 'employee_id' => $person('DEMO005')->id, 'issued_on' => $now->toDateString(), 'subject' => 'pengajuan KPR di Bank BCA', 'signer_employee_id' => $person('DEMO006')->id], $person('DEMO006')->user);
+            $letters->issue(['type' => 'sp1', 'employee_id' => $person('DEMO010')->id, 'issued_on' => $now->subDays(10)->toDateString(), 'subject' => 'Terlambat masuk kerja 6 kali dalam satu bulan tanpa alasan yang dapat diterima.', 'reference' => 'Peraturan Perusahaan Pasal 12', 'signer_employee_id' => $person('DEMO006')->id], $person('DEMO006')->user);
             $periodLocks->close($now->subMonthsNoOverflow(2)->startOfMonth(), 'Rekap absensi sudah dicek dan gaji sudah dibayar.', $person('DEMO006')->user);
         } finally {
             CarbonImmutable::setTestNow();
@@ -488,6 +520,271 @@ class DemoActivitySeeder extends Seeder
         if ($now->isAfter($now->setTime(7, 58))) {
             CarbonImmutable::setTestNow($now->setTime(7, 58));
             $security->clockByGps($slamet, 'in', (float) $branch->latitude, (float) $branch->longitude + 0.0003, 12);
+        }
+    }
+
+    /**
+     * Jadwal jaga dan buku serah terima: Slamet jadi Danru, shift security 12 jam, barang pos seperti di buku mutasi,
+     * lalu rantai serah terima jaga malam (Bambang) ke jaga pagi (Slamet dan Yusuf). Bambang punya akun agar bisa
+     * dicoba menerima tugas dengan login GAS-0145.
+     */
+    private function securityHandovers(SecurityHandoverService $handovers, User $hrd, CarbonImmutable $now): void
+    {
+        $day = Shift::query()->firstOrCreate(['name' => 'Security Pagi'], [
+            'start_time' => '08:00', 'end_time' => '20:00', 'break_minutes' => 0, 'late_tolerance_minutes' => 10, 'work_days' => [1, 2, 3, 4, 5, 6, 7], 'is_security' => true, 'is_active' => true,
+        ]);
+        $night = Shift::query()->firstOrCreate(['name' => 'Security Malam'], [
+            'start_time' => '20:00', 'end_time' => '08:00', 'break_minutes' => 0, 'late_tolerance_minutes' => 10, 'work_days' => [1, 2, 3, 4, 5, 6, 7], 'is_security' => true, 'is_active' => true,
+        ]);
+
+        foreach ([['Buku mutasi', '3'], ['HT - Charger HT', '2 - 2'], ['Kartu visitor', '5'], ['Lampu lalin', '2'], ['Senter', '3'], ['Jas hujan - payung', '1 - 1']] as $index => [$name, $quantity]) {
+            SecurityPostItem::query()->firstOrCreate(['name' => $name], ['quantity' => $quantity, 'sort' => $index + 1]);
+        }
+
+        $slamet = SecurityGuard::query()->where('guard_code', 'GAS-0112')->sole();
+        $bambang = SecurityGuard::query()->where('guard_code', 'GAS-0145')->sole();
+        $yusuf = SecurityGuard::query()->where('guard_code', 'GAS-0150')->sole();
+        $slamet->update(['is_squad_leader' => true]);
+        app(SecurityAttendanceService::class)->createLogin($bambang, 'bambang@demo.cemerlang.test', 'password', $hrd);
+
+        foreach (range(0, 13) as $offset) {
+            $date = $now->startOfWeek()->addDays($offset);
+            $handovers->setSchedule($slamet, $date, $day, $hrd);
+            $handovers->setSchedule($yusuf, $date, $day, $hrd);
+            $handovers->setSchedule($bambang, $date, $night, $hrd);
+        }
+
+        if (SecurityHandover::query()->exists()) {
+            return;
+        }
+
+        $at = fn (CarbonImmutable $date, string $time): CarbonImmutable => $date->setTimeFromTimeString($time);
+        $dayDate = $now->isAfter($at($now->startOfDay(), '08:30')) ? $now->startOfDay() : $now->subDay()->startOfDay();
+        $nightDate = $dayDate->subDay();
+
+        CarbonImmutable::setTestNow($at($nightDate, '19:55'));
+        $nightLog = $handovers->start($bambang->user, $night, $nightDate, [$bambang->id]);
+        $nightLog->update(['items' => collect($nightLog->items)->map(fn (array $item): array => $item['name'] === 'Lampu lalin' ? [...$item, 'condition' => 'rusak', 'note' => 'Pecah'] : $item)->all()]);
+
+        CarbonImmutable::setTestNow($at($dayDate, '07:40'));
+        foreach ([[$nightDate, '20:00', 'Menerima tugas dan tanggung jawab dari petugas pagi dengan situasi area aman kondusif.'], [$nightDate, '22:00', 'Patroli malam area PT, situasi aman kondusif, nihil temuan negatif.'], [$dayDate, '00:09', 'Patroli malam area PT, situasi aman kondusif, nihil temuan negatif.'], [$dayDate, '04:09', 'Patroli pagi area PT, situasi aman kondusif.'], [$dayDate, '07:38', 'Patroli menjelang serah terima tugas jaga, situasi area aman kondusif.']] as [$date, $time, $text]) {
+            $handovers->addEntry($nightLog, $bambang->user, $at($date, $time), $text);
+        }
+        $handovers->handOver($nightLog, $bambang->user, 'Situasi area aman kondusif, nihil temuan negatif. Lampu lalin 2 pecah.');
+
+        CarbonImmutable::setTestNow($at($dayDate, '07:58'));
+        $dayLog = $handovers->receive($nightLog, $slamet->user, $day, $dayDate, [$slamet->id, $yusuf->id], 'HT dan charger lengkap.');
+
+        foreach ([['09:05', 'Pengecekan kantor operasional, terpantau aman. Lanjut penyiraman tanaman.'], ['10:08', 'Patroli awal, situasi area aman.'], ['12:08', 'Situasi area di siang hari aman kondusif.'], ['14:02', 'Patroli area, situasi aman kondusif.'], ['16:06', 'Patroli area, situasi dan kondisi area aman terkendali.'], ['19:30', 'Menjelang serah terima tugas jaga, situasi area aman kondusif, nihil temuan negatif.']] as [$time, $text]) {
+            if ($at($dayDate, $time)->isAfter($now)) {
+                return;
+            }
+
+            CarbonImmutable::setTestNow($at($dayDate, $time)->addMinute());
+            $handovers->addEntry($dayLog, $slamet->user, $at($dayDate, $time), $text);
+        }
+
+        CarbonImmutable::setTestNow($at($dayDate, '19:40'));
+        $handovers->handOver($dayLog, $slamet->user, 'Situasi area aman kondusif, nihil temuan negatif.');
+
+        if ($now->isAfter($at($dayDate, '19:58'))) {
+            CarbonImmutable::setTestNow($at($dayDate, '19:58'));
+            $handovers->receive($dayLog, $bambang->user, $night, $dayDate, [$bambang->id], null);
+        }
+    }
+
+    /**
+     * Kendaraan supplier: truk kertas pagi tadi sudah keluar, motor kurir tinta masih di dalam.
+     */
+    private function supplierVehicles(SupplierVehicleService $suppliers, CarbonImmutable $now): void
+    {
+        $guard = User::query()->where('email', 'slamet@demo.cemerlang.test')->sole();
+        $morning = $now->startOfDay()->setTime(8, 40);
+        $morning = $now->isBefore($morning->addHours(2)) ? $morning->subDay() : $morning;
+
+        if (SupplierVehicleCheck::query()->exists()) {
+            return;
+        }
+
+        CarbonImmutable::setTestNow($morning);
+        $truck = $suppliers->arrive([
+            'vehicle_plate' => 'B 9123 TKL', 'vehicle_type' => GateVehicleType::Truck, 'driver_name' => 'Darto', 'supplier_name' => 'PT Kertas Nusantara',
+            'goods' => 'Kertas karton 20 bal', 'delivery_note_number' => 'SJ-KN-0912',
+        ], [UploadedFile::fake()->image('surat-jalan.jpg', 800, 600)], $guard);
+        CarbonImmutable::setTestNow($morning->addMinutes(55));
+        $suppliers->depart($truck, $guard, 'Barang diterima gudang');
+
+        CarbonImmutable::setTestNow($morning->addMinutes(80));
+        $suppliers->arrive([
+            'vehicle_plate' => 'B 4521 KJT', 'vehicle_type' => GateVehicleType::Motorcycle, 'driver_name' => 'Rudi', 'supplier_name' => 'CV Warna Tinta',
+            'goods' => 'Sampel tinta 3 botol',
+        ], [], $guard);
+    }
+
+    /**
+     * Kunjungan customer: satu diisi lewat form website untuk besok, satu dicatat HRD dan sudah datang hari ini.
+     */
+    /**
+     * Contoh laporan kunjungan teknisi cat dan tinta, supaya cetakan formulirnya bisa langsung dicoba.
+     */
+    private function technicianReports(TechnicianReportService $reports, callable $person, CarbonImmutable $now): void
+    {
+        $paint = $person('DEMO015');
+        $reports->create($paint, $paint->user, [
+            'form' => 'cat',
+            'visit_date' => $now->subDay()->toDateString(),
+            'customer_name' => 'PT Sinar Logistik Indonesia',
+            'contact_person' => 'Bpk. Hendro (Kepala Gudang)',
+            'address' => 'Jl. Raya Serang Km 18, Cikupa, Tangerang',
+            'phone' => '0812 8899 1020',
+            'sales_name' => 'Agus Salim',
+            'topic' => 'Trial cat lantai epoxy area loading dock',
+            'purposes' => ['trial', 'supervisi'],
+            'details' => [
+                'sj_no' => 'SJ/2611/0457', 'sps_no' => 'SPS-0192', 'visco_base' => '95 KU', 'sg' => '1,42', 'nv' => '68%', 'gloss' => '88',
+                'fines' => '< 10 µ', 'concrete_test' => 'K-350', 'mc_floor' => '4%', 'thickness' => '300 µ', 'area' => '420 m²', 'color' => 'Abu-abu RAL 7035',
+            ],
+            'report' => "Lantai dibersihkan dan digerinda, retak kecil ditambal epoxy mortar.\nPrimer 1 lapis, lalu topcoat 2 lapis dengan roller.\nKelembapan lantai 4%, masih di bawah batas 5%.\nPengerjaan selesai pukul 15.30, area ditutup 24 jam.",
+            'conclusion' => 'Hasil trial baik dan rata. Customer setuju lanjut ke area gudang B (± 1.200 m²). Sales menyiapkan penawaran.',
+            'customer_signer_name' => 'Hendro',
+        ]);
+
+        $ink = $person('DEMO016');
+        $reports->create($ink, $ink->user, [
+            'form' => 'tinta',
+            'visit_date' => $now->toDateString(),
+            'customer_name' => 'PT Kemasan Plastik Nusantara',
+            'contact_person' => 'Ibu Sari (Supervisor Printing)',
+            'sales_name' => 'Yusuf Hidayat / Lina Marlina',
+            'topic' => 'Trial tinta gravure seri NT untuk kemasan snack, film OPP',
+            'purposes' => ['trial'],
+            'details' => [
+                'machine' => 'Rotogravure 8 warna', 'speed' => '180 m/menit', 'film' => 'OPP 20 µ', 'ink_type' => 'NT Gravure',
+                'foreman' => 'Pak Dedi', 'checker' => 'Mas Arif', 'time' => '09.00–12.30', 'running_meter' => '6.500 m',
+                'lot_medium' => 'MD-2611-07', 'lot_hardener' => '-', 'solvent' => 'Toluene : MEK 7:3',
+                'units' => [
+                    ['unit' => 'Putih', 'temp' => '27', 'viscosity' => '16"', 'solvent_reducer' => '10%', 'pressure_furnish_roll' => '2', 'pressure_doctor_blade' => '2,5', 'pressure_impression_roll' => '3', 'batch_number' => 'NT-W-2611'],
+                    ['unit' => 'Kuning', 'temp' => '27', 'viscosity' => '15"', 'solvent_reducer' => '12%', 'pressure_furnish_roll' => '2', 'pressure_doctor_blade' => '2,5', 'pressure_impression_roll' => '3', 'batch_number' => 'NT-Y-2608'],
+                    ['unit' => 'Merah', 'temp' => '28', 'viscosity' => '15"', 'solvent_reducer' => '12%', 'pressure_furnish_roll' => '2', 'pressure_doctor_blade' => '2,5', 'pressure_impression_roll' => '3', 'batch_number' => 'NT-M-2610'],
+                    ['unit' => 'Biru', 'temp' => '28', 'viscosity' => '16"', 'solvent_reducer' => '10%', 'pressure_furnish_roll' => '2', 'pressure_doctor_blade' => '2,5', 'pressure_impression_roll' => '3', 'batch_number' => 'NT-C-2609'],
+                    ['unit' => 'Hitam', 'temp' => '28', 'viscosity' => '17"', 'solvent_reducer' => '8%', 'pressure_furnish_roll' => '2', 'pressure_doctor_blade' => '2,5', 'pressure_impression_roll' => '3', 'batch_number' => 'NT-K-2611'],
+                ],
+            ],
+            'report' => "Trial berjalan 6.500 m tanpa berhenti. Warna sesuai standar customer (ΔE < 2).\nAdhesi tape test OK, tidak ada blocking setelah digulung.\nPutih sedikit tipis di awal, viskositas dinaikkan ke 16\" dan hasil membaik.\nCustomer minta trial lanjutan untuk film PET minggu depan.",
+        ]);
+    }
+
+    private function guestVisits(GuestVisitService $visits, User $hrd, CarbonImmutable $now): void
+    {
+        if (GuestVisit::query()->exists()) {
+            return;
+        }
+
+        $visits->submitFromWeb([
+            'visitor_name' => 'Linda Wijaya', 'company_name' => 'PT Kemasan Prima', 'phone' => '0812-9988-7766', 'email' => 'linda@kemasanprima.test',
+            'visitor_count' => 2, 'host_name' => 'Bagian Purchasing', 'visit_date' => $now->addDay()->toDateString(), 'visit_time' => '10:30',
+            'purpose' => 'Presentasi produk kemasan karton', 'vehicle_plate' => 'B 1771 KPR',
+        ], '127.0.0.1');
+
+        $today = $visits->record([
+            'visitor_name' => 'Budi Hartono', 'company_name' => 'CV Maju Printing', 'phone' => '0813 4455 6677', 'visitor_count' => 3,
+            'host_name' => 'Pak Andi (Manager Tinta)', 'visit_date' => $now->toDateString(), 'visit_time' => '09:00',
+            'purpose' => 'Negosiasi harga tinta untuk kuartal depan', 'internal_note' => 'Siapkan ruang meeting lantai 2',
+        ], $hrd);
+        $visits->changeStatus($today, GuestVisitStatus::Arrived, $hrd);
+    }
+
+    /**
+     * Pos security hari ini: sales dinas luar (izin cocok, masih di luar), truk pengiriman dengan surat jalan (sudah kembali),
+     * dan teknisi yang keluar tanpa izin di sistem (HRD diberi tahu).
+     */
+    private function gatePasses(GatePassService $gate, callable $person, CarbonImmutable $now): void
+    {
+        $guard = User::query()->where('email', 'slamet@demo.cemerlang.test')->sole();
+        $sales = $person('DEMO008');
+        $photo = fn (string $name): UploadedFile => UploadedFile::fake()->image($name, 800, 600);
+
+        EmployeeRequest::query()->create([
+            'code' => DocumentNumbering::prefix(RequestKind::FieldDuty->value).'/'.$now->format('Ym').'/0901',
+            'employee_id' => $sales->id,
+            'kind' => RequestKind::FieldDuty,
+            'start_date' => $now->toDateString(),
+            'end_date' => $now->toDateString(),
+            'days' => 1,
+            'reason' => 'Kunjungan toko cat area Cikarang',
+            'status' => RequestStatus::Approved,
+            'created_by_user_id' => $sales->user?->id,
+            'decided_at' => $now->setTime(7, 30),
+        ]);
+
+        CarbonImmutable::setTestNow($now->setTime(8, 40));
+        $delivery = $gate->checkOut([
+            'kind' => GatePassKind::Delivery->value, 'person_name' => 'Sopir Andi (ekspedisi)', 'vehicle_type' => GateVehicleType::Truck->value,
+            'is_company_vehicle' => true, 'vehicle_plate' => 'B 9001 KJA', 'driver_name' => 'Andi', 'delivery_note_number' => 'SJ/2026/0451',
+            'destination' => 'Toko Sinar Jaya, Bekasi', 'purpose' => 'Kirim pesanan tinta', 'goods' => '40 pail tinta hitam 20 L',
+        ], ['cabin' => $photo('bak-truk.jpg'), 'delivery_note' => $photo('surat-jalan.jpg')], $guard);
+
+        CarbonImmutable::setTestNow($now->setTime(9, 5));
+        $gate->checkOut([
+            'kind' => GatePassKind::FieldDuty->value, 'employee_id' => $sales->id, 'vehicle_type' => GateVehicleType::Motorcycle->value,
+            'vehicle_plate' => 'B 3321 TTA', 'destination' => 'Toko cat area Cikarang', 'purpose' => 'Kunjungan toko dan penawaran produk',
+        ], ['person' => $photo('sales.jpg')], $guard);
+
+        CarbonImmutable::setTestNow($now->setTime(10, 15));
+        $errand = $gate->checkOut([
+            'kind' => GatePassKind::Permission->value, 'employee_id' => $person('DEMO010')->id, 'vehicle_type' => GateVehicleType::None->value,
+            'destination' => 'Toko bangunan depan', 'purpose' => 'Beli baut untuk mesin mixer',
+        ], [], $guard);
+
+        if ($now->isAfter($now->setTime(11, 0))) {
+            CarbonImmutable::setTestNow($now->setTime(10, 50));
+            $gate->checkIn($errand, $guard, 'Membawa 1 kantong baut', []);
+        }
+
+        if ($now->isAfter($now->setTime(14, 0))) {
+            CarbonImmutable::setTestNow($now->setTime(13, 30));
+            $gate->checkIn($delivery, $guard, 'Bak kosong, surat jalan sudah ditandatangani toko', ['cabin' => $photo('bak-kembali.jpg')]);
+        }
+    }
+
+    /**
+     * Contoh untuk Pantauan Sales: Lina (Sales Industri) berkunjung ke pabrik, Agus (Sales Retail) punya janji tindak lanjut yang terlambat.
+     */
+    private function salesTeamVisits(callable $person, CustomerVisitService $visits, CarbonImmutable $now): void
+    {
+        $record = function (Employee $employee, CarbonImmutable $at, array $data) use ($visits): void {
+            CarbonImmutable::setTestNow($at);
+            $visits->record($employee, $employee->user, [
+                'contact_person' => null, 'store_code' => null, 'reference_no' => null, 'next_action' => null, 'follow_up_on' => null,
+                'accuracy_m' => 10, 'is_mock' => false, 'captured_at' => $at->subMinute()->toIso8601String(),
+                ...$data,
+            ], UploadedFile::fake()->image('foto-kunjungan.jpg', 800, 600), self::DEVICE_ID);
+        };
+        $lina = $person('DEMO012');
+        $agus = $person('DEMO008');
+
+        $record($agus, $now->subDays(5)->setTime(10, 20), [
+            'category' => VisitCategory::SalesRetail->value, 'activities' => [VisitActivity::NewStoreFollowUp->value],
+            'customer_name' => 'Toko Cat Makmur', 'address' => 'Jl. Raya Serang KM 5, Tangerang', 'contact_person' => 'Bu Siti',
+            'outcome' => VisitOutcome::NeedsFollowUp->value, 'notes' => 'Tertarik tinta warna, minta daftar harga.',
+            'next_action' => 'Kirim daftar harga dan sampel', 'follow_up_on' => $now->subDays(2)->toDateString(),
+            'latitude' => -6.1889, 'longitude' => 106.5921,
+        ]);
+
+        $record($lina, $now->subDays(1)->setTime(13, 30), [
+            'category' => VisitCategory::SalesIndustry->value, 'activities' => [VisitActivity::Order->value],
+            'customer_name' => 'PT Kemasan Prima', 'address' => 'Kawasan Industri Jatake, Tangerang',
+            'outcome' => VisitOutcome::Ordered->value, 'notes' => 'PO tinta flexo 2 drum.', 'latitude' => -6.2093, 'longitude' => 106.5604,
+        ]);
+
+        if ($now->isAfter($now->setTime(9, 45))) {
+            $record($lina, $now->setTime(9, 40), [
+                'category' => VisitCategory::SalesIndustry->value, 'activities' => [VisitActivity::Complaint->value],
+                'customer_name' => 'PT Plastindo Jaya', 'address' => 'Kawasan Industri Cikupa Mas, Tangerang', 'contact_person' => 'Pak Yanto (Produksi)',
+                'outcome' => VisitOutcome::TechnicalService->value, 'notes' => 'Warna cetak belang, teknisi tinta dijadwalkan besok.',
+                'next_action' => 'Teknisi tinta cek mesin cetak', 'follow_up_on' => $now->addDay()->toDateString(),
+                'latitude' => -6.2310, 'longitude' => 106.5235,
+            ]);
         }
     }
 

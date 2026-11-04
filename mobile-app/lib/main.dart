@@ -4,7 +4,9 @@ import 'package:intl/date_symbol_data_local.dart';
 
 import 'core/session.dart';
 import 'core/theme.dart';
+import 'screens/biodata_screen.dart';
 import 'screens/home_screen.dart';
+import 'screens/gate_screen.dart';
 import 'screens/login_screen.dart';
 
 Future<void> main() async {
@@ -44,7 +46,13 @@ class CemerlangPeopleApp extends StatelessWidget {
             if (!session.ready) {
               return const Scaffold(body: Center(child: LogoMark(size: 72)));
             }
-            return session.isLoggedIn ? const MainShell() : const LoginScreen();
+            if (!session.isLoggedIn) {
+              return const LoginScreen();
+            }
+            if (session.registrationPending) {
+              return const BiodataScreen(onboarding: true);
+            }
+            return session.isSecurity ? const SecurityShell() : const MainShell();
           },
         ),
       ),

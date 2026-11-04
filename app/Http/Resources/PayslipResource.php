@@ -45,6 +45,7 @@ class PayslipResource extends JsonResource
                 'deduction_note' => $this->deduction_note,
                 'cooperative' => $this->cooperative_deduction,
                 'adjustment' => $this->adjustment_deduction,
+                'loan' => $this->loan_deduction,
                 'total' => $this->totalDeductions(),
             ],
             'net_pay' => $this->net_pay,

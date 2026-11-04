@@ -4,12 +4,15 @@ namespace Database\Seeders;
 
 use App\Enums\ApproverType;
 use App\Enums\AttendanceMode;
+use App\Enums\BiodataStatus;
+use App\Enums\EmploymentType;
 use App\Enums\PositionLevel;
 use App\Enums\RequestKind;
 use App\Models\ApprovalRule;
 use App\Models\Branch;
 use App\Models\Department;
 use App\Models\Employee;
+use App\Models\EmployeeBiodata;
 use App\Models\EmployeePayrollProfile;
 use App\Models\LeaveBalance;
 use App\Models\Position;
@@ -44,10 +47,16 @@ class DemoSeeder extends Seeder
         $tinta = $department('TNT', 'Tinta');
         $qcTinta = $department('QCT', 'QC Tinta', $tinta);
         $sales = $department('SLS', 'Sales Retail');
+        $salesIndustry = $department('SLI', 'Sales Industri');
+        Department::query()->whereIn('id', [$sales->id, $salesIndustry->id])->update(['is_sales_team' => true]);
         $finance = $department('FIN', 'Finance');
         $maintenance = $department('MNT', 'Maintenance');
+        $paintTechnicians = $department('TKC', 'Teknisi Cat');
+        $inkTechnicians = $department('TKT', 'Teknisi Tinta', $tinta);
 
         $position = fn (string $name, PositionLevel $level): Position => Position::query()->firstOrCreate(['name' => $name], ['level' => $level]);
+        // Contoh jabatan di bawah Kepala yang diizinkan mengajukan purchase (diatur HRD di menu Jabatan).
+        $position('Staff QC', PositionLevel::Staff)->update(['can_request_purchase' => true]);
 
         $people = [
             ['DEMO001', 'Budi Santoso', $direksi, $position('President Director', PositionLevel::PresidentDirector), null, [User::ROLE_DIRECTOR]],
@@ -60,6 +69,10 @@ class DemoSeeder extends Seeder
             ['DEMO008', 'Agus Salim', $sales, $position('Sales Retail', PositionLevel::Staff), 'DEMO003', []],
             ['DEMO009', 'Maya Puspita', $finance, $position('Staff Finance', PositionLevel::Staff), 'DEMO002', [User::ROLE_FINANCE]],
             ['DEMO010', 'Hendra Wijaya', $maintenance, $position('Teknisi Maintenance', PositionLevel::Staff), 'DEMO002', [User::ROLE_MAINTENANCE]],
+            ['DEMO011', 'Rudi Hartono', $salesIndustry, $position('Kepala Sales Industri', PositionLevel::Kepala), 'DEMO002', []],
+            ['DEMO012', 'Lina Marlina', $salesIndustry, $position('Sales Industri', PositionLevel::Staff), 'DEMO011', []],
+            ['DEMO015', 'Bayu Saputra', $paintTechnicians, $position('Teknisi Cat', PositionLevel::Staff), 'DEMO003', []],
+            ['DEMO016', 'Yusuf Hidayat', $inkTechnicians, $position('Teknisi Tinta', PositionLevel::Staff), 'DEMO003', []],
         ];
 
         foreach ($people as [$nik, $name, $dept, $pos, $supervisorNik, $roles]) {
@@ -76,9 +89,20 @@ class DemoSeeder extends Seeder
                 'position_id' => $pos->id,
                 'supervisor_id' => $supervisorNik ? Employee::query()->where('nik', $supervisorNik)->value('id') : null,
                 'shift_id' => $shift->id,
-                'attendance_mode' => $nik === 'DEMO008' ? AttendanceMode::Field : AttendanceMode::Machine,
+                // Bayu (teknisi cat) contoh mode "Mesin + GPS": absen di mesin, GPS aplikasi bila mesin bermasalah.
+                'attendance_mode' => match (true) {
+                    in_array($nik, ['DEMO008', 'DEMO012', 'DEMO016'], true) => AttendanceMode::Field,
+                    $nik === 'DEMO015' => AttendanceMode::MachineAndGps,
+                    default => AttendanceMode::Machine,
+                },
                 'machine_pin' => (string) (int) substr($nik, 4),
                 'join_date' => '2020-01-06',
+                // Contoh untuk menu dokumen & kontrak: Agus dan Hendra karyawan kontrak, salah satunya segera habis.
+                ...match ($nik) {
+                    'DEMO008' => ['employment_type' => EmploymentType::Contract, 'contract_end_date' => now()->addDays(25)->toDateString()],
+                    'DEMO010' => ['employment_type' => EmploymentType::Contract, 'contract_end_date' => now()->addMonths(8)->toDateString()],
+                    default => [],
+                },
             ]);
 
             LeaveBalance::query()->firstOrCreate(['employee_id' => $employee->id, 'year' => now()->year], ['entitled_days' => 12]);
@@ -94,6 +118,25 @@ class DemoSeeder extends Seeder
                 'bank_account_name' => $name,
             ]);
         }
+
+        // Karyawan yang belum punya akun, untuk mencoba menu Daftar (web dan HP) memakai NIK-nya.
+        foreach ([['DEMO013', 'Rizky Ramadhan', $tinta, 'Operator Produksi Tinta'], ['DEMO014', 'Putri Ayu', $qcTinta, 'Staff QC']] as [$nik, $name, $dept, $positionName]) {
+            $employee = Employee::query()->updateOrCreate(['nik' => $nik], [
+                'name' => $name, 'branch_id' => $branch->id, 'department_id' => $dept->id, 'position_id' => $position($positionName, PositionLevel::Staff)->id,
+                'supervisor_id' => Employee::query()->where('nik', 'DEMO004')->value('id'), 'shift_id' => $shift->id,
+                'attendance_mode' => AttendanceMode::Machine, 'machine_pin' => (string) (int) substr($nik, 4), 'join_date' => now()->subMonth()->toDateString(),
+            ]);
+            LeaveBalance::query()->firstOrCreate(['employee_id' => $employee->id, 'year' => now()->year], ['entitled_days' => 12]);
+        }
+
+        // Contoh biodata menunggu verifikasi HRD (menu Karyawan > Biodata & Pendaftaran).
+        EmployeeBiodata::query()->firstOrCreate(['employee_id' => Employee::query()->where('nik', 'DEMO005')->value('id')], [
+            'status' => BiodataStatus::Submitted, 'submitted_at' => now()->subHours(3), 'ktp_number' => '3603011508940003', 'birth_place' => 'Tangerang',
+            'religion' => 'islam', 'marital_status' => 'menikah', 'children_count' => 1, 'blood_type' => 'B', 'last_education' => 'sma',
+            'ktp_address' => 'Jl. Raya Serang Km 10, Cikupa, Tangerang', 'domicile_address' => 'Jl. Raya Serang Km 10, Cikupa, Tangerang',
+            'emergency_name' => 'Wulan Sari', 'emergency_relation' => 'Istri', 'emergency_phone' => '081277778888',
+            'bank_account_number' => '0000000005', 'bank_account_name' => 'Joko Susilo',
+        ]);
 
         $admin = User::query()->firstOrCreate(['email' => 'it@demo.cemerlang.test'], ['name' => 'Tim IT', 'password' => 'password']);
         $admin->syncRoles([User::ROLE_SUPER_ADMIN]);

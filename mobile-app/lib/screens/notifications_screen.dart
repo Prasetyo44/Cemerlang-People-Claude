@@ -6,10 +6,19 @@ import '../core/widgets.dart';
 import '../main.dart';
 import 'announcements_screen.dart';
 import 'approvals_screen.dart';
+import 'attendance_screen.dart';
+import 'inventory_loan_screen.dart';
+import 'loan_screen.dart';
 import 'overtime_screen.dart';
+import 'overview_screen.dart';
 import 'payslip_screen.dart';
+import 'purchase_screen.dart';
+import 'records_screen.dart';
 import 'reimbursement_screen.dart';
+import 'repair_screen.dart';
 import 'requests_screen.dart';
+import 'review_screen.dart';
+import 'stationery_screen.dart';
 import 'visit_screen.dart';
 
 /// Layar tujuan untuk setiap jenis pemberitahuan (dikirim server sebagai "screen"). null = hanya ada di website.
@@ -21,6 +30,15 @@ Widget? notificationTarget(String? screen) => switch (screen) {
       'payslips' => const PayslipScreen(),
       'announcements' => const AnnouncementsScreen(),
       'visits' => const VisitScreen(),
+      'attendance' => const AttendanceScreen(),
+      'repairs' => const RepairScreen(),
+      'loans' => const LoanScreen(),
+      'purchases' => const PurchaseScreen(),
+      'reviews' => const ReviewScreen(),
+      'sales' => const SalesMonitorScreen(),
+      'records' => const RecordsScreen(initialTab: 1),
+      'stationery' => const StationeryScreen(),
+      'inventory-loans' => const InventoryLoanScreen(),
       _ => null,
     };
 
@@ -94,9 +112,9 @@ class _NotificationTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final unread = item['is_read'] != true;
     final (icon, color) = switch (item['status']) {
-      'success' => (Icons.check_circle_outline, const Color(0xFF059669)),
-      'danger' => (Icons.cancel_outlined, const Color(0xFFDC2626)),
-      'warning' => (Icons.warning_amber_rounded, const Color(0xFFD97706)),
+      'success' => (Icons.check_circle_outline, const Color(0xFF2F6B2A)),
+      'danger' => (Icons.cancel_outlined, const Color(0xFF9B2C1E)),
+      'warning' => (Icons.warning_amber_rounded, AppTheme.goldDeep),
       _ => (item['screen'] == 'approvals' ? Icons.task_alt : Icons.notifications_none, AppTheme.brand),
     };
     final body = item['body'] as String?;
@@ -110,7 +128,7 @@ class _NotificationTile extends StatelessWidget {
         maxLines: 3,
         overflow: TextOverflow.ellipsis,
       ),
-      trailing: unread ? Container(width: 10, height: 10, decoration: const BoxDecoration(color: AppTheme.brand, shape: BoxShape.circle)) : null,
+      trailing: unread ? Container(width: 10, height: 10, decoration: const BoxDecoration(color: AppTheme.gold, shape: BoxShape.circle)) : null,
     );
   }
 }

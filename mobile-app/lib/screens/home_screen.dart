@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 
 import '../core/config.dart';
 import '../core/format.dart';
+import '../core/motion.dart';
 import '../core/push.dart';
 import '../core/theme.dart';
 import '../core/widgets.dart';
@@ -12,11 +13,21 @@ import '../main.dart';
 import 'announcements_screen.dart';
 import 'approvals_screen.dart';
 import 'attendance_screen.dart';
+import 'biodata_screen.dart';
+import 'inventory_loan_screen.dart';
+import 'loan_screen.dart';
 import 'notifications_screen.dart';
 import 'overtime_screen.dart';
+import 'overview_screen.dart';
 import 'payslip_screen.dart';
+import 'purchase_screen.dart';
+import 'records_screen.dart';
 import 'reimbursement_screen.dart';
+import 'repair_screen.dart';
 import 'requests_screen.dart';
+import 'review_screen.dart';
+import 'stationery_screen.dart';
+import 'technician_report_screen.dart';
 import 'visit_screen.dart';
 
 /// Kerangka setelah login: menu bawah Beranda, Absensi, Pengajuan, Akun. Tab dibuat saat pertama dibuka.
@@ -215,55 +226,73 @@ class _HomeScreenState extends State<HomeScreen> {
     final balance = employee['leave_balance'] as Map<String, dynamic>?;
 
     final menus = <_Menu>[
-      _Menu(Icons.fingerprint, session.isFieldEmployee ? 'Absen GPS' : 'Absensi Saya', const Color(0xFF8A1538), widget.onOpenAttendance ?? () => _push(const AttendanceScreen())),
-      _Menu(Icons.event_note, 'Cuti / Izin / Sakit', const Color(0xFF2563EB), () => _push(const RequestsScreen())),
-      _Menu(Icons.task_alt, 'Persetujuan', const Color(0xFF059669), () => _push(const ApprovalsScreen()), badge: _pendingApprovals),
-      _Menu(Icons.more_time, 'Lembur (SPL)', const Color(0xFF7C3AED), () => _push(const OvertimeScreen())),
-      _Menu(Icons.receipt_long, 'Reimburse', const Color(0xFFD97706), () => _push(const ReimbursementScreen())),
-      _Menu(Icons.storefront, 'Kunjungan', const Color(0xFF0891B2), () => _push(const VisitScreen())),
-      _Menu(Icons.payments_outlined, 'Slip Gaji', const Color(0xFF16A34A), () => _push(const PayslipScreen())),
-      _Menu(Icons.campaign_outlined, 'Pengumuman', const Color(0xFFDB2777), () => _push(const AnnouncementsScreen())),
+      if (session.canViewTeam) _Menu(Icons.groups_outlined, 'Ringkasan Tim', () => _push(const TeamOverviewScreen())),
+      if (session.canViewSales) _Menu(Icons.map_outlined, 'Pantauan Sales', () => _push(const SalesMonitorScreen())),
+      _Menu(Icons.fingerprint, session.isFieldEmployee ? 'Absen GPS' : 'Absensi Saya', widget.onOpenAttendance ?? () => _push(const AttendanceScreen())),
+      _Menu(Icons.event_note_outlined, 'Cuti / Izin / Sakit', () => _push(const RequestsScreen())),
+      _Menu(Icons.task_alt, 'Persetujuan', () => _push(const ApprovalsScreen()), badge: _pendingApprovals),
+      _Menu(Icons.more_time, 'Lembur (SPL)', () => _push(const OvertimeScreen())),
+      _Menu(Icons.receipt_long_outlined, 'Reimburse', () => _push(const ReimbursementScreen())),
+      _Menu(Icons.storefront_outlined, 'Kunjungan', () => _push(const VisitScreen())),
+      if (session.canUseTechnicianReports) _Menu(Icons.engineering_outlined, 'Laporan Teknisi', () => _push(const TechnicianReportScreen())),
+      _Menu(Icons.payments_outlined, 'Slip Gaji', () => _push(const PayslipScreen())),
+      _Menu(Icons.campaign_outlined, 'Pengumuman', () => _push(const AnnouncementsScreen())),
+      _Menu(Icons.badge_outlined, 'Biodata Saya', () => _push(const BiodataScreen()), badge: const {'belum_diisi', 'perlu_perbaikan'}.contains(employee['biodata_status']) ? 1 : 0),
+      _Menu(Icons.folder_shared_outlined, 'Dokumen & Surat', () => _push(const RecordsScreen())),
+      _Menu(Icons.insights_outlined, 'Penilaian Kinerja', () => _push(const ReviewScreen())),
+      _Menu(Icons.account_balance_wallet_outlined, 'Kasbon', () => _push(const LoanScreen())),
+      _Menu(Icons.edit_note_outlined, 'Bon ATK', () => _push(const StationeryScreen())),
+      _Menu(Icons.inventory_2_outlined, 'Pinjam Inventaris', () => _push(const InventoryLoanScreen())),
+      if (session.canUsePurchases) _Menu(Icons.shopping_cart_outlined, 'Purchase', () => _push(const PurchaseScreen())),
+      if (session.canUseRepairs) _Menu(Icons.build_outlined, 'Tiket Perbaikan', () => _push(const RepairScreen())),
     ];
+    final onClock = widget.onOpenAttendance ?? () => _push(const AttendanceScreen());
 
     return RefreshIndicator(
       onRefresh: _refresh,
-      child: ListView(padding: EdgeInsets.zero, children: [
-        _Header(employee: employee, unread: _unreadNotifications, onOpenNotifications: () => _push(const NotificationsScreen())),
-        Transform.translate(
-          offset: const Offset(0, -44),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            _TodayCard(today: _today, isFieldEmployee: session.isFieldEmployee, onClock: widget.onOpenAttendance ?? () => _push(const AttendanceScreen())),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
-              child: Row(children: [
-                Expanded(
-                  child: _InfoTile(
-                    icon: Icons.beach_access_outlined,
-                    label: balance == null ? 'Sisa cuti' : 'Sisa cuti ${balance['year']}',
-                    value: balance == null ? '-' : '${balance['remaining_days']} hari',
-                  ),
+      color: AppTheme.ink,
+      child: ListView(padding: const EdgeInsets.only(bottom: 24), children: [
+        FadeSlideIn(child: _Header(employee: employee, unread: _unreadNotifications, onOpenNotifications: () => _push(const NotificationsScreen()))),
+        FadeSlideIn(index: 1, child: _TodayCard(today: _today, isFieldEmployee: session.isFieldEmployee, onClock: onClock)),
+        FadeSlideIn(
+          index: 2,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+            child: Row(children: [
+              Expanded(
+                child: _InfoTile(
+                  icon: Icons.beach_access_outlined,
+                  label: balance == null ? 'Sisa cuti' : 'Sisa cuti ${balance['year']}',
+                  value: balance == null ? '-' : '${balance['remaining_days']}',
+                  unit: balance == null ? null : 'hari',
+                  highlight: true,
                 ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: _InfoTile(
-                    icon: Icons.schedule,
-                    label: shift == null ? 'Shift' : shift['name'] as String,
-                    value: shift == null ? 'Belum ada' : '${shift['start_time']}–${shift['end_time']}',
-                  ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _InfoTile(
+                  icon: Icons.schedule,
+                  label: shift == null ? 'Shift' : shift['name'] as String,
+                  value: shift == null ? 'Belum ada' : '${shift['start_time']}',
+                  unit: shift == null ? null : '– ${shift['end_time']}',
                 ),
-              ]),
-            ),
-            if (_announcements.isNotEmpty) ...[
+              ),
+            ]),
+          ),
+        ),
+        if (_announcements.isNotEmpty)
+          FadeSlideIn(
+            index: 3,
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(20, 20, 8, 4),
+                padding: const EdgeInsets.fromLTRB(20, 16, 8, 4),
                 child: Row(children: [
-                  Expanded(child: Text('Pengumuman terbaru', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700))),
+                  Expanded(child: Text('Pengumuman terbaru', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600))),
                   TextButton(onPressed: () => _push(const AnnouncementsScreen()), child: const Text('Lihat semua')),
                 ]),
               ),
               Card(
                 margin: const EdgeInsets.symmetric(horizontal: 16),
-                clipBehavior: Clip.antiAlias,
                 child: Column(children: [
                   for (final (index, item) in _announcements.indexed) ...[
                     if (index > 0) const Divider(height: 1, indent: 16, endIndent: 16),
@@ -271,23 +300,24 @@ class _HomeScreenState extends State<HomeScreen> {
                   ],
                 ]),
               ),
-            ],
-            const SectionTitle('Layanan'),
-            GridView.count(
-              crossAxisCount: 4,
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              childAspectRatio: 0.78,
-              children: [for (final menu in menus) _MenuButton(menu)],
-            ),
-          ]),
+            ]),
+          ),
+        const FadeSlideIn(index: 4, child: SectionTitle('Layanan')),
+        GridView.count(
+          crossAxisCount: 4,
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          mainAxisSpacing: 4,
+          childAspectRatio: 0.78,
+          children: [for (final (index, menu) in menus.indexed) FadeSlideIn(index: 4 + index ~/ 4, child: _MenuButton(menu))],
         ),
       ]),
     );
   }
 }
 
+/// Sapaan besar bergaya tipis di atas latar krem, foto inisial kuning, dan lonceng notifikasi.
 class _Header extends StatelessWidget {
   const _Header({required this.employee, required this.unread, required this.onOpenNotifications});
 
@@ -299,47 +329,53 @@ class _Header extends StatelessWidget {
   Widget build(BuildContext context) {
     final name = employee['name'] as String;
 
-    return Container(
-      padding: EdgeInsets.fromLTRB(20, MediaQuery.paddingOf(context).top + 18, 20, 64),
-      decoration: const BoxDecoration(
-        gradient: AppTheme.brandGradient,
-        borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
-      ),
+    return Padding(
+      padding: EdgeInsets.fromLTRB(20, MediaQuery.paddingOf(context).top + 14, 12, 16),
       child: Row(children: [
-        CircleAvatar(
-          radius: 26,
-          backgroundColor: Colors.white.withValues(alpha: 0.18),
-          child: Text(initials(name), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 17)),
+        Container(
+          width: 48,
+          height: 48,
+          alignment: Alignment.center,
+          decoration: const BoxDecoration(color: AppTheme.gold, shape: BoxShape.circle),
+          child: Text(initials(name), style: const TextStyle(color: AppTheme.ink, fontWeight: FontWeight.w600, fontSize: 16)),
         ),
         const SizedBox(width: 14),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('${greeting(DateTime.now())},', style: TextStyle(color: Colors.white.withValues(alpha: 0.8), fontSize: 13)),
-            const SizedBox(height: 2),
-            Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w700)),
-            const SizedBox(height: 2),
+            Text('${greeting(DateTime.now())},', style: const TextStyle(color: AppTheme.muted, fontSize: 14)),
+            Text(
+              name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(color: AppTheme.ink, fontSize: 26, fontWeight: FontWeight.w300, letterSpacing: -0.8, height: 1.15),
+            ),
             Text(
               [employee['position'], employee['department']].whereType<String>().toSet().join(' · '),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(color: Colors.white.withValues(alpha: 0.8), fontSize: 13),
+              style: const TextStyle(color: AppTheme.muted, fontSize: 12.5),
             ),
           ]),
         ),
-        IconButton(
-          tooltip: 'Notifikasi',
-          onPressed: onOpenNotifications,
-          icon: Badge(
-            isLabelVisible: unread > 0,
-            label: Text(unread > 99 ? '99+' : '$unread'),
-            child: const Icon(Icons.notifications_outlined, color: Colors.white, size: 28),
+        Container(
+          decoration: BoxDecoration(color: Colors.white, shape: BoxShape.circle, boxShadow: AppTheme.softShadow),
+          child: IconButton(
+            tooltip: 'Notifikasi',
+            onPressed: onOpenNotifications,
+            icon: Badge(
+              isLabelVisible: unread > 0,
+              label: Text(unread > 99 ? '99+' : '$unread'),
+              child: const Icon(Icons.notifications_none_rounded, color: AppTheme.ink, size: 24),
+            ),
           ),
         ),
+        const SizedBox(width: 8),
       ]),
     );
   }
 }
 
+/// Kartu gelap absensi hari ini, seperti kartu sorotan di desain referensi: jam besar bergaris tipis dan aksen emas.
 class _TodayCard extends StatelessWidget {
   const _TodayCard({required this.today, required this.isFieldEmployee, required this.onClock});
 
@@ -350,100 +386,119 @@ class _TodayCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final row = today ?? const {};
+    final soft = Colors.white.withValues(alpha: 0.6);
 
-    return Card(
-      elevation: 6,
-      shadowColor: Colors.black.withValues(alpha: 0.12),
-      child: Padding(
-        padding: const EdgeInsets.all(18),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('Absensi hari ini', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
-                Text(DateFormat('EEEE, d MMMM yyyy', 'id_ID').format(DateTime.now()), style: theme.textTheme.bodySmall?.copyWith(color: Colors.grey.shade600)),
-              ]),
-            ),
-            if (row['status'] != null) StatusChip(row['status'] as String?, row['status_label'] as String?),
-          ]),
-          const SizedBox(height: 14),
-          Row(children: [
-            Expanded(child: _ClockValue(label: 'Masuk', time: today == null ? '…' : timeLabel(row['check_in_at'] as String?), icon: Icons.login_rounded)),
-            Container(width: 1, height: 40, color: Colors.grey.shade200),
-            Expanded(child: _ClockValue(label: 'Pulang', time: today == null ? '…' : timeLabel(row['check_out_at'] as String?), icon: Icons.logout_rounded)),
-          ]),
-          const SizedBox(height: 14),
-          if (isFieldEmployee)
-            SizedBox(
-              width: double.infinity,
-              child: FilledButton.icon(onPressed: onClock, icon: const Icon(Icons.my_location), label: const Text('Absen dengan GPS')),
-            )
-          else
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(color: AppTheme.background, borderRadius: BorderRadius.circular(12)),
-              child: Row(children: [
-                Icon(Icons.face_retouching_natural, size: 20, color: theme.colorScheme.primary),
-                const SizedBox(width: 10),
-                const Expanded(child: Text('Absen lewat mesin wajah di kantor. Data masuk otomatis.', style: TextStyle(fontSize: 13))),
-              ]),
-            ),
-        ]),
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 16),
+      padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
+      decoration: BoxDecoration(
+        gradient: AppTheme.brandGradient,
+        borderRadius: BorderRadius.circular(28),
+        boxShadow: [BoxShadow(color: AppTheme.ink.withValues(alpha: 0.22), blurRadius: 30, spreadRadius: -10, offset: const Offset(0, 16))],
       ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Text('Absensi hari ini', style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w500)),
+              const SizedBox(height: 2),
+              Text(DateFormat('EEEE, d MMMM yyyy', 'id_ID').format(DateTime.now()), style: TextStyle(color: soft, fontSize: 12.5)),
+            ]),
+          ),
+          if (row['status'] != null) StatusChip(row['status'] as String?, row['status_label'] as String?, onDark: true),
+        ]),
+        const SizedBox(height: 18),
+        Row(children: [
+          Expanded(child: _ClockValue(label: 'Masuk', time: today == null ? '…' : timeLabel(row['check_in_at'] as String?))),
+          Container(width: 1, height: 44, color: Colors.white.withValues(alpha: 0.12)),
+          const SizedBox(width: 18),
+          Expanded(child: _ClockValue(label: 'Pulang', time: today == null ? '…' : timeLabel(row['check_out_at'] as String?))),
+        ]),
+        const SizedBox(height: 18),
+        if (isFieldEmployee || (row['check_in_at'] != null && row['check_out_at'] == null))
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton.icon(
+              onPressed: onClock,
+              style: FilledButton.styleFrom(backgroundColor: AppTheme.gold, foregroundColor: AppTheme.ink),
+              icon: const Icon(Icons.my_location),
+              label: Text(isFieldEmployee ? 'Absen dengan GPS' : 'Absen pulang dari luar kantor'),
+            ),
+          )
+        else
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.07), borderRadius: BorderRadius.circular(18)),
+            child: Row(children: [
+              const Icon(Icons.face_retouching_natural, size: 20, color: AppTheme.gold),
+              const SizedBox(width: 10),
+              Expanded(child: Text('Absen lewat mesin wajah di kantor. Data masuk otomatis.', style: TextStyle(fontSize: 13, color: soft))),
+            ]),
+          ),
+      ]),
     );
   }
 }
 
 class _ClockValue extends StatelessWidget {
-  const _ClockValue({required this.label, required this.time, required this.icon});
+  const _ClockValue({required this.label, required this.time});
 
   final String label;
   final String time;
-  final IconData icon;
 
   @override
   Widget build(BuildContext context) {
-    return Column(children: [
-      Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-        Icon(icon, size: 16, color: Colors.grey.shade500),
-        const SizedBox(width: 4),
-        Text(label, style: TextStyle(color: Colors.grey.shade600, fontSize: 13)),
-      ]),
-      const SizedBox(height: 4),
-      Text(time, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800, letterSpacing: -0.5)),
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(label, style: TextStyle(color: Colors.white.withValues(alpha: 0.6), fontSize: 13)),
+      const SizedBox(height: 2),
+      AnimatedSwitcher(
+        duration: const Duration(milliseconds: 250),
+        child: Text(
+          time,
+          key: ValueKey(time),
+          style: const TextStyle(color: Colors.white, fontSize: 34, fontWeight: FontWeight.w300, letterSpacing: -1, height: 1.15),
+        ),
+      ),
     ]);
   }
 }
 
 class _InfoTile extends StatelessWidget {
-  const _InfoTile({required this.icon, required this.label, required this.value});
+  const _InfoTile({required this.icon, required this.label, required this.value, this.unit, this.highlight = false});
 
   final IconData icon;
   final String label;
   final String value;
+  final String? unit;
+  final bool highlight;
 
   @override
   Widget build(BuildContext context) {
-    final primary = Theme.of(context).colorScheme.primary;
-
     return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: Colors.grey.shade200)),
-      child: Row(children: [
-        Container(
-          padding: const EdgeInsets.all(8),
-          decoration: BoxDecoration(color: primary.withValues(alpha: 0.08), borderRadius: BorderRadius.circular(10)),
-          child: Icon(icon, size: 20, color: primary),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: Colors.grey.shade600)),
-            Text(value, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+      padding: const EdgeInsets.fromLTRB(16, 14, 14, 14),
+      decoration: BoxDecoration(
+        color: highlight ? AppTheme.gold : AppTheme.card,
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: AppTheme.softShadow,
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Expanded(
+            child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, color: highlight ? AppTheme.ink.withValues(alpha: 0.7) : AppTheme.muted)),
+          ),
+          Icon(icon, size: 18, color: AppTheme.ink.withValues(alpha: highlight ? 0.8 : 0.5)),
+        ]),
+        const SizedBox(height: 6),
+        Text.rich(
+          TextSpan(children: [
+            TextSpan(text: value, style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w300, letterSpacing: -0.8)),
+            if (unit != null) TextSpan(text: ' $unit', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w400)),
           ]),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(color: AppTheme.ink),
         ),
       ]),
     );
@@ -451,11 +506,10 @@ class _InfoTile extends StatelessWidget {
 }
 
 class _Menu {
-  const _Menu(this.icon, this.label, this.color, this.onTap, {this.badge = 0});
+  const _Menu(this.icon, this.label, this.onTap, {this.badge = 0});
 
   final IconData icon;
   final String label;
-  final Color color;
   final VoidCallback onTap;
   final int badge;
 }
@@ -467,9 +521,8 @@ class _MenuButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
+    return PressableScale(
       onTap: menu.onTap,
-      borderRadius: BorderRadius.circular(16),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 2),
         child: Column(children: [
@@ -477,14 +530,14 @@ class _MenuButton extends StatelessWidget {
             isLabelVisible: menu.badge > 0,
             label: Text('${menu.badge}'),
             child: Container(
-              width: 56,
-              height: 56,
-              decoration: BoxDecoration(color: menu.color.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(18)),
-              child: Icon(menu.icon, color: menu.color, size: 27),
+              width: 58,
+              height: 58,
+              decoration: BoxDecoration(color: AppTheme.card, borderRadius: BorderRadius.circular(20), boxShadow: AppTheme.softShadow),
+              child: Icon(menu.icon, color: AppTheme.ink, size: 25),
             ),
           ),
           const SizedBox(height: 8),
-          Text(menu.label, textAlign: TextAlign.center, maxLines: 2, style: const TextStyle(fontSize: 12, height: 1.2, fontWeight: FontWeight.w500)),
+          Text(menu.label, textAlign: TextAlign.center, maxLines: 2, style: const TextStyle(fontSize: 12, height: 1.2, fontWeight: FontWeight.w400)),
         ]),
       ),
     );
@@ -530,13 +583,13 @@ class AccountScreen extends StatelessWidget {
             child: Row(children: [
               CircleAvatar(
                 radius: 30,
-                backgroundColor: theme.colorScheme.primary,
-                child: Text(initials(name), style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w700)),
+                backgroundColor: AppTheme.gold,
+                child: Text(initials(name), style: const TextStyle(color: AppTheme.ink, fontSize: 20, fontWeight: FontWeight.w600)),
               ),
               const SizedBox(width: 16),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(name, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
+                  Text(name, style: theme.textTheme.titleLarge),
                   Text('NIK ${employee['nik']}', style: TextStyle(color: Colors.grey.shade600)),
                 ]),
               ),

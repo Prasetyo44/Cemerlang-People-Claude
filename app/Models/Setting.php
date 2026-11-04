@@ -39,11 +39,24 @@ class Setting extends Model
         'payroll.bca_transfer_type' => 'BCA',
         'stationery.service_weekday' => 3,
         'documents.numbering' => [],
-        'attendance.gps_max_accuracy_m' => 200,
+        'attendance.gps_max_accuracy_m' => 100,
         'visit.max_accuracy_m' => 100,
         'visit.max_photo_age_minutes' => 5,
         'security.max_accuracy_m' => 200,
         'security.duplicate_scan_minutes' => 30,
+        'company.name' => 'PT Warnatama Cemerlang',
+        'company.address' => '',
+        'company.city' => 'Tangerang',
+        'technician_report.cat' => ['document_no' => 'FR-CAT-TS-01', 'revision' => '01', 'issued_on' => '02-10-2019'],
+        'technician_report.tinta' => ['document_no' => 'FR-INK-TS-03', 'revision' => '02', 'issued_on' => '17-01-2023'],
+        'guest_visit_form' => [
+            'is_open' => true,
+            'title' => 'Form Kunjungan Customer',
+            'intro' => 'Silakan isi data kunjungan Anda. Tim kami akan menyiapkan pertemuan dan menyampaikan ke bagian yang dituju.',
+            'success_message' => 'Terima kasih, data kunjungan Anda sudah kami terima. Tunjukkan nomor kunjungan ini kepada security saat tiba.',
+            'ask_email' => true,
+            'ask_vehicle' => true,
+        ],
     ];
 
     private const CACHE_KEY = 'settings.all';

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\AttendanceMode;
+use App\Enums\BiodataStatus;
 use App\Enums\EmploymentType;
 use App\Enums\PositionLevel;
 use App\Services\MachineLogIngestor;
@@ -20,7 +21,7 @@ use Spatie\Activitylog\Traits\LogsActivity;
 #[Fillable([
     'user_id', 'nik', 'name', 'email', 'phone', 'gender', 'birth_date',
     'branch_id', 'department_id', 'position_id', 'supervisor_id', 'shift_id',
-    'employment_type', 'attendance_mode', 'machine_pin', 'join_date', 'resign_date', 'is_active',
+    'employment_type', 'attendance_mode', 'machine_pin', 'join_date', 'contract_end_date', 'probation_end_date', 'resign_date', 'is_active',
 ])]
 class Employee extends Model
 {
@@ -41,6 +42,8 @@ class Employee extends Model
         return [
             'birth_date' => 'immutable_date',
             'join_date' => 'immutable_date',
+            'contract_end_date' => 'immutable_date',
+            'probation_end_date' => 'immutable_date',
             'resign_date' => 'immutable_date',
             'employment_type' => EmploymentType::class,
             'attendance_mode' => AttendanceMode::class,
@@ -51,6 +54,22 @@ class Employee extends Model
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()->logFillable()->logOnlyDirty()->dontSubmitEmptyLogs();
+    }
+
+    /**
+     * @return HasMany<EmployeeDocument, $this>
+     */
+    public function documents(): HasMany
+    {
+        return $this->hasMany(EmployeeDocument::class);
+    }
+
+    /**
+     * @return HasMany<EmployeeLoan, $this>
+     */
+    public function loans(): HasMany
+    {
+        return $this->hasMany(EmployeeLoan::class);
     }
 
     /**
@@ -131,6 +150,19 @@ class Employee extends Model
     public function requests(): HasMany
     {
         return $this->hasMany(EmployeeRequest::class);
+    }
+
+    /**
+     * @return HasOne<EmployeeBiodata, $this>
+     */
+    public function biodata(): HasOne
+    {
+        return $this->hasOne(EmployeeBiodata::class);
+    }
+
+    public function biodataStatus(): BiodataStatus
+    {
+        return $this->biodata?->status ?? BiodataStatus::Empty;
     }
 
     /**

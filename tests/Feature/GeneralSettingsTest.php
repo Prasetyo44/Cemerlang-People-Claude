@@ -38,7 +38,7 @@ class GeneralSettingsTest extends TestCase
 
         Livewire::test(GeneralSettings::class)
             ->assertFormSet([
-                'attendance_gps_max_accuracy_m' => 200,
+                'attendance_gps_max_accuracy_m' => 100,
                 'visit_max_accuracy_m' => 100,
                 'visit_max_photo_age_minutes' => 5,
                 'security_max_accuracy_m' => 200,
@@ -95,7 +95,7 @@ class GeneralSettingsTest extends TestCase
             ->call('save')
             ->assertHasFormErrors(['attendance_gps_max_accuracy_m', 'visit_max_photo_age_minutes', 'stationery_service_weekday']);
 
-        $this->assertSame(200, GpsAttendanceService::maxAccuracyMeters(), 'Nilai lama tetap dipakai.');
+        $this->assertSame(100, GpsAttendanceService::maxAccuracyMeters(), 'Nilai lama tetap dipakai.');
     }
 
     public function test_only_hrd_and_it_can_open_the_page(): void

@@ -16,6 +16,6 @@ class AttachmentController extends Controller
     {
         Gate::authorize('view', $attachment->attachable);
 
-        return Storage::disk($attachment->disk)->response($attachment->path, $attachment->original_name);
+        return Storage::disk($attachment->disk)->response($attachment->path, str_replace(['/', '\\'], '-', $attachment->original_name));
     }
 }

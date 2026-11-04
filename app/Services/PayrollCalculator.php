@@ -238,10 +238,14 @@ class PayrollCalculator
             ->selectRaw('COALESCE(SUM(payroll_lines.bpjs_jht_employee + payroll_lines.bpjs_jp_employee), 0) as pension')
             ->first();
 
+        $joinDate = $line->employee?->join_date;
+        $firstMonth = $joinDate !== null && $joinDate->year === $run->period_end->year ? $joinDate->month : 1;
+
         $annualTax = $this->tax->annual(
             $line->ptkp_status,
             (int) $previous->gross + $line->taxable_gross,
             (int) $previous->pension + $line->bpjs_jht_employee + $line->bpjs_jp_employee,
+            12 - $firstMonth + 1,
         );
         $due = $annualTax - (int) $previous->withheld;
 

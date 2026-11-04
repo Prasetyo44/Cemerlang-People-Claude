@@ -37,7 +37,7 @@ class AnnouncementTile extends StatelessWidget {
     return ListTile(
       leading: CircleAvatar(
         backgroundColor: (pinned ? AppTheme.gold : AppTheme.brand).withValues(alpha: 0.15),
-        child: Icon(pinned ? Icons.push_pin : Icons.campaign_outlined, color: pinned ? const Color(0xFFB7791F) : AppTheme.brand, size: 22),
+        child: Icon(pinned ? Icons.push_pin : Icons.campaign_outlined, color: pinned ? AppTheme.goldDeep : AppTheme.brand, size: 22),
       ),
       title: Text(item['title'] as String, style: const TextStyle(fontWeight: FontWeight.w600)),
       subtitle: Text(

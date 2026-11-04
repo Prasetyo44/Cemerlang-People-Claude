@@ -32,7 +32,7 @@ class GeneralSettings extends Page
      * @var array<string, array{0: string, 1: string, 2: string, 3: int, 4: int}>
      */
     public const NUMBER_FIELDS = [
-        'attendance.gps_max_accuracy_m' => ['Akurasi GPS maksimal saat absen lapangan', 'meter', 'Bila sinyal GPS HP lebih lemah dari ini, absen ditolak dan karyawan diminta pindah ke tempat terbuka.', 10, 2000],
+        'attendance.gps_max_accuracy_m' => ['Akurasi GPS maksimal saat absen lapangan', 'meter', 'Bawaan 100 meter. Bila sinyal GPS HP lebih lemah dari ini, absen ditolak dan karyawan diminta pindah ke tempat terbuka.', 10, 2000],
         'visit.max_accuracy_m' => ['Akurasi GPS maksimal saat foto kunjungan', 'meter', 'Makin kecil makin ketat. Bawaan 100 meter.', 10, 2000],
         'visit.max_photo_age_minutes' => ['Umur foto kunjungan paling lama', 'menit', 'Foto yang diambil lebih lama dari ini dianggap bukan foto di lokasi.', 1, 120],
         'security.max_accuracy_m' => ['Akurasi GPS maksimal saat absen security', 'meter', 'Berlaku untuk petugas security pihak ketiga yang absen lewat HP jaga.', 10, 2000],

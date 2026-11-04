@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Employees\Schemas;
 
+use App\Models\Employee;
 use Filament\Infolists\Components\IconEntry;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Section;
@@ -22,6 +23,12 @@ class EmployeeInfolist
                         TextEntry::make('phone')->label('No. HP')->placeholder('-'),
                         TextEntry::make('join_date')->label('Tanggal masuk')->date('d M Y'),
                         TextEntry::make('employment_type')->label('Status kerja')->badge(),
+                        TextEntry::make('contract_end_date')->label('Kontrak berakhir')->date('d M Y')
+                            ->visible(fn (Employee $record): bool => $record->contract_end_date !== null)
+                            ->color(fn (Employee $record): ?string => $record->contract_end_date?->isBefore(today()->addDays(30)) ? 'danger' : null)
+                            ->helperText(fn (Employee $record): ?string => $record->contract_end_date?->isFuture() ? 'Sisa '.(int) today()->diffInDays($record->contract_end_date).' hari' : null),
+                        TextEntry::make('probation_end_date')->label('Masa percobaan berakhir')->date('d M Y')
+                            ->visible(fn (Employee $record): bool => $record->probation_end_date !== null),
                     ]),
                 Section::make('Penempatan & absensi')
                     ->columns(3)

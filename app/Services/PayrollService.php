@@ -23,7 +23,7 @@ class PayrollService
 {
     public const MAX_MONTHLY_PERIOD_DAYS = 31;
 
-    public function __construct(private PayrollCalculator $calculator, private PayrollAdjustmentService $adjustments) {}
+    public function __construct(private PayrollCalculator $calculator, private PayrollAdjustmentService $adjustments, private EmployeeLoanService $loans) {}
 
     public function create(PayFrequency $frequency, CarbonImmutable $periodStart, CarbonImmutable $periodEnd, CarbonImmutable $payDate, User $actor): PayrollRun
     {
@@ -100,6 +100,7 @@ class PayrollService
                 $this->calculator->fillFromSystem($line, $run, $employee, $employee->payrollProfile);
                 $line->save();
                 $this->adjustments->apply($line);
+                $this->loans->applyToLine($line);
             }
         });
 
@@ -143,6 +144,7 @@ class PayrollService
         }
 
         $run->update(['status' => PayrollStatus::Final, 'confirmed_by_user_id' => $actor->id, 'confirmed_at' => now()]);
+        $this->loans->settleFromRun($run);
 
         Notification::send(
             User::role(User::ROLE_FINANCE)->where('is_active', true)->get(),
@@ -162,6 +164,7 @@ class PayrollService
         }
 
         $run->update(['status' => PayrollStatus::Draft, 'confirmed_by_user_id' => null, 'confirmed_at' => null]);
+        $this->loans->reopenFromRun($run);
 
         return $run;
     }

@@ -51,9 +51,10 @@ class DocumentNumberingTest extends TestCase
         $this->actingAs($this->hrd);
 
         Livewire::test(DocumentSettings::class)
-            ->assertFormSet(['lembur.prefix' => 'SPL', 'lembur.form_code' => null])
+            ->assertFormSet(['lembur.prefix' => 'SPL', 'lembur.form_code' => 'FR-GA-07', 'izin.form_code' => 'FR-HRGA-HR-02-02', 'sakit.form_code' => null])
             ->fillForm([
-                'lembur.form_code' => 'FR-GA-07', 'lembur.revision' => '01', 'lembur.issued_on' => '2023-05-15',
+                'lembur.form_code' => 'FR-GA-07', 'lembur.revision' => '02', 'lembur.issued_on' => '2026-11-01',
+                'cuti.form_code' => null,
                 'izin.form_code' => 'FR-HRGA-HR-02-02', 'izin.revision' => '00', 'izin.issued_on' => '2019-10-02', 'izin.prefix' => 'si',
             ])
             ->call('save')
@@ -62,7 +63,8 @@ class DocumentNumberingTest extends TestCase
 
         $this->assertSame('SI/202611/0001', DocumentNumbering::next('izin', EmployeeRequest::withTrashed()), 'Awalan diubah ke huruf besar dan urutan baru dimulai.');
         $this->assertSame('IZ/202611/0003', EmployeeRequest::sole()->code, 'Nomor lama tidak berubah.');
-        $this->assertSame(['form_code' => 'FR-GA-07', 'revision' => '01', 'issued_on' => '2023-05-15'], DocumentNumbering::formHeader('lembur'));
+        $this->assertSame(['form_code' => 'FR-GA-07', 'revision' => '02', 'issued_on' => '2026-11-01'], DocumentNumbering::formHeader('lembur'), 'Revisi baru tersimpan.');
+        $this->assertNull(DocumentNumbering::formHeader('cuti')['form_code'], 'Kode yang dikosongkan HRD tetap kosong.');
     }
 
     public function test_prefixes_must_be_unique_and_simple(): void

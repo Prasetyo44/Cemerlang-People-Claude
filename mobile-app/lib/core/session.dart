@@ -9,9 +9,7 @@ import 'config.dart';
 
 /// Status login aplikasi: token dan ID perangkat disimpan terenkripsi di HP.
 class Session extends ChangeNotifier {
-  Session({ApiClient? api, FlutterSecureStorage? storage, this.canChangeServer = allowServerChange})
-      : api = api ?? ApiClient(),
-        _storage = storage ?? const FlutterSecureStorage() {
+  Session({ApiClient? api, FlutterSecureStorage? storage, this.canChangeServer = allowServerChange}) : api = api ?? ApiClient(), _storage = storage ?? const FlutterSecureStorage() {
     this.api.onUnauthorized = () => _clear();
   }
 
@@ -22,13 +20,37 @@ class Session extends ChangeNotifier {
   final bool canChangeServer;
 
   Map<String, dynamic>? employee;
+
+  /// Profil petugas security pihak ketiga (bukan karyawan). Bila terisi, aplikasi membuka layar Pos Security.
+  Map<String, dynamic>? guard;
   bool ready = false;
 
-  bool get isLoggedIn => api.token != null && employee != null;
+  bool get isLoggedIn => api.token != null && (employee != null || guard != null);
 
-  bool get isFieldEmployee => employee?['attendance_mode'] == 'lapangan';
+  bool get isSecurity => employee == null && guard != null;
+
+  /// Boleh absen masuk dan pulang lewat GPS: karyawan lapangan, dan karyawan "Mesin + GPS" (cadangan bila mesin bermasalah).
+  bool get isFieldEmployee => const {'lapangan', 'mesin_gps'}.contains(employee?['attendance_mode']);
+
+  /// Absen utama di mesin, GPS aplikasi hanya cadangan.
+  bool get usesMachineAndGps => employee?['attendance_mode'] == 'mesin_gps';
+
+  /// Teknisi cat/tinta (dan HRD) mengisi laporan kunjungan teknisi dari HP.
+  bool get canUseTechnicianReports => employee?['can_use_technician_reports'] == true;
 
   bool get canSubmitOvertime => employee?['can_submit_overtime'] == true;
+
+  /// Kepala ke atas, HRD/GA, dan teknisi Maintenance memakai menu Tiket Perbaikan.
+  bool get canUseRepairs => employee?['can_use_repairs'] == true;
+
+  bool get canViewTeam => employee?['can_view_team'] == true;
+
+  bool get canViewSales => employee?['can_view_sales'] == true;
+
+  bool get canUsePurchases => employee?['can_use_purchases'] == true;
+
+  /// Akun hasil daftar sendiri yang biodatanya belum diverifikasi HRD: hanya layar Biodata yang terbuka.
+  bool get registrationPending => employee?['registration_pending'] == true;
 
   Future<void> init() async {
     var deviceId = await _storage.read(key: 'device_id');
@@ -67,7 +89,28 @@ class Session extends ChangeNotifier {
     }) as Map<String, dynamic>;
 
     api.token = result['token'] as String;
-    employee = result['employee'] as Map<String, dynamic>;
+    employee = result['employee'] as Map<String, dynamic>?;
+    guard = result['guard'] as Map<String, dynamic>?;
+    await _storage.write(key: 'token', value: api.token);
+    notifyListeners();
+  }
+
+  /// Daftar akun baru dengan NIK dari HRD. Setelah berhasil langsung masuk dan diarahkan mengisi biodata.
+  Future<void> register({required String nik, required String phone, String? email, required String password}) async {
+    final result = await api.post('auth/register', {
+      'nik': nik.trim(),
+      'phone': phone.trim(),
+      if (email != null && email.trim().isNotEmpty) 'email': email.trim(),
+      'password': password,
+      'password_confirmation': password,
+      'device_id': api.deviceId,
+      'device_name': 'Android ${Platform.operatingSystemVersion}',
+      'app_version': appVersion,
+    }) as Map<String, dynamic>;
+
+    api.token = result['token'] as String;
+    employee = result['employee'] as Map<String, dynamic>?;
+    guard = null;
     await _storage.write(key: 'token', value: api.token);
     notifyListeners();
   }
@@ -82,7 +125,8 @@ class Session extends ChangeNotifier {
 
   Future<void> refreshProfile() async {
     final result = await api.get('me') as Map<String, dynamic>;
-    employee = result['data'] as Map<String, dynamic>;
+    employee = result['data'] as Map<String, dynamic>?;
+    guard = result['guard'] as Map<String, dynamic>?;
     notifyListeners();
   }
 
@@ -98,6 +142,7 @@ class Session extends ChangeNotifier {
   Future<void> _clear() async {
     api.token = null;
     employee = null;
+    guard = null;
     await _storage.delete(key: 'token');
     notifyListeners();
   }

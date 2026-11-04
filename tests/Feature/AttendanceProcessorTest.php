@@ -165,7 +165,7 @@ class AttendanceProcessorTest extends TestCase
         $this->assertEquals(-6.21, (float) $attendance->check_out_latitude);
     }
 
-    public function test_gps_is_refused_for_fake_location_and_for_office_staff(): void
+    public function test_gps_is_refused_for_fake_location_and_for_office_staff_clocking_in(): void
     {
         $service = app(GpsAttendanceService::class);
 
@@ -176,7 +176,7 @@ class AttendanceProcessorTest extends TestCase
             $this->assertStringContainsString('fake GPS', $exception->getMessage());
         }
 
-        $this->expectExceptionMessage('memakai mesin');
+        $this->expectExceptionMessage('Absen masuk Anda lewat mesin di kantor');
         $service->clock(Employee::factory()->create(), 'in', -6.2, 106.8, 10, false, 'device-1');
     }
 

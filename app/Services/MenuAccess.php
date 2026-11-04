@@ -8,6 +8,8 @@ use App\Models\Candidate;
 use App\Models\CustomerVisit;
 use App\Models\EmployeePayrollProfile;
 use App\Models\EmployeeRequest;
+use App\Models\GatePass;
+use App\Models\GuestVisit;
 use App\Models\InventoryItem;
 use App\Models\InventoryLoan;
 use App\Models\KpiTemplate;
@@ -22,9 +24,13 @@ use App\Models\ReimbursementItem;
 use App\Models\RepairTicket;
 use App\Models\SecurityAttendance;
 use App\Models\SecurityGuard;
+use App\Models\SecurityHandover;
+use App\Models\SecurityPostItem;
 use App\Models\Setting;
 use App\Models\StationeryItem;
 use App\Models\StationeryRequest;
+use App\Models\SupplierVehicleCheck;
+use App\Models\TechnicianReport;
 use App\Models\User;
 
 /**
@@ -43,6 +49,8 @@ class MenuAccess
         'overtime' => ['label' => 'Lembur (SPL)', 'models' => [OvertimeRequest::class, OvertimeParticipant::class]],
         'reimbursement' => ['label' => 'Reimbursement', 'models' => [Reimbursement::class, ReimbursementItem::class]],
         'visits' => ['label' => 'Kunjungan', 'models' => [CustomerVisit::class]],
+        'technician_reports' => ['label' => 'Laporan kunjungan teknisi cat & tinta', 'models' => [TechnicianReport::class]],
+        'guest_visits' => ['label' => 'Customer visit (tamu) & form website', 'models' => [GuestVisit::class]],
         'announcements' => ['label' => 'Pengumuman', 'models' => [Announcement::class]],
         'reports' => ['label' => 'Laporan Excel', 'models' => []],
         'inventory' => ['label' => 'Inventaris & peminjaman', 'models' => [InventoryItem::class, InventoryLoan::class]],
@@ -51,7 +59,7 @@ class MenuAccess
         'purchase' => ['label' => 'Purchase', 'models' => [PurchaseRequest::class]],
         'performance' => ['label' => 'Penilaian kinerja', 'models' => [PerformanceReview::class, KpiTemplate::class]],
         'recruitment' => ['label' => 'Rekrutmen', 'models' => [Candidate::class]],
-        'security' => ['label' => 'Security pihak ketiga', 'models' => [SecurityGuard::class, SecurityAttendance::class]],
+        'security' => ['label' => 'Security: petugas, absen jaga, keluar-masuk, serah terima & kendaraan supplier', 'models' => [SecurityGuard::class, SecurityAttendance::class, GatePass::class, SecurityHandover::class, SecurityPostItem::class, SupplierVehicleCheck::class]],
         'payroll' => ['label' => 'Penggajian & koreksi gaji', 'models' => [PayrollRun::class, PayrollAdjustment::class, EmployeePayrollProfile::class]],
         'payslips' => ['label' => 'Slip gaji saya', 'models' => []],
     ];

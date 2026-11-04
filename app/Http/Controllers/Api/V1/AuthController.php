@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\LoginRequest;
 use App\Http\Resources\EmployeeResource;
 use App\Models\User;
+use App\Services\EmployeeBiodataService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -14,7 +15,7 @@ use Illuminate\Support\Facades\RateLimiter;
 class AuthController extends Controller
 {
     /**
-     * Login aplikasi Android dengan email atau NIK. HP pertama yang login akan terikat ke akun.
+     * Login aplikasi Android dengan email, NIK, atau kode petugas security. HP pertama yang login akan terikat ke akun.
      */
     public function login(LoginRequest $request): JsonResponse
     {
@@ -28,6 +29,7 @@ class AuthController extends Controller
         $user = User::query()
             ->where('email', $login)
             ->orWhereHas('employee', fn ($query) => $query->where('nik', $login))
+            ->orWhereHas('securityGuard', fn ($query) => $query->where('guard_code', $login))
             ->first();
 
         if ($user === null || ! Hash::check($request->string('password'), $user->password)) {
@@ -36,7 +38,9 @@ class AuthController extends Controller
             return response()->json(['message' => 'Email/NIK atau kata sandi salah.'], 422);
         }
 
-        if (! $user->is_active || $user->employee === null || ! $user->employee->is_active) {
+        $isGuard = $user->employee === null && $user->isSecurityGuard() && $user->securityGuard?->is_active === true;
+
+        if (! $user->is_active || (! $isGuard && ($user->employee === null || ! $user->employee->is_active))) {
             return response()->json(['message' => 'Akun tidak aktif atau belum terhubung ke data karyawan. Hubungi HRD.'], 403);
         }
 
@@ -48,6 +52,28 @@ class AuthController extends Controller
 
         RateLimiter::clear($throttleKey);
 
+        return $this->issueToken($user, $request, $isGuard);
+    }
+
+    /**
+     * Daftar akun mandiri dari HP dengan NIK dari HRD. Akun langsung masuk, tetapi menu karyawan terkunci sampai biodata diverifikasi HRD.
+     */
+    public function register(Request $request, EmployeeBiodataService $service): JsonResponse
+    {
+        $data = $request->validate([
+            ...EmployeeBiodataService::registrationRules(),
+            'device_id' => ['required', 'string', 'max:191'],
+            'device_name' => ['nullable', 'string', 'max:191'],
+            'app_version' => ['nullable', 'string', 'max:20'],
+        ], [], ['nik' => 'NIK', 'phone' => 'no. HP', 'password' => 'kata sandi']);
+
+        $user = $service->register($data);
+
+        return $this->issueToken($user, $request, false, 201);
+    }
+
+    private function issueToken(User $user, Request $request, bool $isGuard, int $status = 200): JsonResponse
+    {
         $user->device()->updateOrCreate([], [
             'device_id' => $request->string('device_id')->toString(),
             'device_name' => $request->input('device_name'),
@@ -60,8 +86,9 @@ class AuthController extends Controller
 
         return response()->json([
             'token' => $token,
-            'employee' => new EmployeeResource($user->employee->load(['branch', 'department', 'position', 'supervisor', 'shift', 'leaveBalances'])),
-        ]);
+            'employee' => $isGuard ? null : new EmployeeResource($user->employee->load(['branch', 'department', 'position', 'supervisor', 'shift', 'leaveBalances', 'biodata'])),
+            'guard' => $isGuard ? ProfileController::guardProfile($user->securityGuard) : null,
+        ], $status);
     }
 
     public function logout(Request $request): JsonResponse

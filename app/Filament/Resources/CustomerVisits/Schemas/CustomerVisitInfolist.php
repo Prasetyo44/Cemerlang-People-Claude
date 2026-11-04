@@ -2,7 +2,6 @@
 
 namespace App\Filament\Resources\CustomerVisits\Schemas;
 
-use App\Enums\VisitCategory;
 use App\Models\CustomerVisit;
 use Filament\Infolists\Components\ImageEntry;
 use Filament\Infolists\Components\TextEntry;
@@ -26,7 +25,7 @@ class CustomerVisitInfolist
                         TextEntry::make('category')->label('Kelompok')->badge(),
                         TextEntry::make('activities')->label('Kegiatan')
                             ->state(fn (CustomerVisit $record): string => $record->activitiesLabel())
-                            ->visible(fn (CustomerVisit $record): bool => $record->category === VisitCategory::SalesRetail),
+                            ->visible(fn (CustomerVisit $record): bool => $record->category->isSales()),
                         TextEntry::make('customer_name')->label('Toko / customer'),
                         TextEntry::make('contact_person')->label('Kontak')->placeholder('-'),
                         TextEntry::make('address')->label('Alamat')->columnSpanFull(),

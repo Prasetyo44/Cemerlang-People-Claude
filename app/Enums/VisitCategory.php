@@ -11,6 +11,7 @@ use Filament\Support\Contracts\HasLabel;
 enum VisitCategory: string implements HasLabel
 {
     case SalesRetail = 'sales_retail';
+    case SalesIndustry = 'sales_industri';
     case PaintTechnician = 'teknisi_cat';
     case InkTechnician = 'teknisi_tinta';
     case General = 'umum';
@@ -19,10 +20,19 @@ enum VisitCategory: string implements HasLabel
     {
         return match ($this) {
             self::SalesRetail => 'Sales Retail',
+            self::SalesIndustry => 'Sales Industri',
             self::PaintTechnician => 'Teknisi Cat',
             self::InkTechnician => 'Teknisi Tinta',
             self::General => 'Kunjungan Umum',
         };
+    }
+
+    /**
+     * Kunjungan sales (Retail maupun Industri) wajib mencatat kegiatan: penagihan, orderan, komplain, dll.
+     */
+    public function isSales(): bool
+    {
+        return in_array($this, [self::SalesRetail, self::SalesIndustry], true);
     }
 
     /**
@@ -34,6 +44,7 @@ enum VisitCategory: string implements HasLabel
 
         return match (true) {
             str_contains($text, 'retail') => self::SalesRetail,
+            str_contains($text, 'industri') => self::SalesIndustry,
             str_contains($text, 'teknisi') && str_contains($text, 'cat') => self::PaintTechnician,
             str_contains($text, 'teknisi') && str_contains($text, 'tinta') => self::InkTechnician,
             default => self::General,

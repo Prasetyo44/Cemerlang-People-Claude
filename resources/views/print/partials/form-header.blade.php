@@ -4,7 +4,7 @@
 @endphp
 <table class="form-header">
     <tr>
-        <td class="form-header-logo"><img src="{{ asset('favicon.svg') }}" alt=""></td>
+        <td class="form-header-logo"><img src="{{ asset('images/logo-formulir.png') }}" alt=""></td>
         <td class="form-header-title">{{ $title }}</td>
         <td class="form-header-meta">
             <div>Kode Dok. : {{ $header['form_code'] ?? '-' }}</div>
