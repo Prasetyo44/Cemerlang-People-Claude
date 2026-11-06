@@ -73,7 +73,10 @@ class _OvertimeDetail extends StatelessWidget {
   final Map<String, dynamic> item;
 
   Future<void> _recordResult(BuildContext context, Map<String, dynamic> participant) async {
-    final changed = await showDialog<bool>(context: context, builder: (_) => _ResultDialog(participant: participant));
+    final changed = await showDialog<bool>(
+      context: context,
+      builder: (_) => _ResultDialog(participant: participant, unitLabel: item['is_piecework'] == true ? (item['unit_label'] as String? ?? 'satuan') : null),
+    );
     if (changed == true && context.mounted) {
       Navigator.pop(context, true);
     }
@@ -89,6 +92,7 @@ class _OvertimeDetail extends StatelessWidget {
       item: {...item, 'kind_label': 'Lembur ${item['timing_label']}'},
       cancelPath: 'overtime/${item['id']}/cancel',
       extra: [
+        if (item['overtime_type'] != null) InfoRow('Jenis lembur', item['overtime_type'] as String),
         InfoRow('Tanggal', dateLabel(item['work_date'] as String)),
         InfoRow('Jam', '${timeLabel(item['start_at'] as String)}–${timeLabel(item['end_at'] as String)} (istirahat ${item['break_minutes']} menit)'),
         InfoRow('Lokasi', item['location'] as String),
@@ -103,6 +107,7 @@ class _OvertimeDetail extends StatelessWidget {
             subtitle: Text([
               '${participant['paid_hours']} jam dibayar × ${participant['multiplier']}',
               if ((participant['meal_allowance'] as int? ?? 0) > 0) 'uang makan ${rupiah(participant['meal_allowance'] as int)}',
+              if (participant['quantity'] != null) 'hasil ${participant['quantity']} ${item['unit_label'] ?? ''}',
               if (participant['calculation_note'] != null) participant['calculation_note'],
               if (participant['result_label'] != null) 'Hasil: ${participant['result_label']} · ${participant['result_note'] ?? ''}',
             ].join('\n')),
@@ -116,9 +121,12 @@ class _OvertimeDetail extends StatelessWidget {
 }
 
 class _ResultDialog extends StatefulWidget {
-  const _ResultDialog({required this.participant});
+  const _ResultDialog({required this.participant, this.unitLabel});
 
   final Map<String, dynamic> participant;
+
+  /// Diisi untuk lembur borongan: jumlah hasil wajib diisi.
+  final String? unitLabel;
 
   @override
   State<_ResultDialog> createState() => _ResultDialogState();
@@ -129,12 +137,14 @@ class _ResultDialogState extends State<_ResultDialog> {
   late String _result = widget.participant['result'] as String? ?? 'selesai';
   late final _note = TextEditingController(text: widget.participant['result_note'] as String?);
   late final _followUp = TextEditingController(text: widget.participant['follow_up'] as String?);
+  late final _quantity = TextEditingController(text: widget.participant['quantity']?.toString());
   bool _busy = false;
 
   @override
   void dispose() {
     _note.dispose();
     _followUp.dispose();
+    _quantity.dispose();
     super.dispose();
   }
 
@@ -148,6 +158,7 @@ class _ResultDialogState extends State<_ResultDialog> {
         'result': _result,
         'note': _note.text.trim(),
         if (_followUp.text.trim().isNotEmpty) 'follow_up': _followUp.text.trim(),
+        if (widget.unitLabel != null && _quantity.text.trim().isNotEmpty) 'quantity': num.tryParse(_quantity.text.trim().replaceAll(',', '.')),
       });
       if (mounted) {
         showMessage(context, 'Hasil lembur disimpan.');
@@ -179,6 +190,14 @@ class _ResultDialogState extends State<_ResultDialog> {
             TextFormField(controller: _note, decoration: const InputDecoration(labelText: 'Keterangan hasil'), maxLines: 2, validator: requiredText),
             const SizedBox(height: 12),
             TextFormField(controller: _followUp, decoration: const InputDecoration(labelText: 'Tindak lanjut (boleh kosong)'), maxLines: 2),
+            if (widget.unitLabel != null) ...[
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _quantity,
+                decoration: InputDecoration(labelText: 'Jumlah hasil (${widget.unitLabel})'),
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              ),
+            ],
           ]),
         ),
       ),
@@ -202,9 +221,12 @@ class _OvertimeFormState extends State<OvertimeForm> {
   final _description = TextEditingController();
   final _location = TextEditingController();
   final _break = TextEditingController(text: '0');
-  late final Future<List<dynamic>> _candidates = SessionScope.of(context).api.get('overtime/participants').then(dataOf);
+  late final Future<dynamic> _options = SessionScope.of(context).api.get('overtime/participants');
+  late final Future<List<dynamic>> _candidates = _options.then(dataOf);
+  late final Future<List<dynamic>> _types = _options.then((body) => body is Map ? (body['overtime_types'] as List<dynamic>? ?? const []) : const []);
   final Set<int> _participantIds = {};
   String _timing = 'setelah_shift';
+  int? _typeId;
   DateTime? _date;
   TimeOfDay? _start;
   TimeOfDay? _end;
@@ -242,6 +264,7 @@ class _OvertimeFormState extends State<OvertimeForm> {
         'work_description': _description.text.trim(),
         'location': _location.text.trim(),
         'participant_ids': _participantIds.toList(),
+        if (_typeId != null) 'overtime_type_id': _typeId,
       });
       if (mounted) {
         showMessage(context, 'SPL terkirim untuk persetujuan.');
@@ -265,9 +288,29 @@ class _OvertimeFormState extends State<OvertimeForm> {
       body: Form(
         key: _form,
         child: ListView(padding: const EdgeInsets.all(16), children: [
+          FutureBuilder<List<dynamic>>(
+            future: _types,
+            builder: (context, snapshot) {
+              final types = (snapshot.data ?? const []).cast<Map<String, dynamic>>();
+              if (types.isEmpty) {
+                return const SizedBox.shrink();
+              }
+              final selected = _typeId ?? types.firstWhere((type) => type['is_default'] == true, orElse: () => types.first)['id'] as int;
+              final summary = types.firstWhere((type) => type['id'] == selected, orElse: () => types.first)['summary'] as String?;
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: DropdownButtonFormField<int>(
+                  initialValue: selected,
+                  decoration: InputDecoration(labelText: 'Jenis lembur', helperText: summary),
+                  items: [for (final type in types) DropdownMenuItem(value: type['id'] as int, child: Text(type['name'] as String))],
+                  onChanged: (value) => setState(() => _typeId = value),
+                ),
+              );
+            },
+          ),
           DropdownButtonFormField<String>(
             initialValue: _timing,
-            decoration: const InputDecoration(labelText: 'Jenis lembur'),
+            decoration: const InputDecoration(labelText: 'Waktu lembur', helperText: 'Sabtu, Minggu, dan libur nasional pilih "Hari libur".'),
             items: [for (final entry in overtimeTimings.entries) DropdownMenuItem(value: entry.key, child: Text(entry.value))],
             onChanged: (value) => setState(() => _timing = value!),
           ),

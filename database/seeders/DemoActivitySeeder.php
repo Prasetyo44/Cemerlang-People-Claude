@@ -9,6 +9,7 @@ use App\Enums\InventoryCategory;
 use App\Enums\InventoryCondition;
 use App\Enums\InventoryStatus;
 use App\Enums\KpiPeriodType;
+use App\Enums\OvertimeResult;
 use App\Enums\OvertimeTiming;
 use App\Enums\PayFrequency;
 use App\Enums\PayrollAdjustmentKind;
@@ -32,6 +33,7 @@ use App\Models\InventoryItem;
 use App\Models\KpiTemplate;
 use App\Models\LeaveType;
 use App\Models\OvertimeRequest;
+use App\Models\OvertimeType;
 use App\Models\PayrollRun;
 use App\Models\RepairTicket;
 use App\Models\SecurityGuard;
@@ -181,6 +183,10 @@ class DemoActivitySeeder extends Seeder
             CarbonImmutable::setTestNow($now);
             $this->dailyWorkers($person, $requests, $dailyWorkerWeek, $dailyWorkerAbsences);
             $this->overtimeExample($person('DEMO003'), $person('DEMO017'), $overtime, $machineLogs, $machine, $dailyWorkerWeek->addDays(6), OvertimeTiming::AfterShift, '17:00', '20:00', 'Bongkar muat bahan baku tinta');
+            // Sabtu dihitung lembur, bukan hari masuk HL: contoh jenis lembur dengan hitungan sendiri (menu Jenis Lembur).
+            $saturday = $dailyWorkerWeek->addDays(2);
+            $this->overtimeExample($person('DEMO003'), $person('DEMO019'), $overtime, $machineLogs, $machine, $saturday, OvertimeTiming::DayOff, '08:00', '15:00', 'Cuci jerigen bekas tinta', OvertimeType::query()->where('name', 'Lembur Cuci Jerigen')->first(), 120);
+            $this->overtimeExample($person('DEMO003'), $person('DEMO018'), $overtime, $machineLogs, $machine, $saturday, OvertimeTiming::DayOff, '08:00', '15:00', 'Spray ulang drum pesanan', OvertimeType::query()->where('name', 'Lembur Spray')->first());
             CarbonImmutable::setTestNow($now);
 
             if (! PayrollRun::query()->exists()) {
@@ -296,10 +302,10 @@ class DemoActivitySeeder extends Seeder
     /**
      * SPL diajukan sehari sebelumnya, disetujui berjenjang, lalu absen mesin hari itu dicatat supaya lembur dan uang makan terhitung.
      */
-    private function overtimeExample(Employee $requester, Employee $participant, OvertimeService $overtime, MachineLogIngestor $machineLogs, AttendanceMachine $machine, CarbonImmutable $date, OvertimeTiming $timing, string $from, string $until, string $work): void
+    private function overtimeExample(Employee $requester, Employee $participant, OvertimeService $overtime, MachineLogIngestor $machineLogs, AttendanceMachine $machine, CarbonImmutable $date, OvertimeTiming $timing, string $from, string $until, string $work, ?OvertimeType $type = null, ?float $quantity = null): void
     {
         CarbonImmutable::setTestNow($date->subDay()->setTime(9, 0));
-        $request = $overtime->submit($requester, $requester->user, $date, $timing, $from, $until, 0, $work, 'Pabrik Tangerang', [$participant->id]);
+        $request = $overtime->submit($requester, $requester->user, $date, $timing, $from, $until, 0, $work, 'Pabrik Tangerang', [$participant->id], $type);
         $this->approveAll($request);
 
         CarbonImmutable::setTestNow($date->setTime(22, 0));
@@ -309,6 +315,10 @@ class DemoActivitySeeder extends Seeder
             ['userId' => $participant->machine_pin, 'timestamp' => $date->setTime($timing === OvertimeTiming::DayOff ? (int) $fromHour - 1 : 7, 55)->toIso8601String(), 'punch' => 0],
             ['userId' => $participant->machine_pin, 'timestamp' => $date->setTime((int) $untilHour, 5)->toIso8601String(), 'punch' => 1],
         ]);
+
+        if ($quantity !== null) {
+            $overtime->recordResult($request->participants()->sole(), $requester->user, OvertimeResult::Done, "Selesai {$quantity} {$type?->unit_label}", null, $quantity);
+        }
     }
 
     /**

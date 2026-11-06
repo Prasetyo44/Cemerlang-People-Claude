@@ -22,7 +22,7 @@ use Spatie\Activitylog\Traits\LogsActivity;
  * Surat Perintah Lembur (SPL) kolektif yang diajukan kepala bagian untuk satu atau beberapa karyawan.
  */
 #[Fillable([
-    'code', 'requester_employee_id', 'department_id', 'work_date', 'timing', 'start_at', 'end_at', 'break_minutes',
+    'code', 'requester_employee_id', 'department_id', 'overtime_type_id', 'work_date', 'timing', 'start_at', 'end_at', 'break_minutes',
     'work_description', 'location', 'status', 'created_by_user_id', 'decided_at',
 ])]
 class OvertimeRequest extends Model implements Approvable
@@ -119,5 +119,21 @@ class OvertimeRequest extends Model implements Approvable
     public function durationMinutes(): int
     {
         return (int) $this->start_at->diffInMinutes($this->end_at) - $this->break_minutes;
+    }
+
+    /**
+     * @return BelongsTo<OvertimeType, $this>
+     */
+    public function overtimeType(): BelongsTo
+    {
+        return $this->belongsTo(OvertimeType::class);
+    }
+
+    /**
+     * Jenis lembur SPL ini; SPL tanpa jenis dihitung sebagai jenis bawaan (Lembur Biasa).
+     */
+    public function effectiveType(): ?OvertimeType
+    {
+        return $this->overtimeType ?? OvertimeType::default();
     }
 }

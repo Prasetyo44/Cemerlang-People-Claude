@@ -23,6 +23,7 @@ class OvertimeParticipantResource extends JsonResource
             'paid_hours' => $this->paid_hours,
             'multiplier' => $this->multiplier,
             'meal_allowance' => $this->meal_allowance,
+            'quantity' => $this->quantity,
             'calculation_note' => $this->calculation_note,
             'result' => $this->result?->value,
             'result_label' => $this->result?->getLabel(),

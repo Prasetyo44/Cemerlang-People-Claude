@@ -22,6 +22,7 @@ class RecordOvertimeResultRequest extends FormRequest
             'result' => ['required', Rule::enum(OvertimeResult::class)],
             'note' => ['required', 'string', 'max:2000'],
             'follow_up' => ['nullable', 'string', 'max:2000'],
+            'quantity' => ['nullable', 'numeric', 'min:0', 'max:1000000'],
         ];
     }
 }

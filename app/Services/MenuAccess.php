@@ -15,6 +15,7 @@ use App\Models\InventoryLoan;
 use App\Models\KpiTemplate;
 use App\Models\OvertimeParticipant;
 use App\Models\OvertimeRequest;
+use App\Models\OvertimeType;
 use App\Models\PayrollAdjustment;
 use App\Models\PayrollRun;
 use App\Models\PerformanceReview;
@@ -46,7 +47,7 @@ class MenuAccess
      */
     public const FEATURES = [
         'requests' => ['label' => 'Cuti, izin & koreksi absen', 'models' => [EmployeeRequest::class]],
-        'overtime' => ['label' => 'Lembur (SPL)', 'models' => [OvertimeRequest::class, OvertimeParticipant::class]],
+        'overtime' => ['label' => 'Lembur (SPL)', 'models' => [OvertimeRequest::class, OvertimeParticipant::class, OvertimeType::class]],
         'reimbursement' => ['label' => 'Reimbursement', 'models' => [Reimbursement::class, ReimbursementItem::class]],
         'visits' => ['label' => 'Kunjungan', 'models' => [CustomerVisit::class]],
         'technician_reports' => ['label' => 'Laporan kunjungan teknisi cat & tinta', 'models' => [TechnicianReport::class]],

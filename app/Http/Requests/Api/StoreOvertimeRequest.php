@@ -29,6 +29,7 @@ class StoreOvertimeRequest extends FormRequest
             'location' => ['required', 'string', 'max:255'],
             'participant_ids' => ['required', 'array', 'min:1', 'max:'.OvertimeService::MAX_PARTICIPANTS],
             'participant_ids.*' => ['integer', 'distinct'],
+            'overtime_type_id' => ['nullable', 'integer', 'exists:overtime_types,id'],
         ];
     }
 }

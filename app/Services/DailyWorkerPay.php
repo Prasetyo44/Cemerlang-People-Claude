@@ -24,7 +24,7 @@ use Illuminate\Support\Collection;
  * Aturan upah Harian Lepas (HL): dibayar per hari masuk, periode mingguan (bawaan Kamis–Rabu),
  * HRD melapor ke Finance di hari awal periode berikutnya dan Finance transfer di hari bayar (bawaan Sabtu).
  *
- * Hari yang dibayar: hadir, terlambat, dinas luar, sakit dengan surat dokter, dan cuti/izin yang diputuskan HRD tetap dibayar
+ * Hari yang dibayar (hanya hari kerja; masuk Sabtu/Minggu dihitung lembur lewat SPL): hadir, terlambat, dinas luar, sakit dengan surat dokter, dan cuti/izin yang diputuskan HRD tetap dibayar
  * (misalnya keluarga meninggal atau menikah). Alpa, libur, dan cuti/izin yang tidak dibayar tidak dihitung.
  */
 class DailyWorkerPay
@@ -37,6 +37,8 @@ class DailyWorkerPay
     public const DECIDED_KINDS = [RequestKind::Leave, RequestKind::Permission];
 
     public const WEEKDAYS = [0 => 'Minggu', 1 => 'Senin', 2 => 'Selasa', 3 => 'Rabu', 4 => 'Kamis', 5 => 'Jumat', 6 => 'Sabtu'];
+
+    public function __construct(private WorkCalendar $calendar) {}
 
     public function startWeekday(): int
     {
@@ -127,7 +129,7 @@ class DailyWorkerPay
 
         for ($date = $start->startOfDay(); $date->lessThanOrEqualTo($end); $date = $date->addDay()) {
             $attendance = $attendances->get($date->toDateString());
-            $day = ['date' => $date, 'status' => $attendance?->status, ...$this->evaluate($attendance)];
+            $day = ['date' => $date, 'status' => $attendance?->status, ...$this->evaluate($attendance, $this->calendar->isWorkDay($employee, $date))];
             $days[] = $day;
 
             if ($day['paid']) {
@@ -154,8 +156,8 @@ class DailyWorkerPay
         return $this->employees($start, $end)->map(function (Employee $employee) use ($start, $end): array {
             $summary = $this->summarize($employee, $start, $end);
             $wage = $this->wageFor($employee->payrollProfile);
-            $overtime = OvertimeParticipant::totalsFor($employee->id, $start, $end);
-            $overtimePay = (int) round($overtime['weighted_hours'] * ($employee->payrollProfile?->overtime_hourly_rate ?? 0));
+            $overtime = OvertimeParticipant::totalsFor($employee->id, $start, $end, $employee->payrollProfile?->overtime_hourly_rate ?? 0);
+            $overtimePay = $overtime['pay'];
             $basePay = $summary['paid_days'] * $wage;
 
             return [
@@ -296,9 +298,15 @@ class DailyWorkerPay
     /**
      * @return array{paid: bool, label: string, pending: bool}
      */
-    private function evaluate(?Attendance $attendance): array
+    private function evaluate(?Attendance $attendance, bool $isWorkDay): array
     {
         $request = $attendance?->employeeRequest;
+
+        if (! $isWorkDay) {
+            $worked = in_array($attendance?->status, [AttendanceStatus::Present, AttendanceStatus::Late, AttendanceStatus::FieldDuty], true);
+
+            return ['paid' => false, 'label' => $worked ? 'Masuk (lembur)' : 'Libur', 'pending' => false];
+        }
 
         return match ($attendance?->status) {
             null => ['paid' => false, 'label' => '-', 'pending' => false],

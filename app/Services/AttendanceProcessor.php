@@ -8,6 +8,7 @@ use App\Models\Attendance;
 use App\Models\AttendanceLog;
 use App\Models\Employee;
 use App\Models\Holiday;
+use App\Models\Setting;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 
@@ -147,6 +148,10 @@ class AttendanceProcessor
     private function isWorkDay(Employee $employee, CarbonImmutable $workDate): bool
     {
         if (Holiday::query()->whereDate('date', $workDate)->exists()) {
+            return false;
+        }
+
+        if (in_array($workDate->dayOfWeek, array_map('intval', (array) Setting::get('attendance.overtime_only_weekdays')), true)) {
             return false;
         }
 

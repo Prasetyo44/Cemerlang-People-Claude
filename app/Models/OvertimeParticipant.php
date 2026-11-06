@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\OvertimePayMethod;
 use App\Enums\OvertimeResult;
 use App\Enums\RequestStatus;
 use Carbon\CarbonImmutable;
@@ -14,7 +15,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 #[Fillable([
     'overtime_request_id', 'employee_id', 'regular_start_at', 'regular_end_at', 'actual_minutes', 'paid_hours', 'multiplier',
-    'meal_allowance', 'calculation_note', 'result', 'result_note', 'follow_up', 'result_by_user_id', 'result_at',
+    'meal_allowance', 'quantity', 'calculation_note', 'result', 'result_note', 'follow_up', 'result_by_user_id', 'result_at',
 ])]
 class OvertimeParticipant extends Model
 {
@@ -27,6 +28,7 @@ class OvertimeParticipant extends Model
             'paid_hours' => 'integer',
             'multiplier' => 'float',
             'meal_allowance' => 'integer',
+            'quantity' => 'float',
             'result' => OvertimeResult::class,
             'result_at' => 'immutable_datetime',
         ];
@@ -57,23 +59,37 @@ class OvertimeParticipant extends Model
     }
 
     /**
-     * Jam lembur tertimbang (jam × pengali) dan uang makan dari SPL yang disetujui dalam rentang tanggal.
+     * Jam lembur tertimbang, bayaran lembur sesuai jenis lembur masing-masing SPL, dan uang makan dari SPL yang disetujui.
      *
-     * @return array{weighted_hours: float, meal_allowance: int}
+     * @return array{weighted_hours: float, pay: int, meal_allowance: int, employee_rate_hours: int}
      */
-    public static function totalsFor(int $employeeId, CarbonImmutable $start, CarbonImmutable $end): array
+    public static function totalsFor(int $employeeId, CarbonImmutable $start, CarbonImmutable $end, int $employeeHourlyRate = 0): array
     {
-        $totals = self::query()
-            ->join('overtime_requests', 'overtime_requests.id', '=', 'overtime_participants.overtime_request_id')
-            ->where('overtime_participants.employee_id', $employeeId)
-            ->where('overtime_requests.status', RequestStatus::Approved)
-            ->whereNull('overtime_requests.deleted_at')
-            ->whereDate('overtime_requests.work_date', '>=', $start)
-            ->whereDate('overtime_requests.work_date', '<=', $end)
-            ->selectRaw('COALESCE(SUM(overtime_participants.paid_hours * overtime_participants.multiplier), 0) as weighted_hours')
-            ->selectRaw('COALESCE(SUM(overtime_participants.meal_allowance), 0) as meal_allowance')
-            ->first();
+        $participants = self::query()
+            ->where('employee_id', $employeeId)
+            ->whereHas('overtimeRequest', fn ($query) => $query
+                ->where('status', RequestStatus::Approved)
+                ->whereDate('work_date', '>=', $start)
+                ->whereDate('work_date', '<=', $end))
+            ->with('overtimeRequest.overtimeType')
+            ->get();
+        $default = OvertimeType::default();
+        $totals = ['weighted_hours' => 0.0, 'pay' => 0, 'meal_allowance' => 0, 'employee_rate_hours' => 0];
 
-        return ['weighted_hours' => round((float) $totals->weighted_hours, 2), 'meal_allowance' => (int) $totals->meal_allowance];
+        foreach ($participants as $participant) {
+            $type = $participant->overtimeRequest->overtimeType ?? $default;
+            $totals['meal_allowance'] += $participant->meal_allowance;
+            $totals['employee_rate_hours'] += $type === null || $type->pay_method === OvertimePayMethod::EmployeeRate ? $participant->paid_hours : 0;
+
+            if ($type === null || $type->pay_method->isHourly()) {
+                $totals['weighted_hours'] += $participant->paid_hours * ($type === null || $type->uses_multiplier ? $participant->multiplier : 1.0);
+            }
+
+            $totals['pay'] += $type?->payFor($participant, $employeeHourlyRate) ?? (int) round($participant->paid_hours * $participant->multiplier * $employeeHourlyRate);
+        }
+
+        $totals['weighted_hours'] = round($totals['weighted_hours'], 2);
+
+        return $totals;
     }
 }

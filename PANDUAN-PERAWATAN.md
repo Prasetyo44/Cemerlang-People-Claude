@@ -30,7 +30,8 @@ Semua menu di bawah ada di panel web (sidebar kiri). Kolom "Siapa" adalah peran 
 | Cuti bersama | Absensi → **Cuti Bersama** | HRD |
 | Jenis cuti dan jatah per tahun | Pengaturan → **Jenis Cuti & Izin**, Karyawan → **Saldo Cuti** | HRD |
 | Siapa yang menyetujui cuti/lembur/reimburse | Pengaturan → **Alur Approval** | HRD |
-| Uang makan lembur, pengali hari Minggu/libur | Pengaturan → **Aturan Lembur** | HRD |
+| Uang makan lembur, pengali Sabtu/Minggu/libur, hari yang selalu dihitung lembur (bawaan Sabtu & Minggu) | Pengaturan → **Aturan Lembur** | HRD / Tim IT |
+| Jenis lembur (biasa, cuci jerigen, spray, ...) dan cara hitungnya: per jam, tarif tetap, per orang, atau borongan | Pengaturan → **Jenis Lembur** | HRD / Tim IT |
 | Akurasi GPS absen, umur foto kunjungan, scan ganda security, hari layanan ATK | Pengaturan → **Pengaturan Umum** | HRD |
 | Upah Harian Lepas (bawaan Rp150.000/hari), hari lapor ke Finance (Kamis), hari transfer (Sabtu), sakit ber-SKD dibayar | Pengaturan → **Pengaturan Umum** | HRD |
 | Cuti/izin Harian Lepas (duka, menikah) dibayar atau tidak, lapor upah HL ke Finance | Payroll → **Rekap Harian Lepas** | HRD |

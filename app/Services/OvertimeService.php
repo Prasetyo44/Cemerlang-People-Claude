@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Contracts\Approvable;
 use App\Contracts\ApprovalHandler;
+use App\Enums\OvertimePayMethod;
 use App\Enums\OvertimeResult;
 use App\Enums\OvertimeTiming;
 use App\Enums\PositionLevel;
@@ -13,6 +14,7 @@ use App\Models\Attendance;
 use App\Models\Employee;
 use App\Models\OvertimeParticipant;
 use App\Models\OvertimeRequest;
+use App\Models\OvertimeType;
 use App\Models\User;
 use App\Notifications\ActivityNotice;
 use Carbon\CarbonImmutable;
@@ -61,7 +63,14 @@ class OvertimeService implements ApprovalHandler
         string $workDescription,
         string $location,
         array $participantIds,
+        ?OvertimeType $type = null,
     ): OvertimeRequest {
+        $type ??= OvertimeType::default();
+
+        if ($type !== null && ! $type->is_active) {
+            throw new BusinessRuleException("Jenis lembur {$type->name} sudah tidak aktif.");
+        }
+
         if (! $actor->isHrd() && ! self::employeeCanSubmit($requester)) {
             throw new BusinessRuleException('SPL hanya bisa diajukan oleh Kepala bagian ke atas, jabatan yang diizinkan HRD (misalnya admin), atau oleh HRD.');
         }
@@ -99,11 +108,12 @@ class OvertimeService implements ApprovalHandler
 
         $rows = $participants->map(fn (Employee $employee): array => $this->participantRow($employee, $requester, $actor, $workDate, $timing, $startAt, $endAt))->all();
 
-        return DB::transaction(function () use ($requester, $actor, $workDate, $timing, $startAt, $endAt, $breakMinutes, $workDescription, $location, $rows): OvertimeRequest {
+        return DB::transaction(function () use ($requester, $actor, $workDate, $timing, $startAt, $endAt, $breakMinutes, $workDescription, $location, $rows, $type): OvertimeRequest {
             $request = OvertimeRequest::create([
                 'code' => $this->nextCode(),
                 'requester_employee_id' => $requester->id,
                 'department_id' => $requester->department_id,
+                'overtime_type_id' => $type?->id,
                 'work_date' => $workDate,
                 'timing' => $timing,
                 'start_at' => $startAt,
@@ -152,9 +162,15 @@ class OvertimeService implements ApprovalHandler
     /**
      * Mengisi realisasi pekerjaan satu peserta setelah lembur selesai.
      */
-    public function recordResult(OvertimeParticipant $participant, User $actor, OvertimeResult $result, string $note, ?string $followUp): OvertimeParticipant
+    public function recordResult(OvertimeParticipant $participant, User $actor, OvertimeResult $result, string $note, ?string $followUp, ?float $quantity = null): OvertimeParticipant
     {
         $request = $participant->overtimeRequest;
+        $type = $request->effectiveType();
+        $isPiecework = $type?->pay_method === OvertimePayMethod::PerUnit;
+
+        if ($isPiecework && $result !== OvertimeResult::NotCarriedOut && ($quantity === null || $quantity < 0)) {
+            throw new BusinessRuleException('Isi jumlah hasil ('.($type->unit_label ?: 'satuan').') untuk lembur borongan.');
+        }
 
         if ($request->status !== RequestStatus::Approved) {
             throw new BusinessRuleException('Hasil pekerjaan hanya untuk SPL yang sudah disetujui.');
@@ -182,6 +198,7 @@ class OvertimeService implements ApprovalHandler
             'result' => $result,
             'result_note' => trim($note),
             'follow_up' => $result === OvertimeResult::Done ? null : trim((string) $followUp),
+            'quantity' => $isPiecework ? ($result === OvertimeResult::NotCarriedOut ? 0 : $quantity) : null,
             'result_by_user_id' => $actor->id,
             'result_at' => now(),
         ]);

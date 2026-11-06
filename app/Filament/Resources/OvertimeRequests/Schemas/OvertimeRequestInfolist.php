@@ -24,7 +24,9 @@ class OvertimeRequestInfolist
                         TextEntry::make('status')->label('Status')->badge(),
                         TextEntry::make('requester.name')->label('Diajukan oleh')
                             ->formatStateUsing(fn (OvertimeRequest $record): string => "{$record->requester->name} · {$record->department?->name}"),
-                        TextEntry::make('timing')->label('Jenis lembur'),
+                        TextEntry::make('overtime_type')->label('Jenis lembur')
+                            ->state(fn (OvertimeRequest $record): string => ($type = $record->effectiveType()) ? "{$type->name} · {$type->summary()}" : 'Lembur Biasa'),
+                        TextEntry::make('timing')->label('Waktu lembur'),
                         TextEntry::make('work_date')->label('Waktu')
                             ->formatStateUsing(fn (OvertimeRequest $record): string => $record->work_date->translatedFormat('l, d M Y').' · '.$record->start_at->format('H:i').' - '.$record->end_at->format('H:i').($record->end_at->isSameDay($record->start_at) ? '' : ' (+1 hari)')),
                         TextEntry::make('break_minutes')->label('Istirahat')->suffix(' menit'),
@@ -60,6 +62,8 @@ class OvertimeRequestInfolist
                                 TextEntry::make('paid_hours')->label('Jam dibayar')
                                     ->formatStateUsing(fn (OvertimeParticipant $record): string => "{$record->paid_hours} jam × {$record->multiplier}"),
                                 TextEntry::make('meal_allowance')->label('Uang makan')->money('IDR', locale: 'id', decimalPlaces: 0),
+                                TextEntry::make('quantity')->label('Jumlah hasil (borongan)')->placeholder('-')
+                                    ->visible(fn (OvertimeParticipant $record): bool => $record->quantity !== null),
                                 TextEntry::make('result')->label('Hasil')->badge()->placeholder('Belum diisi'),
                                 TextEntry::make('result_note')->label('Keterangan')->placeholder('-')
                                     ->formatStateUsing(fn (OvertimeParticipant $record): string => collect([$record->result_note, $record->follow_up ? 'Tindak lanjut: '.$record->follow_up : null])->filter()->implode(' · ')),

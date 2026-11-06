@@ -27,6 +27,7 @@ use App\Models\KpiTemplate;
 use App\Models\LeaveBalance;
 use App\Models\LeaveType;
 use App\Models\OvertimeRequest;
+use App\Models\OvertimeType;
 use App\Models\PayrollAdjustment;
 use App\Models\PayrollLine;
 use App\Models\PayrollRun;
@@ -122,7 +123,7 @@ class AppServiceProvider extends ServiceProvider
             'employee_biodata' => EmployeeBiodata::class,
         ]);
 
-        foreach ([Branch::class, Department::class, Position::class, Shift::class, Holiday::class, LeaveType::class, LeaveBalance::class, ApprovalRule::class, CollectiveLeave::class, StationeryItem::class, KpiTemplate::class, Candidate::class, SecurityGuard::class, SecurityAttendance::class, PeriodLock::class] as $model) {
+        foreach ([Branch::class, Department::class, Position::class, Shift::class, Holiday::class, LeaveType::class, OvertimeType::class, LeaveBalance::class, ApprovalRule::class, CollectiveLeave::class, StationeryItem::class, KpiTemplate::class, Candidate::class, SecurityGuard::class, SecurityAttendance::class, PeriodLock::class] as $model) {
             Gate::policy($model, HrdManagedPolicy::class);
         }
 

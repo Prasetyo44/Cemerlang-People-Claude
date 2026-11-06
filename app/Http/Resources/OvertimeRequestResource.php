@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Enums\OvertimePayMethod;
 use App\Models\OvertimeRequest;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -27,6 +28,9 @@ class OvertimeRequestResource extends JsonResource
             'work_date' => $this->work_date->toDateString(),
             'timing' => $this->timing->value,
             'timing_label' => $this->timing->getLabel(),
+            'overtime_type' => $this->effectiveType()?->name,
+            'is_piecework' => $this->effectiveType()?->pay_method === OvertimePayMethod::PerUnit,
+            'unit_label' => $this->effectiveType()?->unit_label,
             'start_at' => $this->start_at->toIso8601String(),
             'end_at' => $this->end_at->toIso8601String(),
             'break_minutes' => $this->break_minutes,

@@ -68,13 +68,13 @@ class PayrollCalculator
             }
         }
 
-        $overtime = OvertimeParticipant::totalsFor($employee->id, $run->period_start, $run->period_end);
+        $overtime = OvertimeParticipant::totalsFor($employee->id, $run->period_start, $run->period_end, $profile->overtime_hourly_rate);
 
         $line->overtime_hours = $overtime['weighted_hours'];
-        $line->overtime_pay = (int) round($line->overtime_hours * $profile->overtime_hourly_rate);
+        $line->overtime_pay = $overtime['pay'];
         $line->meal_allowance = $overtime['meal_allowance'];
 
-        if ($line->overtime_hours > 0 && $profile->overtime_hourly_rate === 0) {
+        if ($overtime['employee_rate_hours'] > 0 && $profile->overtime_hourly_rate === 0) {
             $notes[] = 'Ada lembur tetapi tarif lembur per jam belum diisi di data gaji.';
         }
 

@@ -6,6 +6,7 @@ use App\Enums\ApproverType;
 use App\Enums\AttendanceMode;
 use App\Enums\BiodataStatus;
 use App\Enums\EmploymentType;
+use App\Enums\OvertimePayMethod;
 use App\Enums\PositionLevel;
 use App\Enums\RequestKind;
 use App\Models\ApprovalRule;
@@ -15,6 +16,7 @@ use App\Models\Employee;
 use App\Models\EmployeeBiodata;
 use App\Models\EmployeePayrollProfile;
 use App\Models\LeaveBalance;
+use App\Models\OvertimeType;
 use App\Models\Position;
 use App\Models\Setting;
 use App\Models\Shift;
@@ -174,6 +176,10 @@ class DemoSeeder extends Seeder
                 'position_level' => PositionLevel::GeneralManager,
             ]);
         }
+
+        // Contoh cara hitung jenis lembur (angka contoh, HRD menyesuaikan di menu Jenis Lembur).
+        OvertimeType::query()->where('name', 'Lembur Cuci Jerigen')->update(['pay_method' => OvertimePayMethod::PerUnit, 'rate' => 1_000, 'unit_label' => 'jerigen', 'description' => 'Contoh: Rp1.000 per jerigen yang selesai dicuci.']);
+        OvertimeType::query()->where('name', 'Lembur Spray')->update(['pay_method' => OvertimePayMethod::FixedHourly, 'rate' => 25_000, 'description' => 'Contoh: Rp25.000 per jam, dikali pengali hari.']);
 
         foreach (['payroll.bca_debit_account' => '1234567890', 'payroll.bca_corporate_id' => 'DEMOCORP01', 'payroll.bca_company_code' => 'DEMO1'] as $key => $value) {
             Setting::query()->firstOrCreate(['key' => $key], ['value' => $value]);

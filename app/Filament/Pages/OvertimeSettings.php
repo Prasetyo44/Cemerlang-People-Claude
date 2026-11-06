@@ -6,6 +6,7 @@ use App\Models\Setting;
 use App\Models\User;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\TagsInput;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
@@ -56,7 +57,9 @@ class OvertimeSettings extends Page
             'meal_allowance' => Setting::get('overtime.meal_allowance'),
             'meal_min_minutes' => Setting::get('overtime.meal_min_minutes'),
             'meal_excluded_departments' => Setting::get('overtime.meal_excluded_departments'),
+            'saturday_multiplier' => Setting::get('overtime.saturday_multiplier'),
             'sunday_multiplier' => Setting::get('overtime.sunday_multiplier'),
+            'overtime_only_weekdays' => array_map('intval', (array) Setting::get('attendance.overtime_only_weekdays')),
             'holiday_multiplier' => Setting::get('overtime.holiday_multiplier'),
         ]);
     }
@@ -74,9 +77,16 @@ class OvertimeSettings extends Page
                         TagsInput::make('meal_excluded_departments')->label('Departemen tanpa uang makan')->columnSpanFull()
                             ->helperText('Nama departemen yang mengandung kata ini tidak mendapat uang makan, misalnya Delivery.'),
                     ]),
-                Section::make('Pengali tarif lembur')
-                    ->columns(2)
+                Section::make('Hari yang selalu dihitung lembur')
+                    ->description('Karyawan yang masuk di hari ini tidak dihitung masuk kerja (Harian Lepas tidak dapat upah harian), tetapi dihitung lembur lewat SPL "Hari libur".')
                     ->schema([
+                        CheckboxList::make('overtime_only_weekdays')->label('Hari')->options(GeneralSettings::WEEKDAYS)->columns(7),
+                    ]),
+                Section::make('Pengali tarif lembur')
+                    ->description('Dipakai jenis lembur yang memakai pengali (menu Jenis Lembur).')
+                    ->columns(3)
+                    ->schema([
+                        TextInput::make('saturday_multiplier')->label('Hari Sabtu')->numeric()->minValue(1)->step(0.5)->prefix('×')->required(),
                         TextInput::make('sunday_multiplier')->label('Hari Minggu')->numeric()->minValue(1)->step(0.5)->prefix('×')->required(),
                         TextInput::make('holiday_multiplier')->label('Libur nasional')->numeric()->minValue(1)->step(0.5)->prefix('×')->required(),
                     ]),
@@ -99,9 +109,11 @@ class OvertimeSettings extends Page
     {
         $data = $this->form->getState();
 
-        foreach (['meal_allowance', 'meal_min_minutes', 'sunday_multiplier', 'holiday_multiplier'] as $key) {
-            Setting::put("overtime.{$key}", $key === 'sunday_multiplier' || $key === 'holiday_multiplier' ? (float) $data[$key] : (int) $data[$key]);
+        foreach (['meal_allowance', 'meal_min_minutes', 'saturday_multiplier', 'sunday_multiplier', 'holiday_multiplier'] as $key) {
+            Setting::put("overtime.{$key}", str_ends_with($key, '_multiplier') ? (float) $data[$key] : (int) $data[$key]);
         }
+
+        Setting::put('attendance.overtime_only_weekdays', array_values(array_map('intval', $data['overtime_only_weekdays'] ?? [])));
 
         Setting::put('overtime.meal_excluded_departments', array_values($data['meal_excluded_departments'] ?? []));
 
