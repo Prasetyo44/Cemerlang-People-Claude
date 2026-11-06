@@ -2,6 +2,7 @@
 
 namespace App\Filament\Pages;
 
+use App\Filament\Pages\Concerns\OnlySystemOwnerCanSave;
 use App\Models\Setting;
 use App\Models\User;
 use BackedEnum;
@@ -20,12 +21,14 @@ use Filament\Support\Icons\Heroicon;
 use UnitEnum;
 
 /**
- * Aturan hitung lembur yang bisa diubah HRD tanpa mengubah kode.
+ * Aturan hitung lembur yang bisa diubah Tim IT tanpa mengubah kode; HRD hanya melihat.
  *
  * @property-read Schema $form
  */
 class OvertimeSettings extends Page
 {
+    use OnlySystemOwnerCanSave;
+
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedAdjustmentsHorizontal;
 
     protected static string|UnitEnum|null $navigationGroup = 'Pengaturan';
@@ -68,6 +71,7 @@ class OvertimeSettings extends Page
     {
         return $schema
             ->statePath('data')
+            ->disabled(fn (): bool => ! static::canSaveSettings())
             ->components([
                 Section::make('Uang makan lembur')
                     ->columns(2)
@@ -100,13 +104,15 @@ class OvertimeSettings extends Page
                 ->id('form')
                 ->livewireSubmitHandler('save')
                 ->footer([
-                    Actions::make([Action::make('save')->label('Simpan')->submit('save')]),
+                    Actions::make([Action::make('save')->label('Simpan')->submit('save')->visible(fn (): bool => static::canSaveSettings())]),
                 ]),
         ]);
     }
 
     public function save(): void
     {
+        $this->ensureCanSaveSettings();
+
         $data = $this->form->getState();
 
         foreach (['meal_allowance', 'meal_min_minutes', 'saturday_multiplier', 'sunday_multiplier', 'holiday_multiplier'] as $key) {

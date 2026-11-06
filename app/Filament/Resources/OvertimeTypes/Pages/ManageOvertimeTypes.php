@@ -12,7 +12,7 @@ class ManageOvertimeTypes extends ManageRecords
 
     public function getSubheading(): string
     {
-        return 'Tiap jenis lembur punya cara hitung sendiri. Kepala bagian memilih jenisnya saat membuat SPL. Diatur HRD dan Tim IT.';
+        return 'Tiap jenis lembur punya cara hitung sendiri. Kepala bagian memilih jenisnya saat membuat SPL. HRD bisa mengubah tarif dan keterangan; menambah jenis dan mengubah cara hitung hanya oleh Tim IT.';
     }
 
     protected function getHeaderActions(): array

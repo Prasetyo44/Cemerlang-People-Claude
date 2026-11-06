@@ -14,7 +14,7 @@ Sebagian besar kebutuhan sehari-hari cukup di **lapis 1**. Coba cari dulu di pan
 
 ## 2. Mau mengubah apa? Buka menu apa?
 
-Semua menu di bawah ada di panel web (sidebar kiri). Kolom "Siapa" adalah peran yang bisa membuka menu tersebut.
+Semua menu di bawah ada di panel web (sidebar kiri). Kolom "Siapa" adalah peran yang bisa mengubahnya. Kendali penuh (pengaturan, alur approval, cara hitung lembur, akun & peran) ada di **Tim IT / super admin**; HRD menjalankan pekerjaan harian.
 
 | Mau mengubah | Menu | Siapa |
 |---|---|---|
@@ -29,13 +29,14 @@ Semua menu di bawah ada di panel web (sidebar kiri). Kolom "Siapa" adalah peran 
 | Hari libur nasional (isi tiap awal tahun) | Absensi → **Hari Libur** | HRD |
 | Cuti bersama | Absensi → **Cuti Bersama** | HRD |
 | Jenis cuti dan jatah per tahun | Pengaturan → **Jenis Cuti & Izin**, Karyawan → **Saldo Cuti** | HRD |
-| Siapa yang menyetujui cuti/lembur/reimburse | Pengaturan → **Alur Approval** | HRD |
-| Uang makan lembur, pengali Sabtu/Minggu/libur, hari yang selalu dihitung lembur (bawaan Sabtu & Minggu) | Pengaturan → **Aturan Lembur** | HRD / Tim IT |
-| Jenis lembur (biasa, cuci jerigen, spray, ...) dan cara hitungnya: per jam, tarif tetap, per orang, atau borongan | Pengaturan → **Jenis Lembur** | HRD / Tim IT |
-| Akurasi GPS absen, umur foto kunjungan, scan ganda security, hari layanan ATK | Pengaturan → **Pengaturan Umum** | HRD |
-| Upah Harian Lepas (bawaan Rp150.000/hari), hari lapor ke Finance (Kamis), hari transfer (Sabtu), sakit ber-SKD dibayar | Pengaturan → **Pengaturan Umum** | HRD |
+| Siapa yang menyetujui cuti/lembur/reimburse | Pengaturan → **Alur Approval** | Tim IT (HRD hanya melihat) |
+| Uang makan lembur, pengali Sabtu/Minggu/libur, hari yang selalu dihitung lembur (bawaan Sabtu & Minggu) | Pengaturan → **Aturan Lembur** | Tim IT (HRD hanya melihat) |
+| Jenis lembur baru (biasa, cuci jerigen, spray, ...) dan cara hitungnya: per jam, tarif tetap, per orang, atau borongan | Pengaturan → **Jenis Lembur** | Tim IT |
+| Tarif dan keterangan jenis lembur yang sudah ada | Pengaturan → **Jenis Lembur** → Ubah | HRD / Tim IT |
+| Akurasi GPS absen, umur foto kunjungan, scan ganda security, hari layanan ATK | Pengaturan → **Pengaturan Umum** | Tim IT (HRD hanya melihat) |
+| Upah Harian Lepas (bawaan Rp150.000/hari), hari lapor ke Finance (Kamis), hari transfer (Sabtu), sakit ber-SKD dibayar | Pengaturan → **Pengaturan Umum** | Tim IT (HRD hanya melihat) |
 | Cuti/izin Harian Lepas (duka, menikah) dibayar atau tidak, lapor upah HL ke Finance | Payroll → **Rekap Harian Lepas** | HRD |
-| Kode Dok. ISO, Revisi, Tgl. Terbit form; awalan nomor pengajuan (CT, IZ, SPL, dll.) | Pengaturan → **Penomoran Dokumen** | HRD |
+| Kode Dok. ISO, Revisi, Tgl. Terbit form; awalan nomor pengajuan (CT, IZ, SPL, dll.) | Pengaturan → **Penomoran Dokumen** | Tim IT (HRD hanya melihat) |
 | Kode Dok. form Laporan Kunjungan Teknisi (cat & tinta) | Lapangan → **Laporan Kunjungan Teknisi** → tombol **Kepala formulir** | HRD |
 | Cadangan (backup) database harian, unduh cadangan | Sistem → **Cadangan Data** | Tim IT |
 | Mencetak SPL, Surat Ijin/Cuti, Reimbursement (dengan kotak Kode Dok.) | Buka pengajuannya → tombol **Cetak** | Pemohon, atasan, HRD |

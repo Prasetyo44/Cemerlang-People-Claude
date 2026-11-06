@@ -270,9 +270,11 @@ class OvertimeTest extends TestCase
         $this->actingAs($this->operatorB->user)->get(OvertimeRequestResource::getUrl('view', ['record' => $request]))->assertNotFound();
     }
 
-    public function test_hrd_changes_meal_allowance_rules_from_the_panel(): void
+    public function test_it_team_changes_meal_allowance_rules_from_the_panel(): void
     {
-        $this->actingAs($this->hrdUser);
+        $itTeam = User::factory()->create();
+        $itTeam->assignRole(User::ROLE_SUPER_ADMIN);
+        $this->actingAs($itTeam);
 
         Livewire::test(OvertimeSettings::class)
             ->fillForm(['meal_allowance' => 20000, 'meal_min_minutes' => 120, 'meal_excluded_departments' => ['Delivery', 'Security']])

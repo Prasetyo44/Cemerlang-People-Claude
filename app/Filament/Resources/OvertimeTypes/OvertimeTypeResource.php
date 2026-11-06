@@ -5,6 +5,7 @@ namespace App\Filament\Resources\OvertimeTypes;
 use App\Enums\OvertimePayMethod;
 use App\Filament\Resources\OvertimeTypes\Pages\ManageOvertimeTypes;
 use App\Models\OvertimeType;
+use App\Policies\OvertimeTypePolicy;
 use BackedEnum;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\Radio;
@@ -21,7 +22,7 @@ use Filament\Tables\Table;
 use UnitEnum;
 
 /**
- * Jenis lembur dan cara hitungnya (Lembur Biasa, Cuci Jerigen, Spray, ...). Diatur HRD dan Tim IT.
+ * Jenis lembur dan cara hitungnya (Lembur Biasa, Cuci Jerigen, Spray, ...). HRD mengisi tarif; cara hitung diatur Tim IT.
  */
 class OvertimeTypeResource extends Resource
 {
@@ -43,10 +44,12 @@ class OvertimeTypeResource extends Resource
     {
         $method = fn (Get $get): ?OvertimePayMethod => $get('pay_method') instanceof OvertimePayMethod ? $get('pay_method') : OvertimePayMethod::tryFrom((string) $get('pay_method'));
 
+        $locked = fn (): bool => ! OvertimeTypePolicy::canChangeStructure(auth()->user());
+
         return $schema
             ->components([
-                TextInput::make('name')->label('Nama')->required()->maxLength(100)->unique(ignoreRecord: true)->placeholder('Contoh: Lembur Cuci Jerigen'),
-                Radio::make('pay_method')->label('Cara hitung')->options(OvertimePayMethod::class)->default(OvertimePayMethod::EmployeeRate->value)->required()->live()->columnSpanFull(),
+                TextInput::make('name')->label('Nama')->disabled($locked)->required()->maxLength(100)->unique(ignoreRecord: true)->placeholder('Contoh: Lembur Cuci Jerigen'),
+                Radio::make('pay_method')->label('Cara hitung')->disabled($locked)->options(OvertimePayMethod::class)->default(OvertimePayMethod::EmployeeRate->value)->required()->live()->columnSpanFull(),
                 TextInput::make('rate')->label(fn (Get $get): string => match ($method($get)) {
                     OvertimePayMethod::FixedHourly => 'Tarif per jam',
                     OvertimePayMethod::PerPerson => 'Nominal per orang per SPL',
@@ -55,16 +58,16 @@ class OvertimeTypeResource extends Resource
                 })->numeric()->integer()->minValue(0)->maxValue(100_000_000)->prefix('Rp')->default(0)
                     ->visible(fn (Get $get): bool => $method($get) !== OvertimePayMethod::EmployeeRate)
                     ->required(fn (Get $get): bool => $method($get) !== OvertimePayMethod::EmployeeRate),
-                TextInput::make('unit_label')->label('Satuan')->maxLength(30)->placeholder('jerigen, drum, unit')
+                TextInput::make('unit_label')->label('Satuan')->disabled($locked)->maxLength(30)->placeholder('jerigen, drum, unit')
                     ->visible(fn (Get $get): bool => $method($get) === OvertimePayMethod::PerUnit)
                     ->required(fn (Get $get): bool => $method($get) === OvertimePayMethod::PerUnit)
                     ->helperText('Jumlah hasil diisi saat "Isi hasil pekerjaan" di SPL.'),
-                Toggle::make('uses_multiplier')->label('Dikali pengali Sabtu/Minggu/libur nasional')->default(true)
+                Toggle::make('uses_multiplier')->disabled($locked)->label('Dikali pengali Sabtu/Minggu/libur nasional')->default(true)
                     ->visible(fn (Get $get): bool => $method($get)?->isHourly() ?? true),
-                Toggle::make('gets_meal_allowance')->label('Dapat uang makan (aturan di menu Aturan Lembur)')->default(true),
+                Toggle::make('gets_meal_allowance')->disabled($locked)->label('Dapat uang makan (aturan di menu Aturan Lembur)')->default(true),
                 Textarea::make('description')->label('Keterangan')->maxLength(1000)->columnSpanFull(),
-                Toggle::make('is_default')->label('Jenis bawaan saat membuat SPL'),
-                Toggle::make('is_active')->label('Aktif')->default(true),
+                Toggle::make('is_default')->disabled($locked)->label('Jenis bawaan saat membuat SPL'),
+                Toggle::make('is_active')->disabled($locked)->label('Aktif')->default(true),
             ]);
     }
 

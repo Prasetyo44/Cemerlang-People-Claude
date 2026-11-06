@@ -2,6 +2,7 @@
 
 namespace App\Filament\Pages;
 
+use App\Filament\Pages\Concerns\OnlySystemOwnerCanSave;
 use App\Models\Setting;
 use App\Models\User;
 use BackedEnum;
@@ -21,12 +22,14 @@ use UnitEnum;
 
 /**
  * Batas-batas harian yang dulu tertanam di kode (akurasi GPS, umur foto kunjungan, scan ganda security, hari layanan ATK, upah Harian Lepas).
- * Diubah HRD dari panel tanpa programmer.
+ * Diubah Tim IT dari panel tanpa programmer; HRD hanya melihat.
  *
  * @property-read Schema $form
  */
 class GeneralSettings extends Page
 {
+    use OnlySystemOwnerCanSave;
+
     /**
      * Kunci setting => [label, satuan, penjelasan, minimal, maksimal].
      *
@@ -103,6 +106,7 @@ class GeneralSettings extends Page
 
         return $schema
             ->statePath('data')
+            ->disabled(fn (): bool => ! static::canSaveSettings())
             ->components([
                 Section::make('Absensi GPS karyawan lapangan')
                     ->columns(2)
@@ -151,13 +155,15 @@ class GeneralSettings extends Page
                 ->id('form')
                 ->livewireSubmitHandler('save')
                 ->footer([
-                    Actions::make([Action::make('save')->label('Simpan')->submit('save')]),
+                    Actions::make([Action::make('save')->label('Simpan')->submit('save')->visible(fn (): bool => static::canSaveSettings())]),
                 ]),
         ]);
     }
 
     public function save(): void
     {
+        $this->ensureCanSaveSettings();
+
         $data = $this->form->getState();
 
         foreach (array_keys(self::NUMBER_FIELDS) as $key) {

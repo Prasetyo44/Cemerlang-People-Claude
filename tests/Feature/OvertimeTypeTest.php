@@ -11,6 +11,7 @@ use App\Enums\PositionLevel;
 use App\Exceptions\BusinessRuleException;
 use App\Filament\Pages\OvertimeSettings;
 use App\Filament\Resources\OvertimeRequests\Pages\ListOvertimeRequests;
+use App\Filament\Resources\OvertimeTypes\Pages\ManageOvertimeTypes;
 use App\Models\Attendance;
 use App\Models\Department;
 use App\Models\Employee;
@@ -160,6 +161,46 @@ class OvertimeTypeTest extends TestCase
             'work_date' => '2026-11-05', 'timing' => 'setelah_shift', 'start_time' => '17:00', 'end_time' => '19:00', 'overtime_type_id' => $spray->id,
             'work_description' => 'Spray drum', 'location' => 'Ruang spray', 'participant_ids' => [$this->operator->id],
         ])->assertCreated()->assertJsonPath('data.overtime_type', 'Lembur Spray');
+    }
+
+    public function test_hrd_only_changes_rates_while_the_it_team_controls_how_overtime_is_counted(): void
+    {
+        $spray = OvertimeType::query()->where('name', 'Lembur Spray')->sole();
+
+        Livewire::actingAs($this->hrdUser)->test(ManageOvertimeTypes::class)
+            ->assertActionHidden('create')
+            ->mountTableAction('edit', $spray)
+            ->assertFormFieldDisabled('pay_method')
+            ->assertFormFieldDisabled('name')
+            ->assertFormFieldEnabled('rate')
+            ->setTableActionData(['pay_method' => OvertimePayMethod::PerPerson->value, 'name' => 'Diubah HRD', 'rate' => 30_000])
+            ->callMountedTableAction()
+            ->assertHasNoTableActionErrors();
+
+        $spray->refresh();
+        $this->assertSame(30_000, $spray->rate, 'HRD boleh mengubah tarif.');
+        $this->assertSame('Lembur Spray', $spray->name);
+        $this->assertSame(OvertimePayMethod::EmployeeRate, $spray->pay_method, 'Cara hitung tetap, hanya Tim IT yang bisa mengubah.');
+        $this->assertFalse($this->hrdUser->can('create', OvertimeType::class));
+        $this->assertFalse($this->hrdUser->can('delete', $spray));
+
+        Livewire::actingAs($this->superAdmin())->test(ManageOvertimeTypes::class)
+            ->assertActionVisible('create')
+            ->callTableAction('edit', $spray, ['pay_method' => OvertimePayMethod::FixedHourly->value, 'rate' => 25_000])
+            ->assertHasNoTableActionErrors();
+
+        $this->assertSame(OvertimePayMethod::FixedHourly, $spray->refresh()->pay_method);
+    }
+
+    public function test_hrd_can_only_read_the_overtime_rules_page(): void
+    {
+        Livewire::actingAs($this->hrdUser)->test(OvertimeSettings::class)
+            ->assertFormFieldDisabled('overtime_only_weekdays')
+            ->assertSee('Hanya bisa dilihat')
+            ->call('save')
+            ->assertForbidden();
+
+        $this->assertSame([6, 0], Setting::get('attendance.overtime_only_weekdays'));
     }
 
     public function test_overtime_only_days_are_set_from_the_overtime_rules_page(): void

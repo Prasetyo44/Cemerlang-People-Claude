@@ -109,6 +109,15 @@ class User extends Authenticatable implements FilamentUser
         return $this->is_active;
     }
 
+    /**
+     * Pemegang kendali penuh aplikasi (Tim IT / super admin): satu-satunya yang boleh mengubah aturan sistem,
+     * misalnya pengaturan, cara hitung lembur, dan alur approval. HRD hanya bisa melihatnya.
+     */
+    public function isSystemOwner(): bool
+    {
+        return $this->hasRole(self::ROLE_SUPER_ADMIN);
+    }
+
     public function isHrd(): bool
     {
         return $this->hasAnyRole([self::ROLE_HRD, self::ROLE_SUPER_ADMIN]);

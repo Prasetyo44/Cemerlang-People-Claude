@@ -63,6 +63,7 @@ use App\Policies\HrLetterPolicy;
 use App\Policies\InventoryItemPolicy;
 use App\Policies\InventoryLoanPolicy;
 use App\Policies\OvertimeRequestPolicy;
+use App\Policies\OvertimeTypePolicy;
 use App\Policies\PayrollAdjustmentPolicy;
 use App\Policies\PayrollRunPolicy;
 use App\Policies\PerformanceReviewPolicy;
@@ -74,6 +75,7 @@ use App\Policies\SecurityPostItemPolicy;
 use App\Policies\StationeryRequestPolicy;
 use App\Policies\SuperAdminPolicy;
 use App\Policies\SupplierVehicleCheckPolicy;
+use App\Policies\SystemRulePolicy;
 use App\Policies\TechnicianReportPolicy;
 use App\Services\MenuAccess;
 use Filament\Notifications\Notification;
@@ -123,7 +125,7 @@ class AppServiceProvider extends ServiceProvider
             'employee_biodata' => EmployeeBiodata::class,
         ]);
 
-        foreach ([Branch::class, Department::class, Position::class, Shift::class, Holiday::class, LeaveType::class, OvertimeType::class, LeaveBalance::class, ApprovalRule::class, CollectiveLeave::class, StationeryItem::class, KpiTemplate::class, Candidate::class, SecurityGuard::class, SecurityAttendance::class, PeriodLock::class] as $model) {
+        foreach ([Branch::class, Department::class, Position::class, Shift::class, Holiday::class, LeaveType::class, LeaveBalance::class, CollectiveLeave::class, StationeryItem::class, KpiTemplate::class, Candidate::class, SecurityGuard::class, SecurityAttendance::class, PeriodLock::class] as $model) {
             Gate::policy($model, HrdManagedPolicy::class);
         }
 
@@ -135,6 +137,8 @@ class AppServiceProvider extends ServiceProvider
             return $feature !== null && ! MenuAccess::allows($user, $feature) ? false : null;
         });
 
+        Gate::policy(ApprovalRule::class, SystemRulePolicy::class);
+        Gate::policy(OvertimeType::class, OvertimeTypePolicy::class);
         Gate::policy(User::class, SuperAdminPolicy::class);
         Gate::policy(PayrollAdjustment::class, PayrollAdjustmentPolicy::class);
         Gate::policy(EmployeeLoan::class, EmployeeLoanPolicy::class);

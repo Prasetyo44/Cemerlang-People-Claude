@@ -44,8 +44,9 @@ class DocumentNumberingTest extends TestCase
         $this->assertSame('CT/202612/0001', DocumentNumbering::next('cuti', EmployeeRequest::withTrashed()));
     }
 
-    public function test_hrd_sets_iso_form_codes_and_prefixes_and_new_numbers_follow(): void
+    public function test_it_team_sets_iso_form_codes_and_prefixes_and_new_numbers_follow(): void
     {
+        $this->hrd->syncRoles([User::ROLE_SUPER_ADMIN]);
         $this->employeeRequest(['code' => 'IZ/202611/0003', 'kind' => RequestKind::Permission]);
 
         $this->actingAs($this->hrd);
@@ -69,6 +70,7 @@ class DocumentNumberingTest extends TestCase
 
     public function test_prefixes_must_be_unique_and_simple(): void
     {
+        $this->hrd->syncRoles([User::ROLE_SUPER_ADMIN]);
         $this->actingAs($this->hrd);
 
         Livewire::test(DocumentSettings::class)

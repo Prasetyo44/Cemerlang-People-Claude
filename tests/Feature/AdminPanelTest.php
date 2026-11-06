@@ -80,12 +80,28 @@ class AdminPanelTest extends TestCase
         $this->actingAs($this->userWithRole(User::ROLE_HRD));
 
         $this->get(ApprovalRuleResource::getUrl('index'))->assertOk();
+        $this->get(ApprovalRuleResource::getUrl('create'))->assertForbidden();
         $this->get(UserResource::getUrl('index'))->assertForbidden();
     }
 
-    public function test_hrd_creates_an_approval_rule_with_ordered_steps(): void
+    public function test_hrd_can_only_view_approval_rules_while_the_it_team_keeps_full_control(): void
     {
-        $this->actingAs($this->userWithRole(User::ROLE_HRD));
+        $rule = ApprovalRule::query()->create(['name' => 'Cuti staf', 'request_kind' => RequestKind::Leave, 'priority' => 0, 'is_active' => true]);
+        $hrd = $this->userWithRole(User::ROLE_HRD);
+
+        $this->assertTrue($hrd->can('view', $rule));
+        $this->assertFalse($hrd->can('update', $rule));
+        $this->assertFalse($hrd->can('delete', $rule));
+        $this->actingAs($hrd)->get(ApprovalRuleResource::getUrl('edit', ['record' => $rule]))->assertForbidden();
+
+        $it = $this->userWithRole(User::ROLE_SUPER_ADMIN);
+        $this->assertTrue($it->can('update', $rule));
+        $this->actingAs($it)->get(ApprovalRuleResource::getUrl('edit', ['record' => $rule]))->assertOk();
+    }
+
+    public function test_it_team_creates_an_approval_rule_with_ordered_steps(): void
+    {
+        $this->actingAs($this->userWithRole(User::ROLE_SUPER_ADMIN));
         $undoRepeaterFake = Repeater::fake();
 
         Livewire::test(CreateApprovalRule::class)
