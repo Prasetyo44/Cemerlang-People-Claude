@@ -5,7 +5,7 @@ namespace App\Enums;
 use Filament\Support\Contracts\HasLabel;
 
 /**
- * Bulanan untuk karyawan tetap/kontrak, mingguan (Jumat–Kamis) untuk Harian Lepas.
+ * Bulanan untuk karyawan tetap/kontrak, mingguan untuk Harian Lepas (bawaan Kamis–Rabu, diatur di Pengaturan Umum).
  */
 enum PayFrequency: string implements HasLabel
 {

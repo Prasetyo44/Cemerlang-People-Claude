@@ -18,3 +18,6 @@ Schedule::command('cadangan:buat')->dailyAt('01:30')->withoutOverlapping();
 
 // Tiap pagi: ingatkan HRD/atasan tentang kontrak, masa percobaan, dan dokumen yang akan habis.
 Schedule::command('kontrak:ingatkan')->dailyAt('08:00')->withoutOverlapping();
+
+// Pagi hari lapor (bawaan Kamis, menu Pengaturan Umum): ingatkan HRD melaporkan upah Harian Lepas minggu lalu ke Finance.
+Schedule::command('harian-lepas:ingatkan')->dailyAt('07:30')->withoutOverlapping();

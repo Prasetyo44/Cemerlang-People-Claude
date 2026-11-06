@@ -65,7 +65,7 @@ class ReportExportTest extends TestCase
         $reimbursement = $this->export->sheets(ReportExport::REIMBURSEMENT, $this->date('2026-10-01'), $this->date('2026-11-30'));
 
         $this->assertSame(['Per Karyawan', 'Detail'], array_keys($overtime));
-        $this->assertCount(1, $overtime['Detail'], 'SPL contoh masih menunggu persetujuan, jadi belum masuk laporan.');
+        $this->assertCount(4, $overtime['Detail'], 'Tiga contoh lembur yang disetujui; SPL yang masih menunggu belum masuk laporan.');
         $this->assertSame('Agus Salim', $reimbursement['Reimbursement'][1][3]);
         $this->assertSame(155000, $reimbursement['Reimbursement'][1][6]);
         $this->assertCount(3, $reimbursement['Rincian Nota']);

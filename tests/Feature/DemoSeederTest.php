@@ -3,15 +3,18 @@
 namespace Tests\Feature;
 
 use App\Enums\CandidateStage;
+use App\Enums\PayFrequency;
 use App\Enums\PerformanceReviewStatus;
 use App\Enums\PurchaseStatus;
 use App\Enums\RepairTicketStatus;
+use App\Enums\RequestStatus;
 use App\Models\Announcement;
 use App\Models\Candidate;
 use App\Models\CollectiveLeave;
 use App\Models\InventoryLoan;
 use App\Models\OvertimeRequest;
 use App\Models\PayrollLine;
+use App\Models\PayrollRun;
 use App\Models\PerformanceReview;
 use App\Models\PeriodLock;
 use App\Models\PurchaseRequest;
@@ -35,7 +38,7 @@ class DemoSeederTest extends TestCase
 
         $this->seed([DatabaseSeeder::class, DemoSeeder::class]);
 
-        $this->assertTrue(OvertimeRequest::query()->sole()->work_date->isMonday());
+        $this->assertTrue(OvertimeRequest::query()->where('status', RequestStatus::Pending)->sole()->work_date->isMonday());
         $this->assertSame(2, Announcement::query()->count());
         $this->assertSame(['2026-12-24'], CollectiveLeave::query()->sole()->dates);
         $this->assertSame(2, InventoryLoan::query()->count());
@@ -47,5 +50,17 @@ class DemoSeederTest extends TestCase
         $this->assertSame(1, SecurityAttendance::query()->where('late_minutes', 22)->count());
         $this->assertSame(120_000, PayrollLine::query()->whereRelation('employee', 'nik', 'DEMO005')->sole()->adjustment_addition, 'Gaji susulan masuk draft gaji bulan lalu.');
         $this->assertTrue(PeriodLock::query()->sole()->is_closed);
+
+        $joko = PayrollLine::query()->whereRelation('employee', 'nik', 'DEMO005')->sole();
+        $this->assertSame(11.0, $joko->overtime_hours, 'Contoh lembur bulan lalu: 3 jam hari kerja + hari Minggu (5 jam dipotong istirahat 1 jam) ×2.');
+        $this->assertSame(30_000, $joko->meal_allowance, 'Uang makan Rp15.000 untuk tiap lembur minimal 3 jam.');
+
+        $week = PayrollRun::query()->where('frequency', PayFrequency::Weekly)->sole();
+        $this->assertSame(['2026-10-22', '2026-10-28', '2026-10-31'], [$week->period_start->toDateString(), $week->period_end->toDateString(), $week->pay_date->toDateString()]);
+        $ujang = $week->lines()->whereRelation('employee', 'nik', 'DEMO017')->sole();
+        $this->assertStringContainsString('Sakit dengan surat dokter 1 hari dibayar', (string) $ujang->calculation_note);
+        $this->assertSame(75_000, $ujang->overtime_pay + $ujang->meal_allowance, 'Lembur HL 3 jam × Rp20.000 + uang makan Rp15.000.');
+        $this->assertStringContainsString('dibayar keputusan HRD', (string) $week->lines()->whereRelation('employee', 'nik', 'DEMO018')->sole()->calculation_note);
+        $this->assertStringContainsString('menunggu keputusan HRD', (string) $week->lines()->whereRelation('employee', 'nik', 'DEMO019')->sole()->calculation_note);
     }
 }

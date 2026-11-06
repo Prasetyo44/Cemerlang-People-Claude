@@ -31,6 +31,7 @@ use App\Models\GuestVisit;
 use App\Models\InventoryItem;
 use App\Models\KpiTemplate;
 use App\Models\LeaveType;
+use App\Models\OvertimeRequest;
 use App\Models\PayrollRun;
 use App\Models\RepairTicket;
 use App\Models\SecurityGuard;
@@ -39,8 +40,10 @@ use App\Models\SecurityPostItem;
 use App\Models\Shift;
 use App\Models\SupplierVehicleCheck;
 use App\Models\User;
+use App\Services\ApprovalWorkflow;
 use App\Services\CollectiveLeaveService;
 use App\Services\CustomerVisitService;
+use App\Services\DailyWorkerPay;
 use App\Services\DocumentNumbering;
 use App\Services\EmployeeLoanService;
 use App\Services\EmployeeRequestService;
@@ -115,13 +118,21 @@ class DemoActivitySeeder extends Seeder
             'is_active' => true,
         ]);
 
+        $dailyWorkerWeek = app(DailyWorkerPay::class)->lastClosedPeriodStart($now);
+        // Hari tidak masuk karyawan Harian Lepas di minggu terakhir yang dilaporkan HRD (lihat dailyWorkers()).
+        $dailyWorkerAbsences = [
+            'DEMO017' => $dailyWorkerWeek->addDays(4)->toDateString(),
+            'DEMO018' => $dailyWorkerWeek->addDays(5)->toDateString(),
+            'DEMO019' => $dailyWorkerWeek->addDay()->toDateString(),
+        ];
+
         try {
             foreach (range(14, 1) as $daysAgo) {
                 $date = $now->subDays($daysAgo)->startOfDay();
                 $events = [];
 
                 foreach (Employee::query()->where('nik', '!=', 'DEMO008')->with('shift')->get() as $index => $employee) {
-                    if (! $calendar->isWorkDay($employee, $date) || ($daysAgo + $index) % 11 === 0) {
+                    if (! $calendar->isWorkDay($employee, $date) || ($daysAgo + $index) % 11 === 0 || ($dailyWorkerAbsences[$employee->nik] ?? null) === $date->toDateString()) {
                         continue;
                     }
 
@@ -166,9 +177,17 @@ class DemoActivitySeeder extends Seeder
             $this->technicianReports(app(TechnicianReportService::class), $person, $now);
 
             $lastMonth = $now->subMonthNoOverflow()->startOfMonth();
+            $this->overtimeExamples($person, $calendar, $overtime, $machineLogs, $machine, $lastMonth);
+            CarbonImmutable::setTestNow($now);
+            $this->dailyWorkers($person, $requests, $dailyWorkerWeek, $dailyWorkerAbsences);
+            $this->overtimeExample($person('DEMO003'), $person('DEMO017'), $overtime, $machineLogs, $machine, $dailyWorkerWeek->addDays(6), OvertimeTiming::AfterShift, '17:00', '20:00', 'Bongkar muat bahan baku tinta');
+            CarbonImmutable::setTestNow($now);
 
             if (! PayrollRun::query()->exists()) {
                 $payroll->create(PayFrequency::Monthly, $lastMonth, $lastMonth->endOfMonth()->startOfDay(), $lastMonth->endOfMonth()->startOfDay(), $person('DEMO002')->user);
+                // Upah HL minggu lalu dibuat HRD (draft): Wawan masih menunggu keputusan HRD, jadi belum bisa dilaporkan ke Finance.
+                $hlDays = app(DailyWorkerPay::class);
+                $payroll->create(PayFrequency::Weekly, $dailyWorkerWeek, $hlDays->periodEnd($dailyWorkerWeek), $hlDays->payDateFor($hlDays->periodEnd($dailyWorkerWeek)), $person('DEMO006')->user);
             }
 
             $adjustments->create($person('DEMO005'), null, PayrollAdjustmentKind::Underpaid, 120_000, 'Lembur 2 jam stok opname bulan sebelumnya belum terbayar (BA/HRD/2026/014)', $person('DEMO002')->user);
@@ -247,6 +266,96 @@ class DemoActivitySeeder extends Seeder
             ['expense_date' => $now->subDays(2)->toDateString(), 'description' => 'Bensin Pertalite', 'amount' => 150000, 'receipts' => [UploadedFile::fake()->image('nota-bensin.jpg', 600, 800)]],
             ['expense_date' => $now->subDay()->toDateString(), 'description' => 'Parkir Toko Sinar Jaya', 'amount' => 5000, 'receipts' => [UploadedFile::fake()->image('nota-parkir.jpg', 600, 800)]],
         ]);
+    }
+
+    /**
+     * Contoh lembur dan uang makan di bulan lalu untuk Joko (masuk slip gaji bulanan contoh):
+     * lembur hari kerja 17.00–20.00 (3 jam, dapat uang makan karena ≥ 3 jam) dan lembur hari Minggu 08.00–13.00 (dikali 2).
+     *
+     * @param  callable(string): Employee  $person
+     */
+    private function overtimeExamples(callable $person, WorkCalendar $calendar, OvertimeService $overtime, MachineLogIngestor $machineLogs, AttendanceMachine $machine, CarbonImmutable $lastMonth): void
+    {
+        $head = $person('DEMO004');
+        $staff = $person('DEMO005');
+
+        $weekday = $lastMonth->endOfMonth()->startOfDay();
+        while (! $calendar->isWorkDay($staff, $weekday)) {
+            $weekday = $weekday->subDay();
+        }
+
+        $sunday = $lastMonth->endOfMonth()->startOfDay();
+        while (! $sunday->isSunday() || $calendar->isNationalHoliday($sunday)) {
+            $sunday = $sunday->subDay();
+        }
+
+        $this->overtimeExample($head, $staff, $overtime, $machineLogs, $machine, $weekday, OvertimeTiming::AfterShift, '17:00', '20:00', 'Stok opname gudang bahan akhir bulan');
+        $this->overtimeExample($head, $staff, $overtime, $machineLogs, $machine, $sunday, OvertimeTiming::DayOff, '08:00', '13:00', 'Uji warna batch tinta pesanan ekspor');
+    }
+
+    /**
+     * SPL diajukan sehari sebelumnya, disetujui berjenjang, lalu absen mesin hari itu dicatat supaya lembur dan uang makan terhitung.
+     */
+    private function overtimeExample(Employee $requester, Employee $participant, OvertimeService $overtime, MachineLogIngestor $machineLogs, AttendanceMachine $machine, CarbonImmutable $date, OvertimeTiming $timing, string $from, string $until, string $work): void
+    {
+        CarbonImmutable::setTestNow($date->subDay()->setTime(9, 0));
+        $request = $overtime->submit($requester, $requester->user, $date, $timing, $from, $until, 0, $work, 'Pabrik Tangerang', [$participant->id]);
+        $this->approveAll($request);
+
+        CarbonImmutable::setTestNow($date->setTime(22, 0));
+        [$fromHour] = explode(':', $from);
+        [$untilHour] = explode(':', $until);
+        $machineLogs->ingest($machine, [
+            ['userId' => $participant->machine_pin, 'timestamp' => $date->setTime($timing === OvertimeTiming::DayOff ? (int) $fromHour - 1 : 7, 55)->toIso8601String(), 'punch' => 0],
+            ['userId' => $participant->machine_pin, 'timestamp' => $date->setTime((int) $untilHour, 5)->toIso8601String(), 'punch' => 1],
+        ]);
+    }
+
+    /**
+     * Contoh minggu Harian Lepas: Ujang sakit dengan surat dokter (dibayar), Asep cuti duka (HRD putuskan dibayar),
+     * Wawan izin pribadi (menunggu keputusan HRD di menu Rekap Harian Lepas).
+     *
+     * @param  callable(string): Employee  $person
+     * @param  array<string, string>  $absences
+     */
+    private function dailyWorkers(callable $person, EmployeeRequestService $requests, CarbonImmutable $week, array $absences): void
+    {
+        $hrd = $person('DEMO006')->user;
+        $date = fn (string $nik): CarbonImmutable => CarbonImmutable::parse($absences[$nik]);
+        CarbonImmutable::setTestNow($week->addDays(6)->setTime(16, 0));
+
+        $ujang = $person('DEMO017');
+        $requests->submitAbsence($ujang, LeaveType::query()->where('code', 'SK')->sole(), $date('DEMO017'), $date('DEMO017'),
+            'Demam dan batuk, ada surat dokter klinik', $ujang->user, [UploadedFile::fake()->image('surat-dokter-ujang.jpg', 600, 800)]);
+
+        $asep = $person('DEMO018');
+        $mourning = $requests->submitAbsence($asep, LeaveType::query()->where('code', 'CD')->sole(), $date('DEMO018'), $date('DEMO018'),
+            'Ayah kandung meninggal dunia di Garut', $asep->user);
+        $this->approveAll($mourning);
+        app(DailyWorkerPay::class)->decide($mourning->refresh(), true, 'Duka orang tua kandung, dibayar sesuai kebijakan HRD', $hrd);
+
+        $wawan = $person('DEMO019');
+        $this->approveAll($requests->submitAbsence($wawan, LeaveType::query()->where('code', 'IZ')->sole(), $date('DEMO019'), $date('DEMO019'),
+            'Mengurus KTP dan KK di kelurahan', $wawan->user));
+    }
+
+    /**
+     * Menyetujui semua tahap approval dengan siapa pun yang berhak di tiap tahap.
+     */
+    private function approveAll(EmployeeRequest|OvertimeRequest $subject): void
+    {
+        $workflow = app(ApprovalWorkflow::class);
+        $users = User::query()->where('is_active', true)->with('employee')->get();
+
+        while (($step = $subject->refresh()->load('approvalSteps')->currentStep()) !== null) {
+            $approver = $users->first(fn (User $user): bool => $workflow->canAct($step, $user));
+
+            if ($approver === null) {
+                return;
+            }
+
+            $workflow->approve($step, $approver, 'Disetujui (data contoh)');
+        }
     }
 
     private function announcements(Employee $hrd, CarbonImmutable $now): void

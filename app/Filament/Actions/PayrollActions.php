@@ -9,6 +9,7 @@ use App\Filament\Resources\PayrollRuns\PayrollRunResource;
 use App\Models\PayrollLine;
 use App\Models\PayrollRun;
 use App\Models\User;
+use App\Services\DailyWorkerPay;
 use App\Services\PayrollAdjustmentService;
 use App\Services\PayrollExport;
 use App\Services\PayrollService;
@@ -33,20 +34,35 @@ class PayrollActions
     public static function create(): Action
     {
         return Action::make('createPayroll')
-            ->label('Buat penggajian')
+            ->label(fn (): string => self::user()->hasRole(User::ROLE_DIRECTOR) ? 'Buat penggajian' : 'Buat upah Harian Lepas')
             ->icon(Heroicon::OutlinedPlus)
-            ->visible(fn (): bool => self::user()->hasRole(User::ROLE_DIRECTOR))
+            ->visible(fn (): bool => PayrollService::canManage(self::user(), PayFrequency::Weekly))
+            ->fillForm(fn (): array => self::user()->hasRole(User::ROLE_DIRECTOR) ? self::defaults(PayFrequency::Monthly) : self::defaults(PayFrequency::Weekly))
             ->schema([
-                Radio::make('frequency')->label('Jenis')->options(PayFrequency::class)->default(PayFrequency::Monthly->value)->required()->live()
-                    ->afterStateUpdated(fn (Set $set, PayFrequency|string|null $state) => $set('period_start', self::isWeekly($state)
-                        ? CarbonImmutable::today()->previous(CarbonImmutable::FRIDAY)->toDateString()
-                        : CarbonImmutable::today()->startOfMonth()->toDateString())),
-                DatePicker::make('period_start')->label('Awal periode')->default(CarbonImmutable::today()->startOfMonth()->toDateString())->required()
-                    ->helperText(fn (Get $get): string => self::isWeekly($get('frequency')) ? 'Pilih hari Jumat. Periode otomatis sampai Kamis berikutnya.' : 'Biasanya tanggal 1.'),
-                DatePicker::make('period_end')->label('Akhir periode')->default(CarbonImmutable::today()->endOfMonth()->toDateString())
+                Radio::make('frequency')->label('Jenis')->required()->live()
+                    ->options(fn (): array => collect(PayFrequency::cases())
+                        ->filter(fn (PayFrequency $frequency): bool => PayrollService::canManage(self::user(), $frequency))
+                        ->mapWithKeys(fn (PayFrequency $frequency): array => [$frequency->value => $frequency->getLabel()])
+                        ->all())
+                    ->afterStateUpdated(function (Set $set, PayFrequency|string|null $state): void {
+                        foreach (self::defaults(self::isWeekly($state) ? PayFrequency::Weekly : PayFrequency::Monthly) as $key => $value) {
+                            if ($key !== 'frequency') {
+                                $set($key, $value);
+                            }
+                        }
+                    }),
+                DatePicker::make('period_start')->label('Awal periode')->required()
+                    ->helperText(function (Get $get): string {
+                        $days = app(DailyWorkerPay::class);
+
+                        return self::isWeekly($get('frequency'))
+                            ? "Pilih hari {$days->startWeekdayName()}. Periode otomatis sampai {$days->endWeekdayName()} berikutnya."
+                            : 'Biasanya tanggal 1.';
+                    }),
+                DatePicker::make('period_end')->label('Akhir periode')
                     ->visible(fn (Get $get): bool => ! self::isWeekly($get('frequency')))
                     ->required(fn (Get $get): bool => ! self::isWeekly($get('frequency'))),
-                DatePicker::make('pay_date')->label('Tanggal bayar')->default(CarbonImmutable::today()->endOfMonth()->toDateString())->required(),
+                DatePicker::make('pay_date')->label('Tanggal bayar')->required(),
             ])
             ->action(function (array $data, Action $action): void {
                 $run = app(PayrollService::class)->create(
@@ -62,13 +78,33 @@ class PayrollActions
             });
     }
 
+    /**
+     * Isian awal: bulanan = bulan ini; mingguan = periode Harian Lepas terakhir yang sudah selesai, dibayar di hari bayar berikutnya.
+     *
+     * @return array{frequency: string, period_start: string, period_end: string, pay_date: string}
+     */
+    private static function defaults(PayFrequency $frequency): array
+    {
+        if ($frequency === PayFrequency::Weekly) {
+            $days = app(DailyWorkerPay::class);
+            $start = $days->lastClosedPeriodStart();
+            $end = $days->periodEnd($start);
+
+            return ['frequency' => $frequency->value, 'period_start' => $start->toDateString(), 'period_end' => $end->toDateString(), 'pay_date' => $days->payDateFor($end)->toDateString()];
+        }
+
+        $today = CarbonImmutable::today();
+
+        return ['frequency' => $frequency->value, 'period_start' => $today->startOfMonth()->toDateString(), 'period_end' => $today->endOfMonth()->toDateString(), 'pay_date' => $today->endOfMonth()->toDateString()];
+    }
+
     public static function regenerate(): Action
     {
         return Action::make('regenerate')
             ->label('Hitung ulang')
             ->icon(Heroicon::OutlinedArrowPath)
             ->color('gray')
-            ->visible(fn (PayrollRun $record): bool => $record->isDraft() && self::user()->hasRole(User::ROLE_DIRECTOR))
+            ->visible(fn (PayrollRun $record): bool => $record->isDraft() && PayrollService::canManage(self::user(), $record->frequency))
             ->requiresConfirmation()
             ->modalDescription('Mengambil ulang data gaji, absensi, dan lembur terbaru. Tunjangan lain, potongan, koperasi, dan PPh 21 manual yang sudah Anda isi tetap dipakai.')
             ->action(function (PayrollRun $record): void {
@@ -90,7 +126,7 @@ class PayrollActions
             ->label('Ubah')
             ->icon(Heroicon::OutlinedPencilSquare)
             ->visible(fn (PayrollLine $record): bool => $record->payrollRun->isDraft()
-                && self::user()->hasRole(User::ROLE_DIRECTOR)
+                && PayrollService::canManage(self::user(), $record->payrollRun->frequency)
                 && $record->employee_id !== self::user()->employee?->id)
             ->modalHeading(fn (PayrollLine $record): string => "Slip {$record->employee_name}")
             ->fillForm(fn (PayrollLine $record): array => $record->only(['base_pay', 'extra_allowance', 'extra_allowance_note', 'deduction', 'deduction_note', 'cooperative_deduction', 'pph21_override']))
@@ -153,13 +189,15 @@ class PayrollActions
     public static function finalize(): Action
     {
         return Action::make('finalize')
-            ->label('Konfirmasi gaji')
+            ->label(fn (PayrollRun $record): string => $record->frequency === PayFrequency::Weekly ? 'Laporkan ke Finance' : 'Konfirmasi gaji')
             ->icon(Heroicon::OutlinedCheckBadge)
             ->color('success')
-            ->visible(fn (PayrollRun $record): bool => $record->isDraft() && self::user()->hasRole(User::ROLE_DIRECTOR))
+            ->visible(fn (PayrollRun $record): bool => $record->isDraft() && PayrollService::canManage(self::user(), $record->frequency))
             ->requiresConfirmation()
             ->modalDescription(function (PayrollRun $record): string {
-                $text = 'Setelah dikonfirmasi, angka slip terkunci, karyawan bisa melihat slipnya, dan Finance bisa mengunduh file transfer BCA.';
+                $text = $record->frequency === PayFrequency::Weekly
+                    ? 'Angka upah terkunci, Finance dan Direksi diberi tahu untuk transfer '.$record->pay_date->translatedFormat('l, j F Y').', dan karyawan bisa melihat slipnya.'
+                    : 'Setelah dikonfirmasi, angka slip terkunci, karyawan bisa melihat slipnya, dan Finance bisa mengunduh file transfer BCA.';
                 $periodLocks = app(PeriodLockService::class);
                 $openMonth = collect([$record->period_start, $record->period_end])->first(fn ($date): bool => ! $periodLocks->isClosed($date));
 
@@ -167,7 +205,7 @@ class PayrollActions
             })
             ->action(function (PayrollRun $record): void {
                 app(PayrollService::class)->finalize($record, self::user());
-                Notification::make()->title('Penggajian dikonfirmasi.')->success()->send();
+                Notification::make()->title($record->frequency === PayFrequency::Weekly ? 'Upah Harian Lepas dilaporkan ke Finance.' : 'Penggajian dikonfirmasi.')->success()->send();
             });
     }
 
@@ -177,7 +215,7 @@ class PayrollActions
             ->label('Buka kembali')
             ->icon(Heroicon::OutlinedLockOpen)
             ->color('gray')
-            ->visible(fn (PayrollRun $record): bool => $record->status === PayrollStatus::Final && self::user()->hasRole(User::ROLE_DIRECTOR))
+            ->visible(fn (PayrollRun $record): bool => $record->status === PayrollStatus::Final && PayrollService::canManage(self::user(), $record->frequency))
             ->requiresConfirmation()
             ->modalDescription('Slip kembali menjadi draft dan tersembunyi dari karyawan sampai dikonfirmasi lagi.')
             ->action(function (PayrollRun $record): void {
@@ -209,8 +247,8 @@ class PayrollActions
             ->label('Unduh Excel BCA')
             ->icon(Heroicon::OutlinedArrowDownTray)
             ->color('gray')
-            ->visible(fn (PayrollRun $record): bool => self::user()->hasAnyRole([User::ROLE_DIRECTOR, User::ROLE_FINANCE])
-                && ($record->status !== PayrollStatus::Draft || self::user()->hasRole(User::ROLE_DIRECTOR)))
+            ->visible(fn (PayrollRun $record): bool => (self::user()->hasRole(User::ROLE_FINANCE) && $record->status !== PayrollStatus::Draft)
+                || PayrollService::canManage(self::user(), $record->frequency))
             ->action(function (PayrollRun $record): BinaryFileResponse {
                 $export = app(PayrollExport::class);
 

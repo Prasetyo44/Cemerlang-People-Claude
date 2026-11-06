@@ -184,6 +184,10 @@
     .cp-tax-table th { text-align: left; font-weight: 500; color: var(--cp-muted, #8a857c); padding: .6rem .75rem; border-bottom: 1px solid var(--cp-line); white-space: nowrap; }
     .cp-tax-table td { padding: .75rem; border-bottom: 1px solid var(--cp-line); vertical-align: middle; }
     .cp-tax-table tr:last-child td { border-bottom: 0; }
+    .cp-hl-name { min-width: 14rem; }
+    .cp-hl-day { display: inline-block; min-width: 4.5rem; padding: .2rem .5rem; border-radius: .75rem; font-size: .75rem; line-height: 1.25; text-align: center; background: rgb(36 34 31 / .05); color: var(--gray-500); }
+    .cp-hl-day.is-paid { background: rgb(22 163 74 / .12); color: #166534; }
+    .cp-hl-day.is-pending { background: var(--cp-gold-soft); color: #6b4e00; }
     .cp-tax-table .cp-tax-name { white-space: nowrap; }
     .cp-tax-note { display: block; min-width: 12rem; font-size: .8rem; line-height: 1.35; color: var(--warning-700, #b45309); }
     .cp-tax-table .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }

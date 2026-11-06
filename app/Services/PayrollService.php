@@ -4,10 +4,13 @@ namespace App\Services;
 
 use App\Enums\PayFrequency;
 use App\Enums\PayrollStatus;
+use App\Enums\PtkpStatus;
+use App\Enums\TaxMethod;
 use App\Exceptions\BusinessRuleException;
 use App\Filament\Pages\MyPayslips;
 use App\Filament\Resources\PayrollRuns\PayrollRunResource;
 use App\Models\Employee;
+use App\Models\EmployeePayrollProfile;
 use App\Models\PayrollLine;
 use App\Models\PayrollRun;
 use App\Models\User;
@@ -18,23 +21,41 @@ use Illuminate\Support\Facades\Notification;
 
 /**
  * Alur penggajian: Direksi membuat periode dan mengisi angka, Direksi lain mengonfirmasi bila slipnya ikut, lalu Finance mencatat pembayaran.
+ * Upah mingguan Harian Lepas: HRD (atau Direksi) membuat dan melaporkan ke Finance, Finance transfer di hari bayar.
  */
 class PayrollService
 {
     public const MAX_MONTHLY_PERIOD_DAYS = 31;
 
-    public function __construct(private PayrollCalculator $calculator, private PayrollAdjustmentService $adjustments, private EmployeeLoanService $loans) {}
+    public function __construct(
+        private PayrollCalculator $calculator,
+        private PayrollAdjustmentService $adjustments,
+        private EmployeeLoanService $loans,
+        private DailyWorkerPay $dailyWorkers,
+    ) {}
+
+    /**
+     * Penggajian bulanan hanya Direksi. Upah mingguan Harian Lepas juga boleh diurus HRD, yang melapor ke Finance.
+     */
+    public static function canManage(?User $user, PayFrequency $frequency): bool
+    {
+        if ($user === null) {
+            return false;
+        }
+
+        return $user->hasRole(User::ROLE_DIRECTOR) || ($frequency === PayFrequency::Weekly && $user->isHrd());
+    }
 
     public function create(PayFrequency $frequency, CarbonImmutable $periodStart, CarbonImmutable $periodEnd, CarbonImmutable $payDate, User $actor): PayrollRun
     {
-        $this->ensureDirector($actor);
+        $this->ensureCanManage($actor, $frequency);
 
         if ($frequency === PayFrequency::Weekly) {
-            if (! $periodStart->isFriday()) {
-                throw new BusinessRuleException('Periode Harian Lepas dimulai hari Jumat dan berakhir hari Kamis.');
+            if ($periodStart->dayOfWeek !== $this->dailyWorkers->startWeekday()) {
+                throw new BusinessRuleException("Periode Harian Lepas dimulai hari {$this->dailyWorkers->startWeekdayName()} dan berakhir hari {$this->dailyWorkers->endWeekdayName()}.");
             }
 
-            $periodEnd = $periodStart->addDays(6);
+            $periodEnd = $this->dailyWorkers->periodEnd($periodStart);
         }
 
         if ($periodEnd->lessThan($periodStart) || (int) $periodStart->startOfDay()->diffInDays($periodEnd->startOfDay()) + 1 > self::MAX_MONTHLY_PERIOD_DAYS) {
@@ -76,7 +97,7 @@ class PayrollService
      */
     public function generate(PayrollRun $run, User $actor): array
     {
-        $this->ensureDirector($actor);
+        $this->ensureCanManage($actor, $run->frequency);
         $this->ensureDraft($run);
 
         $employees = Employee::query()
@@ -86,6 +107,14 @@ class PayrollService
             ->where(fn ($query) => $query->where('is_active', true)->orWhereNotNull('resign_date'))
             ->get()
             ->filter(fn (Employee $employee): bool => PayFrequency::forEmploymentType($employee->employment_type) === $run->frequency);
+
+        if ($run->frequency === PayFrequency::Weekly) {
+            // Harian Lepas tanpa data gaji tetap dibuatkan slip dengan upah bawaan, supaya HRD tidak menunggu Direksi mengisi data gaji.
+            $employees->each(fn (Employee $employee) => $employee->payrollProfile ?? $employee->setRelation('payrollProfile', new EmployeePayrollProfile([
+                'employee_id' => $employee->id, 'is_included' => true, 'base_salary' => 0, 'daily_wage' => 0, 'fixed_allowance' => 0, 'overtime_hourly_rate' => 0,
+                'ptkp_status' => PtkpStatus::Tk0, 'tax_method' => TaxMethod::Ter, 'bpjs_health' => false, 'bpjs_employment' => false, 'bpjs_pension' => false,
+            ])));
+        }
 
         $missingProfiles = $employees->filter(fn (Employee $employee): bool => $employee->payrollProfile === null)
             ->map(fn (Employee $employee): string => "{$employee->name} ({$employee->nik})")->values()->all();
@@ -101,6 +130,9 @@ class PayrollService
                 $line->save();
                 $this->adjustments->apply($line);
                 $this->loans->applyToLine($line);
+                // Hitung sekali lagi agar catatan hitungan sistem tidak hilang setelah koreksi/kasbon menghitung ulang slip.
+                $this->calculator->fillFromSystem($line, $run, $employee, $employee->payrollProfile);
+                $line->save();
             }
         });
 
@@ -112,7 +144,7 @@ class PayrollService
      */
     public function updateLine(PayrollLine $line, array $data, User $actor): PayrollLine
     {
-        $this->ensureDirector($actor);
+        $this->ensureCanManage($actor, $line->payrollRun->frequency);
         $this->ensureDraft($line->payrollRun);
 
         if ($line->employee_id === $actor->employee?->id) {
@@ -128,8 +160,16 @@ class PayrollService
 
     public function finalize(PayrollRun $run, User $actor): PayrollRun
     {
-        $this->ensureDirector($actor);
+        $this->ensureCanManage($actor, $run->frequency);
         $this->ensureDraft($run);
+
+        if ($run->frequency === PayFrequency::Weekly) {
+            $pending = $this->dailyWorkers->pendingDecisions($run->period_start, $run->period_end);
+
+            if ($pending->isNotEmpty()) {
+                throw new BusinessRuleException('Putuskan dulu dibayar atau tidak untuk cuti/izin Harian Lepas: '.$pending->map(fn ($request): string => "{$request->employee->name} ({$request->code})")->implode(', ').'.');
+            }
+        }
 
         $lines = $run->lines()->get();
 
@@ -146,10 +186,22 @@ class PayrollService
         $run->update(['status' => PayrollStatus::Final, 'confirmed_by_user_id' => $actor->id, 'confirmed_at' => now()]);
         $this->loans->settleFromRun($run);
 
-        Notification::send(
-            User::role(User::ROLE_FINANCE)->where('is_active', true)->get(),
-            new ActivityNotice("Penggajian {$run->code} siap dibayar", 'Dikonfirmasi Direksi. Unduh file transfer bank lalu catat pembayarannya.', PayrollRunResource::getUrl('view', ['record' => $run]), 'heroicon-o-banknotes'),
-        );
+        if ($run->frequency === PayFrequency::Weekly) {
+            Notification::send(
+                User::role([User::ROLE_FINANCE, User::ROLE_DIRECTOR])->where('is_active', true)->whereKeyNot($actor->id)->get(),
+                new ActivityNotice(
+                    "Upah Harian Lepas {$run->periodLabel()} siap ditransfer",
+                    "Dilaporkan {$actor->name}. {$lines->count()} orang, total Rp".number_format($lines->sum('net_pay'), 0, ',', '.').', transfer '.$run->pay_date->translatedFormat('l, j F Y').'.',
+                    PayrollRunResource::getUrl('view', ['record' => $run]),
+                    'heroicon-o-banknotes',
+                ),
+            );
+        } else {
+            Notification::send(
+                User::role(User::ROLE_FINANCE)->where('is_active', true)->get(),
+                new ActivityNotice("Penggajian {$run->code} siap dibayar", 'Dikonfirmasi Direksi. Unduh file transfer bank lalu catat pembayarannya.', PayrollRunResource::getUrl('view', ['record' => $run]), 'heroicon-o-banknotes'),
+            );
+        }
         $this->notifyEmployees($run, 'Slip gaji '.$run->periodLabel().' sudah tersedia', 'Gaji dibayar '.$run->pay_date->translatedFormat('j F Y').'.');
 
         return $run;
@@ -157,7 +209,7 @@ class PayrollService
 
     public function reopen(PayrollRun $run, User $actor): PayrollRun
     {
-        $this->ensureDirector($actor);
+        $this->ensureCanManage($actor, $run->frequency);
 
         if ($run->status !== PayrollStatus::Final) {
             throw new BusinessRuleException('Hanya penggajian yang sudah dikonfirmasi dan belum dibayar yang bisa dibuka kembali.');
@@ -200,10 +252,10 @@ class PayrollService
         Notification::send($users, new ActivityNotice($title, $body, MyPayslips::getUrl(), 'heroicon-o-document-currency-dollar', 'success'));
     }
 
-    private function ensureDirector(User $actor): void
+    private function ensureCanManage(User $actor, PayFrequency $frequency): void
     {
-        if (! $actor->hasRole(User::ROLE_DIRECTOR)) {
-            throw new BusinessRuleException('Penggajian hanya dapat diisi dan dikonfirmasi oleh Direksi.');
+        if (! self::canManage($actor, $frequency)) {
+            throw new BusinessRuleException('Penggajian hanya dapat diisi dan dikonfirmasi oleh Direksi. Upah mingguan Harian Lepas juga bisa diurus HRD.');
         }
     }
 

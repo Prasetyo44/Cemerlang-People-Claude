@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use App\Enums\OvertimeResult;
+use App\Enums\RequestStatus;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -52,5 +54,26 @@ class OvertimeParticipant extends Model
     public function resultBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'result_by_user_id');
+    }
+
+    /**
+     * Jam lembur tertimbang (jam × pengali) dan uang makan dari SPL yang disetujui dalam rentang tanggal.
+     *
+     * @return array{weighted_hours: float, meal_allowance: int}
+     */
+    public static function totalsFor(int $employeeId, CarbonImmutable $start, CarbonImmutable $end): array
+    {
+        $totals = self::query()
+            ->join('overtime_requests', 'overtime_requests.id', '=', 'overtime_participants.overtime_request_id')
+            ->where('overtime_participants.employee_id', $employeeId)
+            ->where('overtime_requests.status', RequestStatus::Approved)
+            ->whereNull('overtime_requests.deleted_at')
+            ->whereDate('overtime_requests.work_date', '>=', $start)
+            ->whereDate('overtime_requests.work_date', '<=', $end)
+            ->selectRaw('COALESCE(SUM(overtime_participants.paid_hours * overtime_participants.multiplier), 0) as weighted_hours')
+            ->selectRaw('COALESCE(SUM(overtime_participants.meal_allowance), 0) as meal_allowance')
+            ->first();
+
+        return ['weighted_hours' => round((float) $totals->weighted_hours, 2), 'meal_allowance' => (int) $totals->meal_allowance];
     }
 }

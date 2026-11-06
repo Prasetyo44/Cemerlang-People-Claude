@@ -129,6 +129,26 @@ class DemoSeeder extends Seeder
             LeaveBalance::query()->firstOrCreate(['employee_id' => $employee->id, 'year' => now()->year], ['entitled_days' => 12]);
         }
 
+        // Karyawan Harian Lepas (HL): upah per hari masuk, dibayar mingguan Kamis–Rabu (menu Payroll > Rekap Harian Lepas).
+        // Ujang punya data gaji lengkap, Asep upahnya kosong (memakai tarif bawaan Rp150.000), Wawan belum punya data gaji sama sekali.
+        $helper = $position('Helper Produksi', PositionLevel::Staff);
+        foreach ([['DEMO017', 'Ujang Suherman', 150_000, 20_000], ['DEMO018', 'Asep Saepudin', 0, 0], ['DEMO019', 'Wawan Setiawan', null, null]] as [$nik, $name, $wage, $overtimeRate]) {
+            $email = strtolower(strtok($name, ' ')).'@demo.cemerlang.test';
+            $user = User::query()->firstOrCreate(['email' => $email], ['name' => $name, 'password' => 'password']);
+            $user->syncRoles([User::ROLE_EMPLOYEE]);
+            $employee = Employee::query()->updateOrCreate(['nik' => $nik], [
+                'user_id' => $user->id, 'name' => $name, 'email' => $email, 'branch_id' => $branch->id, 'department_id' => $tinta->id, 'position_id' => $helper->id,
+                'supervisor_id' => Employee::query()->where('nik', 'DEMO003')->value('id'), 'shift_id' => $shift->id, 'employment_type' => EmploymentType::DailyWorker,
+                'attendance_mode' => AttendanceMode::Machine, 'machine_pin' => (string) (int) substr($nik, 4), 'join_date' => now()->subMonths(4)->toDateString(),
+            ]);
+
+            if ($wage !== null) {
+                EmployeePayrollProfile::query()->firstOrCreate(['employee_id' => $employee->id], [
+                    'daily_wage' => $wage, 'overtime_hourly_rate' => $overtimeRate, 'bank_account_number' => '00000000'.substr($nik, 5), 'bank_account_name' => $name,
+                ]);
+            }
+        }
+
         // Contoh biodata menunggu verifikasi HRD (menu Karyawan > Biodata & Pendaftaran).
         EmployeeBiodata::query()->firstOrCreate(['employee_id' => Employee::query()->where('nik', 'DEMO005')->value('id')], [
             'status' => BiodataStatus::Submitted, 'submitted_at' => now()->subHours(3), 'ktp_number' => '3603011508940003', 'birth_place' => 'Tangerang',

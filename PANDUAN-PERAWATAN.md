@@ -32,6 +32,8 @@ Semua menu di bawah ada di panel web (sidebar kiri). Kolom "Siapa" adalah peran 
 | Siapa yang menyetujui cuti/lembur/reimburse | Pengaturan → **Alur Approval** | HRD |
 | Uang makan lembur, pengali hari Minggu/libur | Pengaturan → **Aturan Lembur** | HRD |
 | Akurasi GPS absen, umur foto kunjungan, scan ganda security, hari layanan ATK | Pengaturan → **Pengaturan Umum** | HRD |
+| Upah Harian Lepas (bawaan Rp150.000/hari), hari lapor ke Finance (Kamis), hari transfer (Sabtu), sakit ber-SKD dibayar | Pengaturan → **Pengaturan Umum** | HRD |
+| Cuti/izin Harian Lepas (duka, menikah) dibayar atau tidak, lapor upah HL ke Finance | Payroll → **Rekap Harian Lepas** | HRD |
 | Kode Dok. ISO, Revisi, Tgl. Terbit form; awalan nomor pengajuan (CT, IZ, SPL, dll.) | Pengaturan → **Penomoran Dokumen** | HRD |
 | Kode Dok. form Laporan Kunjungan Teknisi (cat & tinta) | Lapangan → **Laporan Kunjungan Teknisi** → tombol **Kepala formulir** | HRD |
 | Cadangan (backup) database harian, unduh cadangan | Sistem → **Cadangan Data** | Tim IT |

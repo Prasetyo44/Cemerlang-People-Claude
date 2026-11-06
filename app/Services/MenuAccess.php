@@ -60,6 +60,7 @@ class MenuAccess
         'performance' => ['label' => 'Penilaian kinerja', 'models' => [PerformanceReview::class, KpiTemplate::class]],
         'recruitment' => ['label' => 'Rekrutmen', 'models' => [Candidate::class]],
         'security' => ['label' => 'Security: petugas, absen jaga, keluar-masuk, serah terima & kendaraan supplier', 'models' => [SecurityGuard::class, SecurityAttendance::class, GatePass::class, SecurityHandover::class, SecurityPostItem::class, SupplierVehicleCheck::class]],
+        'daily_workers' => ['label' => 'Rekap upah Harian Lepas (HL)', 'models' => []],
         'payroll' => ['label' => 'Penggajian & koreksi gaji', 'models' => [PayrollRun::class, PayrollAdjustment::class, EmployeePayrollProfile::class]],
         'payslips' => ['label' => 'Slip gaji saya', 'models' => []],
     ];

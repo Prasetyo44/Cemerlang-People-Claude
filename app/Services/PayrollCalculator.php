@@ -2,12 +2,9 @@
 
 namespace App\Services;
 
-use App\Enums\AttendanceStatus;
 use App\Enums\PayFrequency;
 use App\Enums\PayrollStatus;
-use App\Enums\RequestStatus;
 use App\Enums\TaxMethod;
-use App\Models\Attendance;
 use App\Models\Employee;
 use App\Models\EmployeePayrollProfile;
 use App\Models\OvertimeParticipant;
@@ -20,14 +17,7 @@ use App\Models\Setting;
  */
 class PayrollCalculator
 {
-    /**
-     * Status absensi yang dihitung sebagai hari kerja untuk upah Harian Lepas.
-     *
-     * @var list<AttendanceStatus>
-     */
-    public const PAID_DAY_STATUSES = [AttendanceStatus::Present, AttendanceStatus::Late, AttendanceStatus::FieldDuty];
-
-    public function __construct(private Pph21Calculator $tax) {}
+    public function __construct(private Pph21Calculator $tax, private DailyWorkerPay $dailyWorkers) {}
 
     /**
      * Mengisi bagian slip yang berasal dari sistem (data gaji, absensi, lembur), lalu menghitung ulang potongan dan total.
@@ -50,15 +40,20 @@ class PayrollCalculator
         ]);
 
         if ($run->frequency === PayFrequency::Weekly) {
-            $days = Attendance::query()
-                ->where('employee_id', $employee->id)
-                ->whereDate('work_date', '>=', $run->period_start)
-                ->whereDate('work_date', '<=', $run->period_end)
-                ->whereIn('status', self::PAID_DAY_STATUSES)
-                ->count();
+            $summary = $this->dailyWorkers->summarize($employee, $run->period_start, $run->period_end);
 
-            $line->days_worked = $days;
-            $line->base_pay = $days * $profile->daily_wage;
+            $line->days_worked = $summary['paid_days'];
+            $line->base_pay = $summary['paid_days'] * $this->dailyWorkers->wageFor($profile);
+
+            if ($profile->daily_wage === 0) {
+                $notes[] = 'Upah memakai tarif bawaan Rp'.number_format($this->dailyWorkers->defaultWage(), 0, ',', '.').'/hari.';
+            }
+
+            $dayNote = $this->dailyWorkers->note($summary);
+
+            if ($dayNote !== '') {
+                $notes[] = $dayNote;
+            }
         } else {
             $periodDays = $run->period_start->diffInDays($run->period_end) + 1;
             $from = $employee->join_date !== null && $employee->join_date->greaterThan($run->period_start) ? $employee->join_date : $run->period_start;
@@ -73,20 +68,11 @@ class PayrollCalculator
             }
         }
 
-        $overtime = OvertimeParticipant::query()
-            ->join('overtime_requests', 'overtime_requests.id', '=', 'overtime_participants.overtime_request_id')
-            ->where('overtime_participants.employee_id', $employee->id)
-            ->where('overtime_requests.status', RequestStatus::Approved)
-            ->whereNull('overtime_requests.deleted_at')
-            ->whereDate('overtime_requests.work_date', '>=', $run->period_start)
-            ->whereDate('overtime_requests.work_date', '<=', $run->period_end)
-            ->selectRaw('COALESCE(SUM(overtime_participants.paid_hours * overtime_participants.multiplier), 0) as weighted_hours')
-            ->selectRaw('COALESCE(SUM(overtime_participants.meal_allowance), 0) as meal_allowance')
-            ->first();
+        $overtime = OvertimeParticipant::totalsFor($employee->id, $run->period_start, $run->period_end);
 
-        $line->overtime_hours = round((float) $overtime->weighted_hours, 2);
+        $line->overtime_hours = $overtime['weighted_hours'];
         $line->overtime_pay = (int) round($line->overtime_hours * $profile->overtime_hourly_rate);
-        $line->meal_allowance = (int) $overtime->meal_allowance;
+        $line->meal_allowance = $overtime['meal_allowance'];
 
         if ($line->overtime_hours > 0 && $profile->overtime_hourly_rate === 0) {
             $notes[] = 'Ada lembur tetapi tarif lembur per jam belum diisi di data gaji.';

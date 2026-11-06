@@ -8,6 +8,7 @@ use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Schemas\Components\Actions;
@@ -19,7 +20,7 @@ use Filament\Support\Icons\Heroicon;
 use UnitEnum;
 
 /**
- * Batas-batas harian yang dulu tertanam di kode (akurasi GPS, umur foto kunjungan, scan ganda security, hari layanan ATK).
+ * Batas-batas harian yang dulu tertanam di kode (akurasi GPS, umur foto kunjungan, scan ganda security, hari layanan ATK, upah Harian Lepas).
  * Diubah HRD dari panel tanpa programmer.
  *
  * @property-read Schema $form
@@ -75,7 +76,11 @@ class GeneralSettings extends Page
     {
         $values = collect(array_keys(self::NUMBER_FIELDS))
             ->mapWithKeys(fn (string $key): array => [self::fieldName($key) => Setting::get($key)])
-            ->put('stationery_service_weekday', (int) Setting::get('stationery.service_weekday'));
+            ->put('stationery_service_weekday', (int) Setting::get('stationery.service_weekday'))
+            ->put('daily_worker_default_wage', (int) Setting::get('daily_worker.default_wage'))
+            ->put('daily_worker_period_start_weekday', (int) Setting::get('daily_worker.period_start_weekday'))
+            ->put('daily_worker_pay_weekday', (int) Setting::get('daily_worker.pay_weekday'))
+            ->put('daily_worker_pay_sick_with_letter', (bool) Setting::get('daily_worker.pay_sick_with_letter'));
 
         $this->form->fill($values->all());
     }
@@ -108,6 +113,25 @@ class GeneralSettings extends Page
                 Section::make('Security pihak ketiga')
                     ->columns(2)
                     ->schema([$number('security.max_accuracy_m'), $number('security.duplicate_scan_minutes')]),
+                Section::make('Upah Harian Lepas (HL)')
+                    ->description('HL dibayar per hari masuk. Hari kerja HL mengikuti shift-nya (menu Shift). Cuti/izin seperti duka atau menikah diputuskan HRD per kasus.')
+                    ->columns(2)
+                    ->schema([
+                        TextInput::make('daily_worker_default_wage')
+                            ->label('Upah per hari (bawaan)')
+                            ->helperText('Dipakai untuk HL yang upah hariannya belum diisi di Data Gaji.')
+                            ->numeric()->integer()->minValue(0)->maxValue(10_000_000)->prefix('Rp')->required(),
+                        Select::make('daily_worker_period_start_weekday')
+                            ->label('Hari lapor ke Finance (awal periode)')
+                            ->helperText('Bawaan Kamis: pagi ini HRD melaporkan Kamis–Rabu minggu lalu. Jangan diubah di tengah minggu yang sudah dibuat penggajiannya.')
+                            ->options(self::WEEKDAYS)->required(),
+                        Select::make('daily_worker_pay_weekday')
+                            ->label('Hari transfer Finance')
+                            ->helperText('Bawaan Sabtu pagi.')
+                            ->options(self::WEEKDAYS)->required(),
+                        Toggle::make('daily_worker_pay_sick_with_letter')
+                            ->label('Sakit dengan surat dokter dihitung masuk dan dibayar'),
+                    ]),
                 Section::make('Bon ATK')
                     ->columns(2)
                     ->schema([
@@ -141,6 +165,10 @@ class GeneralSettings extends Page
         }
 
         Setting::put('stationery.service_weekday', (int) $data['stationery_service_weekday']);
+        Setting::put('daily_worker.default_wage', (int) $data['daily_worker_default_wage']);
+        Setting::put('daily_worker.period_start_weekday', (int) $data['daily_worker_period_start_weekday']);
+        Setting::put('daily_worker.pay_weekday', (int) $data['daily_worker_pay_weekday']);
+        Setting::put('daily_worker.pay_sick_with_letter', (bool) $data['daily_worker_pay_sick_with_letter']);
 
         Notification::make()->title('Pengaturan disimpan dan langsung berlaku.')->success()->send();
     }

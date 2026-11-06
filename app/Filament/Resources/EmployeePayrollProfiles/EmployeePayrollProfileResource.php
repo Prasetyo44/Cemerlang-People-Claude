@@ -64,7 +64,7 @@ class EmployeePayrollProfileResource extends Resource
                     ->columnSpanFull()
                     ->schema([
                         $money('base_salary', 'Gaji pokok sebulan')->helperText('Untuk karyawan tetap/kontrak.'),
-                        $money('daily_wage', 'Upah per hari hadir')->helperText('Untuk Harian Lepas, dibayar mingguan Jumat–Kamis.'),
+                        $money('daily_wage', 'Upah per hari hadir')->helperText('Untuk Harian Lepas, dibayar mingguan. Kosong/0 = tarif bawaan di Pengaturan Umum (Rp150.000).'),
                         $money('fixed_allowance', 'Tunjangan tetap per periode'),
                         $money('overtime_hourly_rate', 'Tarif lembur per jam')->helperText('Dikali jam lembur dan pengali (misal ×2 hari Minggu).'),
                     ]),

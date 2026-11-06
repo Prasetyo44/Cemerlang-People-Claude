@@ -14,7 +14,7 @@ use Spatie\Activitylog\LogOptions;
 use Spatie\Activitylog\Traits\LogsActivity;
 
 /**
- * Satu periode penggajian (bulanan, atau mingguan Jumat–Kamis untuk Harian Lepas). Draft → dikonfirmasi Direksi → dibayar Finance.
+ * Satu periode penggajian (bulanan, atau mingguan Kamis–Rabu untuk Harian Lepas). Draft → dikonfirmasi Direksi (HL: dilaporkan HRD) → dibayar Finance.
  */
 #[Fillable([
     'code', 'frequency', 'period_start', 'period_end', 'pay_date', 'status', 'notes', 'created_by_user_id',
