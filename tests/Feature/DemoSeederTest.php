@@ -23,6 +23,7 @@ use App\Models\SecurityAttendance;
 use Database\Seeders\DatabaseSeeder;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class DemoSeederTest extends TestCase
@@ -62,5 +63,26 @@ class DemoSeederTest extends TestCase
         $this->assertSame(75_000, $ujang->overtime_pay + $ujang->meal_allowance, 'Lembur HL 3 jam × Rp20.000 + uang makan Rp15.000.');
         $this->assertStringContainsString('dibayar keputusan HRD', (string) $week->lines()->whereRelation('employee', 'nik', 'DEMO018')->sole()->calculation_note);
         $this->assertStringContainsString('menunggu keputusan HRD', (string) $week->lines()->whereRelation('employee', 'nik', 'DEMO019')->sole()->calculation_note);
+    }
+
+    /**
+     * Sabtu dan Minggu bukan hari kerja; data contoh tetap harus bisa diisi ulang di hari itu.
+     */
+    #[DataProvider('weekendMoments')]
+    public function test_demo_data_can_be_seeded_on_a_weekend(string $moment): void
+    {
+        $this->travelTo($moment);
+
+        $this->seed([DatabaseSeeder::class, DemoSeeder::class]);
+
+        $this->assertTrue(PayrollRun::query()->where('frequency', PayFrequency::Weekly)->exists());
+    }
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function weekendMoments(): array
+    {
+        return ['Sabtu siang' => ['2026-11-07 12:30:00'], 'Minggu pagi' => ['2026-11-08 09:00:00']];
     }
 }

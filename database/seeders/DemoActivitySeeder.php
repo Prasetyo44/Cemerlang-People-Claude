@@ -249,8 +249,12 @@ class DemoActivitySeeder extends Seeder
             'Acara keluarga di kampung', $staffQc->user,
         );
         $staffHrd = $person('DEMO007');
+        $sickDay = $now->startOfDay();
+        while (! $calendar->isWorkDay($staffHrd, $sickDay)) {
+            $sickDay = $sickDay->subDay();
+        }
         $requests->submitAbsence(
-            $staffHrd, LeaveType::query()->where('code', 'SK')->sole(), $now->startOfDay(), $now->startOfDay(),
+            $staffHrd, LeaveType::query()->where('code', 'SK')->sole(), $sickDay, $sickDay,
             'Demam, istirahat sesuai surat dokter', $staffHrd->user, [UploadedFile::fake()->image('surat-dokter.jpg', 600, 800)],
         );
         $requests->submitCorrection(
