@@ -29,12 +29,14 @@ use App\Models\Branch;
 use App\Models\Employee;
 use App\Models\EmployeeRequest;
 use App\Models\GuestVisit;
+use App\Models\Holiday;
 use App\Models\InventoryItem;
 use App\Models\KpiTemplate;
 use App\Models\LeaveType;
 use App\Models\OvertimeRequest;
 use App\Models\OvertimeType;
 use App\Models\PayrollRun;
+use App\Models\Reimbursement;
 use App\Models\RepairTicket;
 use App\Models\SecurityGuard;
 use App\Models\SecurityHandover;
@@ -190,6 +192,7 @@ class DemoActivitySeeder extends Seeder
             CarbonImmutable::setTestNow($now);
 
             if (! PayrollRun::query()->exists()) {
+                $this->paidPayrolls($payroll, $person, $now, $dailyWorkerWeek);
                 $payroll->create(PayFrequency::Monthly, $lastMonth, $lastMonth->endOfMonth()->startOfDay(), $lastMonth->endOfMonth()->startOfDay(), $person('DEMO002')->user);
                 // Upah HL minggu lalu dibuat HRD (draft): Wawan masih menunggu keputusan HRD, jadi belum bisa dilaporkan ke Finance.
                 $hlDays = app(DailyWorkerPay::class);
@@ -203,6 +206,10 @@ class DemoActivitySeeder extends Seeder
             $letters = app(HrLetterService::class);
             $letters->issue(['type' => 'keterangan_kerja', 'employee_id' => $person('DEMO005')->id, 'issued_on' => $now->toDateString(), 'subject' => 'pengajuan KPR di Bank BCA', 'signer_employee_id' => $person('DEMO006')->id], $person('DEMO006')->user);
             $letters->issue(['type' => 'sp1', 'employee_id' => $person('DEMO010')->id, 'issued_on' => $now->subDays(10)->toDateString(), 'subject' => 'Terlambat masuk kerja 6 kali dalam satu bulan tanpa alasan yang dapat diterima.', 'reference' => 'Peraturan Perusahaan Pasal 12', 'signer_employee_id' => $person('DEMO006')->id], $person('DEMO006')->user);
+            $this->paidReimbursement($reimbursements, $person, $now);
+            foreach (['2026-12-25' => 'Hari Raya Natal', '2027-01-01' => 'Tahun Baru 2027 Masehi'] as $date => $name) {
+                Holiday::query()->firstOrCreate(['date' => $date], ['name' => $name]);
+            }
             $periodLocks->close($now->subMonthsNoOverflow(2)->startOfMonth(), 'Rekap absensi sudah dicek dan gaji sudah dibayar.', $person('DEMO006')->user);
         } finally {
             CarbonImmutable::setTestNow();
@@ -354,9 +361,50 @@ class DemoActivitySeeder extends Seeder
     }
 
     /**
+     * Contoh gaji yang sudah selesai: gaji bulanan dua bulan lalu dan upah HL dua minggu lalu sudah dikonfirmasi lalu ditransfer Finance,
+     * supaya menu Slip Gaji Saya, slip di HP, file transfer BCA, dan 1721-A1 langsung berisi.
+     *
+     * @param  callable(string): Employee  $person
+     */
+    private function paidPayrolls(PayrollService $payroll, callable $person, CarbonImmutable $now, CarbonImmutable $dailyWorkerWeek): void
+    {
+        $director = $person('DEMO002')->user;
+        $finance = $person('DEMO009')->user;
+        $month = $now->subMonthsNoOverflow(2)->startOfMonth();
+        $monthly = $payroll->create(PayFrequency::Monthly, $month, $month->endOfMonth()->startOfDay(), $month->endOfMonth()->startOfDay(), $director);
+        $payroll->finalize($monthly, $director);
+        $payroll->markPaid($monthly, $finance, $month->endOfMonth()->startOfDay(), 'KlikBCA Bisnis '.$month->format('m/Y'));
+
+        $hlDays = app(DailyWorkerPay::class);
+        $week = $dailyWorkerWeek->subWeek();
+        $weekly = $payroll->create(PayFrequency::Weekly, $week, $hlDays->periodEnd($week), $hlDays->payDateFor($hlDays->periodEnd($week)), $person('DEMO006')->user);
+        $payroll->finalize($weekly, $person('DEMO006')->user);
+        $payroll->markPaid($weekly, $finance, $hlDays->payDateFor($hlDays->periodEnd($week)), 'Transfer upah HL '.$week->format('d/m'));
+    }
+
+    /**
+     * Contoh reimbursement yang sudah disetujui lengkap dan sudah dicairkan Finance.
+     *
+     * @param  callable(string): Employee  $person
+     */
+    private function paidReimbursement(ReimbursementService $reimbursements, callable $person, CarbonImmutable $now): void
+    {
+        $technician = $person('DEMO015');
+        $claim = $reimbursements->submit($technician, $technician->user, 'Tol dan parkir kunjungan servis mesin di Bekasi', [
+            ['expense_date' => $now->subDays(9)->toDateString(), 'description' => 'Tol Tangerang–Bekasi PP', 'amount' => 86_000, 'receipts' => [UploadedFile::fake()->image('struk-tol.jpg', 600, 800)]],
+            ['expense_date' => $now->subDays(9)->toDateString(), 'description' => 'Parkir pabrik pelanggan', 'amount' => 10_000, 'receipts' => [UploadedFile::fake()->image('karcis-parkir.jpg', 600, 800)]],
+        ]);
+        $this->approveAll($claim);
+
+        if ($claim->refresh()->status === RequestStatus::Approved) {
+            $reimbursements->markPaid(collect([$claim]), $person('DEMO009')->user, $now->subDays(2)->startOfDay(), 'transfer', 'BCA-REIMB-0007');
+        }
+    }
+
+    /**
      * Menyetujui semua tahap approval dengan siapa pun yang berhak di tiap tahap.
      */
-    private function approveAll(EmployeeRequest|OvertimeRequest $subject): void
+    private function approveAll(EmployeeRequest|OvertimeRequest|Reimbursement $subject): void
     {
         $workflow = app(ApprovalWorkflow::class);
         $users = User::query()->where('is_active', true)->with('employee')->get();

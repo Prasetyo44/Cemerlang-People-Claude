@@ -68,7 +68,7 @@ class ReportExportTest extends TestCase
         $this->assertCount(6, $overtime['Detail'], 'Lima contoh lembur yang disetujui (biasa, Minggu, HL, cuci jerigen, spray); SPL yang masih menunggu belum masuk laporan.');
         $this->assertSame('Agus Salim', $reimbursement['Reimbursement'][1][3]);
         $this->assertSame(155000, $reimbursement['Reimbursement'][1][6]);
-        $this->assertCount(3, $reimbursement['Rincian Nota']);
+        $this->assertCount(5, $reimbursement['Rincian Nota'], 'Bensin + parkir Agus, tol + parkir Bayu (sudah dicairkan).');
     }
 
     public function test_written_file_is_a_valid_workbook(): void

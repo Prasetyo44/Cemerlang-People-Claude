@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Enums\CandidateStage;
 use App\Enums\PayFrequency;
+use App\Enums\PayrollStatus;
 use App\Enums\PerformanceReviewStatus;
 use App\Enums\PurchaseStatus;
 use App\Enums\RepairTicketStatus;
@@ -13,11 +14,11 @@ use App\Models\Candidate;
 use App\Models\CollectiveLeave;
 use App\Models\InventoryLoan;
 use App\Models\OvertimeRequest;
-use App\Models\PayrollLine;
 use App\Models\PayrollRun;
 use App\Models\PerformanceReview;
 use App\Models\PeriodLock;
 use App\Models\PurchaseRequest;
+use App\Models\Reimbursement;
 use App\Models\RepairTicket;
 use App\Models\SecurityAttendance;
 use Database\Seeders\DatabaseSeeder;
@@ -49,14 +50,19 @@ class DemoSeederTest extends TestCase
         $this->assertSame([CandidateStage::Applied, CandidateStage::Interview, CandidateStage::Hired, CandidateStage::Rejected], Candidate::query()->orderBy('id')->pluck('stage')->all());
         $this->assertSame(6, SecurityAttendance::query()->whereRelation('securityGuard', 'guard_code', 'GAS-0145')->whereNotNull('check_out_at')->count(), 'Jaga malam dari scan mesin tercatat utuh.');
         $this->assertSame(1, SecurityAttendance::query()->where('late_minutes', 22)->count());
-        $this->assertSame(120_000, PayrollLine::query()->whereRelation('employee', 'nik', 'DEMO005')->sole()->adjustment_addition, 'Gaji susulan masuk draft gaji bulan lalu.');
+        $draft = PayrollRun::query()->where('frequency', PayFrequency::Monthly)->where('status', PayrollStatus::Draft)->sole();
+        $this->assertSame(120_000, $draft->lines()->whereRelation('employee', 'nik', 'DEMO005')->sole()->adjustment_addition, 'Gaji susulan masuk draft gaji bulan lalu.');
         $this->assertTrue(PeriodLock::query()->sole()->is_closed);
 
-        $joko = PayrollLine::query()->whereRelation('employee', 'nik', 'DEMO005')->sole();
+        $joko = $draft->lines()->whereRelation('employee', 'nik', 'DEMO005')->sole();
         $this->assertSame(11.0, $joko->overtime_hours, 'Contoh lembur bulan lalu: 3 jam hari kerja + hari Minggu (5 jam dipotong istirahat 1 jam) ×2.');
         $this->assertSame(30_000, $joko->meal_allowance, 'Uang makan Rp15.000 untuk tiap lembur minimal 3 jam.');
 
-        $week = PayrollRun::query()->where('frequency', PayFrequency::Weekly)->sole();
+        $paid = PayrollRun::query()->where('status', PayrollStatus::Paid)->orderBy('frequency')->get();
+        $this->assertSame(['2026-08-01', '2026-10-15'], $paid->map(fn (PayrollRun $run): string => $run->period_start->toDateString())->all(), 'Contoh gaji bulanan dan upah HL yang sudah ditransfer.');
+        $this->assertSame([RequestStatus::Pending, RequestStatus::Approved], Reimbursement::query()->orderBy('id')->pluck('status')->all());
+
+        $week = PayrollRun::query()->where('frequency', PayFrequency::Weekly)->where('status', PayrollStatus::Draft)->sole();
         $this->assertSame(['2026-10-22', '2026-10-28', '2026-10-31'], [$week->period_start->toDateString(), $week->period_end->toDateString(), $week->pay_date->toDateString()]);
         $ujang = $week->lines()->whereRelation('employee', 'nik', 'DEMO017')->sole();
         $this->assertStringContainsString('Sakit dengan surat dokter 1 hari dibayar', (string) $ujang->calculation_note);
