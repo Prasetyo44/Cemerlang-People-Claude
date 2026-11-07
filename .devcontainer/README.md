@@ -56,6 +56,18 @@ Karyawan **DEMO013** (Rizky Ramadhan) dan **DEMO014** (Putri Ayu) belum punya ak
 3. Pasang APK uji coba di HP, ketuk **Server: ...** di bawah tombol Masuk, tempel alamat tadi, lalu **Simpan**.
 4. Login dengan NIK, misalnya `DEMO008` untuk mencoba absen GPS dan kunjungan.
 
+## Memperbarui ke versi terbaru
+
+Di terminal, jalankan satu perintah ini (ganti `nama-branch` bila diminta pindah branch, atau hapus untuk branch yang sedang dipakai):
+
+```
+bash .devcontainer/perbarui.sh nama-branch
+```
+
+Perintah ini mengambil kode terbaru, mengisi ulang data contoh, lalu menyalakan web lagi dalam mode cepat.
+
+Bila web masih terasa lambat, pilih wilayah Codespace terdekat: github.com → Settings → Codespaces → **Region** → *Southeast Asia*, lalu buat Codespace baru.
+
 ## Mengulang dari awal
 
 Jalankan di terminal: `php artisan migrate:fresh --seed`

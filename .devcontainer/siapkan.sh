@@ -26,6 +26,14 @@ if ! has_extension intl || ! has_extension zip || ! has_extension gd || ! has_ex
     "${php_sudo[@]}" docker-php-ext-install -j"$(nproc)" intl zip gd bcmath > /dev/null
 fi
 
+# OPcache (opsional, membuat web jauh lebih cepat). Bila gagal dipasang, aplikasi tetap jalan seperti biasa.
+if ! has_extension "Zend OPcache"; then
+    echo "-- Mengaktifkan OPcache supaya web lebih cepat..."
+    sudo env "PHP_INI_DIR=${PHP_INI_DIR:-/usr/local/etc/php}" docker-php-ext-enable opcache > /dev/null 2>&1 \
+        || sudo env "PHP_INI_DIR=${PHP_INI_DIR:-/usr/local/etc/php}" docker-php-ext-install opcache > /dev/null 2>&1 \
+        || echo "Peringatan: OPcache tidak bisa diaktifkan, web tetap berjalan tetapi sedikit lebih lambat."
+fi
+
 for extension in intl zip gd bcmath; do
     if ! has_extension "$extension"; then
         echo "GAGAL: ekstensi PHP $extension belum terpasang. Kirim screenshot terminal ini ke Claude."
@@ -55,6 +63,13 @@ fi
 set_env APP_ENV local
 set_env APP_DEBUG false
 set_env QUEUE_CONNECTION sync
+# Supaya web cepat: SQLite mode WAL (banyak permintaan sekaligus tidak saling menunggu), sesi & cache di file, catatan log seperlunya.
+set_env DB_JOURNAL_MODE wal
+set_env DB_BUSY_TIMEOUT 5000
+set_env DB_SYNCHRONOUS normal
+set_env SESSION_DRIVER file
+set_env CACHE_STORE file
+set_env LOG_LEVEL warning
 set_env TRUSTED_PROXIES '*'
 
 echo "-- Membuat database berisi data contoh..."
@@ -63,3 +78,8 @@ php artisan migrate:fresh --seed --force
 php artisan storage:link --force > /dev/null 2>&1 || true
 php artisan optimize:clear > /dev/null
 echo "== Persiapan selesai. =="
+
+# Nyalakan (ulang) web dengan kode dan data terbaru.
+if [ "${SIAPKAN_TANPA_JALANKAN:-0}" != "1" ]; then
+    SIAPKAN_TANPA_JALANKAN=1 bash .devcontainer/jalankan.sh
+fi

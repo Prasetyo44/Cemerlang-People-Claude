@@ -5,10 +5,12 @@ namespace Tests\Feature;
 use App\Enums\ApprovalStepStatus;
 use App\Enums\ApproverType;
 use App\Enums\AttendanceStatus;
+use App\Enums\LeaveCategory;
 use App\Enums\PositionLevel;
 use App\Enums\RequestKind;
 use App\Enums\RequestStatus;
 use App\Exceptions\BusinessRuleException;
+use App\Filament\Resources\EmployeeRequests\Pages\ListEmployeeRequests;
 use App\Models\ApprovalRule;
 use App\Models\Attendance;
 use App\Models\Department;
@@ -28,6 +30,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
+use Livewire\Livewire;
 use Tests\TestCase;
 
 class ApprovalFlowTest extends TestCase
@@ -149,6 +152,33 @@ class ApprovalFlowTest extends TestCase
         $this->assertCount(0, $request->approvalSteps);
         $this->assertCount(1, $request->attachments);
         $this->assertSame(2, Attendance::where('employee_id', $this->staff->id)->where('status', AttendanceStatus::Sick)->count());
+    }
+
+    public function test_web_form_asks_for_a_photo_only_for_sick_leave_and_always_needs_a_reason(): void
+    {
+        $fieldDuty = LeaveType::factory()->create(['name' => 'Dinas Luar Kantor', 'category' => LeaveCategory::FieldDuty, 'deducts_balance' => false]);
+        $sick = LeaveType::factory()->sick()->create();
+
+        Livewire::actingAs($this->staff->user)->test(ListEmployeeRequests::class)
+            ->mountAction('submitAbsence')
+            ->setActionData(['leave_type_id' => $fieldDuty->id])
+            ->assertFormFieldHidden('attachments')
+            ->setActionData(['leave_type_id' => $fieldDuty->id, 'start_date' => '2026-11-03', 'end_date' => '2026-11-03', 'reason' => ''])
+            ->callMountedAction()
+            ->assertHasActionErrors(['reason' => 'required']);
+
+        Livewire::actingAs($this->staff->user)->test(ListEmployeeRequests::class)
+            ->callAction('submitAbsence', ['leave_type_id' => $fieldDuty->id, 'start_date' => '2026-11-03', 'end_date' => '2026-11-03', 'reason' => 'Kunjungan pabrik pelanggan di Cikarang'])
+            ->assertHasNoActionErrors();
+        $this->assertSame(0, $this->staff->requests()->sole()->attachments()->count(), 'Dinas luar tidak perlu lampiran.');
+
+        Livewire::actingAs($this->staff->user)->test(ListEmployeeRequests::class)
+            ->mountAction('submitAbsence')
+            ->setActionData(['leave_type_id' => $sick->id])
+            ->assertFormFieldVisible('attachments')
+            ->setActionData(['leave_type_id' => $sick->id, 'start_date' => '2026-11-04', 'end_date' => '2026-11-04', 'reason' => 'Demam'])
+            ->callMountedAction()
+            ->assertHasActionErrors(['attachments' => 'required']);
     }
 
     public function test_rejection_stops_the_flow_and_requires_a_reason(): void
