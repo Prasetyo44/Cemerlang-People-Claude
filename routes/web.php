@@ -8,6 +8,7 @@ use App\Http\Controllers\EmployeeRequestPrintController;
 use App\Http\Controllers\GuestVisitFormController;
 use App\Http\Controllers\HrLetterPrintController;
 use App\Http\Controllers\OvertimePrintController;
+use App\Http\Controllers\OvertimeRecapPrintController;
 use App\Http\Controllers\PayslipPrintController;
 use App\Http\Controllers\ReimbursementPrintController;
 use App\Http\Controllers\TechnicianReportPrintController;
@@ -26,6 +27,10 @@ Route::get('reimbursement/{reimbursement}/cetak', ReimbursementPrintController::
 Route::get('slip-gaji/{payrollLine}/cetak', PayslipPrintController::class)
     ->middleware('auth')
     ->name('payslips.print');
+
+Route::get('rekap-lembur/cetak', OvertimeRecapPrintController::class)
+    ->middleware('auth')
+    ->name('overtime-recap.print');
 
 Route::get('lembur/{overtimeRequest}/cetak', OvertimePrintController::class)
     ->middleware('auth')

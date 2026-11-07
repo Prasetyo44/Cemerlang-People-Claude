@@ -5,12 +5,10 @@ namespace App\Services;
 use App\Enums\AttendanceStatus;
 use App\Enums\LeaveCategory;
 use App\Enums\RequestKind;
-use App\Enums\RequestStatus;
 use App\Models\Attendance;
 use App\Models\Employee;
 use App\Models\EmployeeRequest;
 use App\Models\LeaveBalance;
-use App\Models\OvertimeParticipant;
 use App\Models\Reimbursement;
 use App\Models\SecurityAttendance;
 use Carbon\CarbonImmutable;
@@ -48,7 +46,7 @@ class ReportExport
         'libur' => 'L',
     ];
 
-    public function __construct(private XlsxWriter $writer, private WorkCalendar $calendar) {}
+    public function __construct(private XlsxWriter $writer, private WorkCalendar $calendar, private OvertimeCostReport $overtimeCosts) {}
 
     /**
      * @return array<string, string>
@@ -58,7 +56,7 @@ class ReportExport
         return [
             self::ATTENDANCE => 'Rekap kehadiran',
             self::LEAVE => 'Cuti, izin, sakit & saldo cuti',
-            self::OVERTIME => 'Lembur & uang makan',
+            self::OVERTIME => 'Lembur, uang makan & biaya lembur',
             self::REIMBURSEMENT => 'Reimbursement',
             self::SECURITY => 'Absensi security pihak ketiga',
         ];
@@ -213,39 +211,30 @@ class ReportExport
      */
     private function overtime(CarbonImmutable $start, CarbonImmutable $end, ?int $departmentId): array
     {
-        $participants = OvertimeParticipant::query()
-            ->join('overtime_requests', 'overtime_requests.id', '=', 'overtime_participants.overtime_request_id')
-            ->where('overtime_requests.status', RequestStatus::Approved)
-            ->whereNull('overtime_requests.deleted_at')
-            ->whereDate('overtime_requests.work_date', '>=', $start)
-            ->whereDate('overtime_requests.work_date', '<=', $end)
-            ->when($departmentId !== null, fn (Builder $query) => $query->whereHas('employee', fn (Builder $query) => $query->where('department_id', $departmentId)))
-            ->orderBy('overtime_requests.work_date')
-            ->select('overtime_participants.*')
-            ->with(['employee.department', 'overtimeRequest'])
-            ->get();
+        $participants = $this->overtimeCosts->participants($start, $end, $departmentId);
 
-        $detail = [['Tanggal', 'No. SPL', 'NIK', 'Nama', 'Departemen', 'Jenis', 'Pekerjaan', 'Menit aktual', 'Jam dibayar', 'Pengali', 'Uang makan', 'Hasil', 'Catatan']];
+        $detail = [['Tanggal', 'No. SPL', 'NIK', 'Nama', 'Departemen', 'Waktu', 'Jenis lembur', 'Pekerjaan', 'Menit aktual', 'Jam dibayar', 'Pengali', 'Tarif', 'Hasil borongan', 'Upah lembur', 'Uang makan', 'Total biaya', 'Hasil', 'Catatan']];
 
         foreach ($participants as $participant) {
             $request = $participant->overtimeRequest;
+            $cost = $this->overtimeCosts->costFor($participant);
             $detail[] = [
                 $request->work_date->format('d/m/Y'), $request->code, $participant->employee->nik, $participant->employee->name,
-                $participant->employee->department?->name, $request->timing->getLabel(), $request->work_description,
-                $participant->actual_minutes, $participant->paid_hours, $participant->multiplier, $participant->meal_allowance,
+                $participant->employee->department?->name, $request->timing->getLabel(), $cost['type'], $request->work_description,
+                $participant->actual_minutes, $participant->paid_hours, $participant->multiplier, $cost['tariff'],
+                $participant->quantity !== null ? (float) $participant->quantity : null, $cost['pay'], $cost['meal'], $cost['total'],
                 $participant->result?->getLabel(), $participant->calculation_note,
             ];
         }
 
-        $perEmployee = [['NIK', 'Nama', 'Departemen', 'Jumlah SPL', 'Total menit', 'Total jam dibayar', 'Total uang makan']];
+        $perEmployee = [['NIK', 'Nama', 'Departemen', 'Jumlah SPL', 'Total menit', 'Total jam dibayar', 'Total upah lembur', 'Total uang makan', 'Total biaya lembur']];
 
-        foreach ($participants->groupBy('employee_id') as $rows) {
-            $employee = $rows->first()->employee;
-            $perEmployee[] = [
-                $employee->nik, $employee->name, $employee->department?->name, $rows->count(),
-                (int) $rows->sum('actual_minutes'), (int) $rows->sum('paid_hours'), (int) $rows->sum('meal_allowance'),
-            ];
+        foreach ($this->overtimeCosts->perEmployee($participants) as $row) {
+            $perEmployee[] = [$row['nik'], $row['name'], $row['department'], $row['count'], $row['minutes'], $row['hours'], $row['pay'], $row['meal'], $row['total']];
         }
+
+        $totals = $this->overtimeCosts->totals($participants);
+        $perEmployee[] = ['', 'TOTAL', '', $totals['count'], $totals['minutes'], $totals['hours'], $totals['pay'], $totals['meal'], $totals['total']];
 
         return ['Per Karyawan' => $perEmployee, 'Detail' => $detail];
     }
