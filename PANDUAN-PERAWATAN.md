@@ -60,6 +60,7 @@ Semua menu di bawah ada di panel web (sidebar kiri). Kolom "Siapa" adalah peran 
 | Laporan iuran BPJS bulanan (Kesehatan & Ketenagakerjaan) untuk dicocokkan dengan EDABU dan SIPP | Payroll → **Penggajian** → buka periode bulanan → tombol **Laporan BPJS** (nomor kartu BPJS diambil dari Biodata Karyawan) | Direksi, Finance |
 | Membayar THR bersama gaji | Payroll → **Penggajian** → buka periode → tombol **Tambah THR** | Direksi |
 | Menambah/mengurangi THR tiap karyawan, pengali (misal 1,5 bulan untuk semua), atau kembali ke hitungan sistem | Payroll → **THR** | Direksi |
+| Melihat ringkasan perusahaan sebulan (jumlah karyawan, kehadiran & keterlambatan per departemen, biaya gaji, lembur, BPJS, kontrak yang akan habis, rekrutmen, karyawan keluar) | **Dasbor Direksi** (menu paling atas) → pilih bulan | Direksi (hanya lihat) |
 | Gaji pokok, tunjangan, rekening karyawan | Payroll → **Data Gaji** | Direksi |
 | Mengunci absensi bulan lalu agar tidak berubah | Absensi → **Tutup Periode** | HRD |
 | Mesin absensi kantor (Magic Fiface) | Sistem → **Mesin Absensi** | Tim IT |

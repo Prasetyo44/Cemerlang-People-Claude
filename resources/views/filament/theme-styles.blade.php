@@ -196,6 +196,11 @@
     .cp-tax-table .cp-tax-name { white-space: nowrap; }
     .cp-tax-note { display: block; min-width: 12rem; font-size: .8rem; line-height: 1.35; color: var(--warning-700, #b45309); }
     .cp-tax-table .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .cp-dash-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.5rem; }
+    .cp-dash-bars { display: flex; align-items: flex-end; gap: .75rem; height: 12rem; }
+    .cp-dash-bar { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: .3rem; height: 100%; font-size: .75rem; text-align: center; }
+    .cp-dash-bar-fill { width: 100%; max-width: 3rem; border-radius: .6rem .6rem .2rem .2rem; background: var(--cp-gold, #c9a227); }
+    .cp-dash-bar-value { font-variant-numeric: tabular-nums; white-space: nowrap; }
     .cp-guard-actions { margin-top: 1.5rem; }
     .cp-full { width: 100%; justify-content: center; padding-block: .875rem; }
     .cp-error { margin-top: .75rem; font-size: .875rem; color: var(--danger-600); }
