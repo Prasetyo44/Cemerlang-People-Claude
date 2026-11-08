@@ -13,6 +13,7 @@ use App\Models\Employee;
 use App\Models\EmployeePayrollProfile;
 use App\Models\PayrollLine;
 use App\Models\PayrollRun;
+use App\Models\Setting;
 use App\Models\User;
 use App\Notifications\ActivityNotice;
 use Carbon\CarbonImmutable;
@@ -140,7 +141,46 @@ class PayrollService
     }
 
     /**
-     * @param  array{base_pay?: int, extra_allowance?: int, extra_allowance_note?: string|null, deduction?: int, deduction_note?: string|null, cooperative_deduction?: int, pph21_override?: int|null}  $data
+     * Menandai periode ini membayar THR hari raya (atau membatalkannya bila tanggal kosong), lalu menghitung ulang semua slip.
+     *
+     * @return string|null Peringatan bila tanggal bayar terlalu dekat dengan hari raya
+     */
+    public function setHoliday(PayrollRun $run, ?string $holidayName, ?CarbonImmutable $holidayDate, User $actor): ?string
+    {
+        $this->ensureCanManage($actor, $run->frequency);
+        $this->ensureDraft($run);
+
+        $holidayName = trim((string) $holidayName);
+
+        if ($holidayDate !== null && $holidayName === '') {
+            throw new BusinessRuleException('Isi nama hari raya untuk THR.');
+        }
+
+        if ($holidayDate !== null && ($holidayDate->lessThan($run->period_start) || $holidayDate->greaterThan($run->period_start->addMonths(3)))) {
+            throw new BusinessRuleException('Tanggal hari raya harus di dalam periode gaji ini atau paling lama 3 bulan setelahnya.');
+        }
+
+        DB::transaction(function () use ($run, $holidayName, $holidayDate, $actor): void {
+            $run->update(['holiday_name' => $holidayDate === null ? null : $holidayName, 'holiday_date' => $holidayDate]);
+
+            if ($holidayDate === null) {
+                $run->lines()->update(['holiday_bonus_override' => null]);
+            }
+
+            $this->generate($run, $actor);
+        });
+
+        $daysBefore = (int) Setting::get('thr.days_before_holiday');
+
+        if ($holidayDate !== null && $run->pay_date->greaterThan($holidayDate->subDays($daysBefore))) {
+            return "Tanggal bayar {$run->pay_date->translatedFormat('j F Y')} kurang dari {$daysBefore} hari sebelum {$holidayName}. THR wajib dibayar paling lambat {$daysBefore} hari sebelum hari raya.";
+        }
+
+        return null;
+    }
+
+    /**
+     * @param  array{base_pay?: int, extra_allowance?: int, extra_allowance_note?: string|null, deduction?: int, deduction_note?: string|null, cooperative_deduction?: int, pph21_override?: int|null, holiday_bonus_override?: int|null}  $data
      */
     public function updateLine(PayrollLine $line, array $data, User $actor): PayrollLine
     {
@@ -151,8 +191,15 @@ class PayrollService
             throw new BusinessRuleException('Anda tidak dapat mengubah slip gaji Anda sendiri. Minta Direksi lain.');
         }
 
-        $line->fill(collect($data)->only(['base_pay', 'extra_allowance', 'extra_allowance_note', 'deduction', 'deduction_note', 'cooperative_deduction', 'pph21_override'])->all());
-        $this->calculator->recalculate($line, $line->payrollRun);
+        $line->fill(collect($data)->only(['base_pay', 'extra_allowance', 'extra_allowance_note', 'deduction', 'deduction_note', 'cooperative_deduction', 'pph21_override', 'holiday_bonus_override'])->all());
+        $notes = [];
+        $profile = $line->employee->payrollProfile;
+
+        if ($profile !== null) {
+            $this->calculator->applyHolidayBonus($line, $line->payrollRun, $line->employee, $profile, $notes);
+        }
+
+        $this->calculator->recalculate($line, $line->payrollRun, $profile, $notes);
         $line->save();
 
         return $line;

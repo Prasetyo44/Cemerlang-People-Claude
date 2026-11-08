@@ -10,6 +10,7 @@ use App\Models\PayrollLine;
 use App\Models\PayrollRun;
 use App\Models\User;
 use App\Services\DailyWorkerPay;
+use App\Services\HolidayBonusCalculator;
 use App\Services\PayrollAdjustmentService;
 use App\Services\PayrollExport;
 use App\Services\PayrollService;
@@ -120,6 +121,51 @@ class PayrollActions
             });
     }
 
+    /**
+     * THR keagamaan dibayar bersama periode ini: sistem menghitung THR tiap slip dari masa kerja dan upah.
+     */
+    public static function holidayBonus(): Action
+    {
+        return Action::make('holidayBonus')
+            ->label(fn (PayrollRun $record): string => $record->holiday_date === null ? 'Tambah THR' : 'Atur THR')
+            ->icon(Heroicon::OutlinedGift)
+            ->color('gray')
+            ->visible(fn (PayrollRun $record): bool => $record->isDraft() && PayrollService::canManage(self::user(), $record->frequency))
+            ->modalHeading('THR keagamaan')
+            ->modalDescription('THR dihitung otomatis per slip: masa kerja 12 bulan atau lebih = 1 bulan upah (gaji pokok + tunjangan tetap), 1–11 bulan = proporsional, '
+                .'Harian Lepas = total upah 12 bulan terakhir ÷ 12. Nominal per orang bisa diubah lewat tombol Ubah di slip. Kosongkan tanggal untuk membatalkan THR.')
+            ->fillForm(fn (PayrollRun $record): array => [
+                'holiday_name' => $record->holiday_name ?? HolidayBonusCalculator::HOLIDAYS[0],
+                'holiday_date' => $record->holiday_date?->toDateString(),
+            ])
+            ->schema([
+                TextInput::make('holiday_name')->label('Hari raya')->datalist(HolidayBonusCalculator::HOLIDAYS)->maxLength(60)
+                    ->helperText('Biasanya semua karyawan menerima THR menjelang Idul Fitri.'),
+                DatePicker::make('holiday_date')->label('Tanggal hari raya')
+                    ->helperText('Masa kerja dihitung sampai tanggal ini.'),
+            ])
+            ->action(function (PayrollRun $record, array $data): void {
+                $warning = app(PayrollService::class)->setHoliday(
+                    $record,
+                    $data['holiday_name'] ?? null,
+                    filled($data['holiday_date'] ?? null) ? CarbonImmutable::parse($data['holiday_date']) : null,
+                    self::user(),
+                );
+
+                $record->refresh();
+                $total = (int) $record->lines()->sum('holiday_bonus');
+                $notification = Notification::make()
+                    ->title($record->holiday_date === null ? 'THR dibatalkan dari periode ini.' : "THR {$record->holiday_name} dihitung: total Rp".number_format($total, 0, ',', '.').'.')
+                    ->success();
+
+                if ($warning !== null) {
+                    $notification->body($warning)->warning()->persistent();
+                }
+
+                $notification->send();
+            });
+    }
+
     public static function editLine(): Action
     {
         return Action::make('editLine')
@@ -129,11 +175,16 @@ class PayrollActions
                 && PayrollService::canManage(self::user(), $record->payrollRun->frequency)
                 && $record->employee_id !== self::user()->employee?->id)
             ->modalHeading(fn (PayrollLine $record): string => "Slip {$record->employee_name}")
-            ->fillForm(fn (PayrollLine $record): array => $record->only(['base_pay', 'extra_allowance', 'extra_allowance_note', 'deduction', 'deduction_note', 'cooperative_deduction', 'pph21_override']))
+            ->fillForm(fn (PayrollLine $record): array => $record->only(['base_pay', 'extra_allowance', 'extra_allowance_note', 'deduction', 'deduction_note', 'cooperative_deduction', 'pph21_override', 'holiday_bonus_override']))
             ->schema([
                 TextInput::make('base_pay')->label('Gaji pokok / upah periode ini')->numeric()->minValue(0)->prefix('Rp')->required(),
                 TextInput::make('extra_allowance')->label('Tunjangan lain')->numeric()->minValue(0)->prefix('Rp')->required(),
                 TextInput::make('extra_allowance_note')->label('Keterangan tunjangan lain')->maxLength(255),
+                TextInput::make('holiday_bonus_override')
+                    ->label(fn (PayrollLine $record): string => "THR {$record->payrollRun->holiday_name} (manual)")
+                    ->numeric()->minValue(0)->prefix('Rp')
+                    ->helperText(fn (PayrollLine $record): string => 'Kosongkan agar THR dihitung sistem (sekarang Rp'.number_format($record->holiday_bonus, 0, ',', '.').'). Isi 0 bila karyawan ini tidak menerima THR di periode ini.')
+                    ->visible(fn (PayrollLine $record): bool => $record->payrollRun->holiday_date !== null),
                 TextInput::make('deduction')->label('Potongan')->numeric()->minValue(0)->prefix('Rp')->required(),
                 TextInput::make('deduction_note')->label('Keterangan potongan')->maxLength(255),
                 TextInput::make('cooperative_deduction')->label('Potongan koperasi')->numeric()->minValue(0)->prefix('Rp')->required(),
@@ -142,6 +193,7 @@ class PayrollActions
             ])
             ->action(function (PayrollLine $record, array $data): void {
                 $data['pph21_override'] = filled($data['pph21_override'] ?? null) ? (int) $data['pph21_override'] : null;
+                $data['holiday_bonus_override'] = filled($data['holiday_bonus_override'] ?? null) ? (int) $data['holiday_bonus_override'] : null;
 
                 foreach (['base_pay', 'extra_allowance', 'deduction', 'cooperative_deduction'] as $key) {
                     $data[$key] = (int) $data[$key];

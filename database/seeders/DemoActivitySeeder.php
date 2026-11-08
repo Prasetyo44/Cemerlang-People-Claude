@@ -193,7 +193,8 @@ class DemoActivitySeeder extends Seeder
 
             if (! PayrollRun::query()->exists()) {
                 $this->paidPayrolls($payroll, $person, $now, $dailyWorkerWeek);
-                $payroll->create(PayFrequency::Monthly, $lastMonth, $lastMonth->endOfMonth()->startOfDay(), $lastMonth->endOfMonth()->startOfDay(), $person('DEMO002')->user);
+                $draft = $payroll->create(PayFrequency::Monthly, $lastMonth, $lastMonth->endOfMonth()->startOfDay(), $lastMonth->endOfMonth()->startOfDay(), $person('DEMO002')->user);
+                $this->holidayBonusExample($payroll, $draft, $person('DEMO002')->user);
                 // Upah HL minggu lalu dibuat HRD (draft): Wawan masih menunggu keputusan HRD, jadi belum bisa dilaporkan ke Finance.
                 $hlDays = app(DailyWorkerPay::class);
                 $payroll->create(PayFrequency::Weekly, $dailyWorkerWeek, $hlDays->periodEnd($dailyWorkerWeek), $hlDays->payDateFor($hlDays->periodEnd($dailyWorkerWeek)), $person('DEMO006')->user);
@@ -366,6 +367,24 @@ class DemoActivitySeeder extends Seeder
      *
      * @param  callable(string): Employee  $person
      */
+    /**
+     * Contoh THR: bila ada hari raya dalam 3 bulan setelah periode draft (dan masih 7 hari setelah tanggal bayar), THR ikut dihitung di slip.
+     */
+    private function holidayBonusExample(PayrollService $payroll, PayrollRun $run, User $director): void
+    {
+        $holidays = ['2026-12-25' => 'Natal', '2027-03-10' => 'Idul Fitri', '2027-12-25' => 'Natal', '2028-02-27' => 'Idul Fitri'];
+
+        foreach ($holidays as $date => $name) {
+            $holiday = CarbonImmutable::parse($date);
+
+            if ($holiday->greaterThanOrEqualTo($run->pay_date->addDays(7)) && $holiday->lessThanOrEqualTo($run->period_start->addMonths(3))) {
+                $payroll->setHoliday($run, $name, $holiday, $director);
+
+                return;
+            }
+        }
+    }
+
     private function paidPayrolls(PayrollService $payroll, callable $person, CarbonImmutable $now, CarbonImmutable $dailyWorkerWeek): void
     {
         $director = $person('DEMO002')->user;

@@ -17,7 +17,7 @@ use App\Models\Setting;
  */
 class PayrollCalculator
 {
-    public function __construct(private Pph21Calculator $tax, private DailyWorkerPay $dailyWorkers) {}
+    public function __construct(private Pph21Calculator $tax, private DailyWorkerPay $dailyWorkers, private HolidayBonusCalculator $holidayBonus) {}
 
     /**
      * Mengisi bagian slip yang berasal dari sistem (data gaji, absensi, lembur), lalu menghitung ulang potongan dan total.
@@ -78,6 +78,8 @@ class PayrollCalculator
             $notes[] = 'Ada lembur tetapi tarif lembur per jam belum diisi di data gaji.';
         }
 
+        $this->applyHolidayBonus($line, $run, $employee, $profile, $notes);
+
         $this->recalculate($line, $run, $profile, $notes);
     }
 
@@ -92,7 +94,7 @@ class PayrollCalculator
 
         $this->applyBpjs($line, $run, $profile, $notes);
 
-        $line->gross_pay = $line->base_pay + $line->fixed_allowance + $line->extra_allowance + $line->overtime_pay + $line->meal_allowance + $line->adjustment_addition;
+        $line->gross_pay = $line->base_pay + $line->fixed_allowance + $line->extra_allowance + $line->overtime_pay + $line->meal_allowance + $line->holiday_bonus + $line->adjustment_addition;
         $line->taxable_gross = $line->gross_pay + $line->bpjs_health_company + $line->bpjs_jkk_company + $line->bpjs_jkm_company;
 
         $this->applyTax($line, $run, $notes);
@@ -108,6 +110,41 @@ class PayrollCalculator
         }
 
         $line->calculation_note = $notes === [] ? null : implode(' ', $notes);
+    }
+
+    /**
+     * THR dihitung otomatis bila periode ini membayar THR hari raya. Nominal yang diisi Direksi di slip (termasuk 0) dipakai apa adanya.
+     *
+     * @param  list<string>  $notes
+     */
+    public function applyHolidayBonus(PayrollLine $line, PayrollRun $run, Employee $employee, EmployeePayrollProfile $profile, array &$notes): void
+    {
+        if ($run->holiday_date === null) {
+            $line->holiday_bonus = 0;
+            $line->holiday_bonus_override = null;
+
+            return;
+        }
+
+        $result = $this->holidayBonus->calculate($employee, $profile, $run);
+
+        if ($result['note'] !== null) {
+            $notes[] = $result['note'];
+        }
+
+        if ($line->holiday_bonus_override !== null) {
+            $notes[] = 'THR diisi manual Direksi (hitungan sistem Rp'.number_format($result['amount'], 0, ',', '.').').';
+        }
+
+        $line->holiday_bonus = $line->holiday_bonus_override ?? $result['amount'];
+
+        if ($line->holiday_bonus > 0) {
+            $previous = $this->holidayBonus->previousPayment($employee, $run);
+
+            if ($previous !== null) {
+                $notes[] = "Perhatian: THR {$run->holiday_name} sudah dibayar di penggajian {$previous}.";
+            }
+        }
     }
 
     /**
@@ -183,10 +220,15 @@ class PayrollCalculator
         }
 
         if ($run->frequency === PayFrequency::Weekly) {
-            $dailyTax = $this->tax->daily($line->taxable_gross, $line->days_worked);
+            // THR tidak ikut dirata-rata per hari agar upah harian tidak terlihat naik dan terkena pajak harian.
+            $dailyTax = $this->tax->daily($line->taxable_gross - $line->holiday_bonus, $line->days_worked);
 
             if ($dailyTax !== null) {
                 $line->pph21 = $dailyTax;
+
+                if ($line->holiday_bonus > 0) {
+                    $notes[] = 'PPh 21 atas THR Harian Lepas tidak dihitung otomatis; isi PPh 21 manual bila perlu.';
+                }
 
                 return;
             }

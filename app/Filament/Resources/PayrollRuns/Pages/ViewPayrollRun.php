@@ -13,6 +13,7 @@ class ViewPayrollRun extends ViewRecord
     protected function getHeaderActions(): array
     {
         return [
+            PayrollActions::holidayBonus(),
             PayrollActions::regenerate(),
             PayrollActions::finalize(),
             PayrollActions::reopen(),
