@@ -313,7 +313,7 @@ class ActivityLogResource extends Resource
             'holiday_bonus_override' => 'THR manual', 'bpjs_health' => 'BPJS Kesehatan', 'bpjs_employment' => 'BPJS Ketenagakerjaan', 'bpjs_pension' => 'BPJS Pensiun',
             'is_included' => 'Ikut penggajian', 'npwp' => 'NPWP', 'machine_pin' => 'PIN mesin', 'contract_end_date' => 'Akhir kontrak',
             'payment_status' => 'Status bayar', 'paid_on' => 'Tanggal bayar', 'paid_at' => 'Dibayar', 'payment_reference' => 'No referensi',
-            'is_collective_leave' => 'Cuti bersama', 'total_amount' => 'Total', 'description' => 'Keterangan', 'notes' => 'Catatan', 'level' => 'Level', 'code' => 'Kode', 'date' => 'Tanggal', 'reason' => 'Alasan',
+            'is_collective_leave' => 'Cuti bersama', 'roles' => 'Peran', 'verifikasi_2_langkah' => 'Verifikasi 2 langkah', 'total_amount' => 'Total', 'description' => 'Keterangan', 'notes' => 'Catatan', 'level' => 'Level', 'code' => 'Kode', 'date' => 'Tanggal', 'reason' => 'Alasan',
         ][$field] ?? ucfirst(str_replace('_', ' ', $field));
     }
 

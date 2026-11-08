@@ -41,6 +41,7 @@ class Setting extends Model
         'payroll.bca_debit_account' => '',
         'payroll.bca_transfer_type' => 'BCA',
         'thr.include_fixed_allowance' => true,
+        'security.two_factor_roles' => [],
         'thr.min_service_months' => 1,
         'thr.resign_grace_days' => 30,
         'thr.days_before_holiday' => 7,

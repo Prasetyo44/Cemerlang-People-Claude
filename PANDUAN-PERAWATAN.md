@@ -22,6 +22,8 @@ Semua menu di bawah ada di panel web (sidebar kiri). Kolom "Siapa" adalah peran 
 | Buat akun login karyawan | Data Karyawan → buka karyawan → **Buat akun login** | HRD |
 | Karyawan ganti HP / HP hilang | Data Karyawan → buka karyawan → **Reset HP terdaftar** | HRD |
 | Lupa kata sandi, ubah peran (HRD, Direksi, Finance, dll.) | Sistem → **Akun Pengguna** | Tim IT |
+| Mewajibkan verifikasi 2 langkah (kode dari Google/Microsoft Authenticator) untuk peran tertentu | Pengaturan → **Pengaturan Umum** → Keamanan login (bawaan: tidak diwajibkan) | Tim IT |
+| HP pemilik akun hilang/ganti HP sehingga kode 2 langkah tidak bisa dipakai | Sistem → **Akun Pengguna** → tombol **Reset verifikasi 2 langkah** | Tim IT |
 | Menu apa saja yang tampil untuk tiap peran dan tiap jabatan (daftar jabatan otomatis ikut menu Jabatan) | Sistem → **Menu per Peran** | Tim IT |
 | Cabang, titik GPS dan radius kantor | Pengaturan → **Cabang & Lokasi** | HRD |
 | Departemen, jabatan | Pengaturan → **Departemen & Bagian** / **Jabatan** | HRD |

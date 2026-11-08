@@ -5,6 +5,8 @@ namespace App\Models;
 use App\Enums\BiodataStatus;
 use App\Models\Concerns\RecordsChanges;
 use Database\Factories\UserFactory;
+use Filament\Auth\MultiFactor\App\Contracts\HasAppAuthentication;
+use Filament\Auth\MultiFactor\App\Contracts\HasAppAuthenticationRecovery;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Panel;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -17,8 +19,8 @@ use Laravel\Sanctum\HasApiTokens;
 use Spatie\Permission\Traits\HasRoles;
 
 #[Fillable(['name', 'email', 'password', 'is_active', 'self_registered_at'])]
-#[Hidden(['password', 'remember_token'])]
-class User extends Authenticatable implements FilamentUser
+#[Hidden(['password', 'remember_token', 'app_authentication_secret', 'app_authentication_recovery_codes'])]
+class User extends Authenticatable implements FilamentUser, HasAppAuthentication, HasAppAuthenticationRecovery
 {
     /** @use HasFactory<UserFactory> */
     use HasApiTokens, HasFactory, HasRoles, Notifiable, RecordsChanges;
@@ -65,7 +67,78 @@ class User extends Authenticatable implements FilamentUser
             'password' => 'hashed',
             'is_active' => 'boolean',
             'self_registered_at' => 'immutable_datetime',
+            'app_authentication_secret' => 'encrypted',
+            'app_authentication_recovery_codes' => 'encrypted:array',
         ];
+    }
+
+    public function getAppAuthenticationSecret(): ?string
+    {
+        return $this->app_authentication_secret;
+    }
+
+    public function saveAppAuthenticationSecret(#[\SensitiveParameter] ?string $secret): void
+    {
+        $this->app_authentication_secret = $secret;
+        $this->save();
+    }
+
+    public function getAppAuthenticationHolderName(): string
+    {
+        return $this->email;
+    }
+
+    /**
+     * @return array<string>|null
+     */
+    public function getAppAuthenticationRecoveryCodes(): ?array
+    {
+        return $this->app_authentication_recovery_codes;
+    }
+
+    /**
+     * @param  array<string>|null  $codes
+     */
+    public function saveAppAuthenticationRecoveryCodes(#[\SensitiveParameter] ?array $codes): void
+    {
+        $this->app_authentication_recovery_codes = $codes;
+        $this->save();
+    }
+
+    /**
+     * Mencatat perubahan peran akun ke Riwayat Perubahan (peran disimpan di tabel terpisah, jadi tidak tercatat otomatis).
+     *
+     * @param  list<string>  $before
+     */
+    public function logRoleChange(array $before): void
+    {
+        $after = $this->getRoleNames()->sort()->values()->all();
+        sort($before);
+
+        if ($before === $after) {
+            return;
+        }
+
+        activity()
+            ->performedOn($this)
+            ->event('updated')
+            ->withProperties(['attributes' => ['roles' => implode(', ', $after) ?: '–'], 'old' => ['roles' => implode(', ', $before) ?: '–']])
+            ->log('Peran akun diubah');
+    }
+
+    public function hasTwoFactor(): bool
+    {
+        return filled($this->app_authentication_secret);
+    }
+
+    /**
+     * Peran yang wajib memakai verifikasi 2 langkah (diatur Tim IT di Pengaturan Umum), karena bisa melihat gaji atau mengubah aturan.
+     */
+    public function requiresTwoFactor(): bool
+    {
+        $roles = (array) Setting::get('security.two_factor_roles');
+
+        return $roles !== [] && $this->hasAnyRole($roles);
     }
 
     /**

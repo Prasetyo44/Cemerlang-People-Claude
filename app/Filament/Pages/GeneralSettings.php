@@ -3,10 +3,12 @@
 namespace App\Filament\Pages;
 
 use App\Filament\Pages\Concerns\OnlySystemOwnerCanSave;
+use App\Filament\Resources\Users\Schemas\UserForm;
 use App\Models\Setting;
 use App\Models\User;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -83,7 +85,8 @@ class GeneralSettings extends Page
             ->put('daily_worker_default_wage', (int) Setting::get('daily_worker.default_wage'))
             ->put('daily_worker_period_start_weekday', (int) Setting::get('daily_worker.period_start_weekday'))
             ->put('daily_worker_pay_weekday', (int) Setting::get('daily_worker.pay_weekday'))
-            ->put('daily_worker_pay_sick_with_letter', (bool) Setting::get('daily_worker.pay_sick_with_letter'));
+            ->put('daily_worker_pay_sick_with_letter', (bool) Setting::get('daily_worker.pay_sick_with_letter'))
+            ->put('security_two_factor_roles', (array) Setting::get('security.two_factor_roles'));
 
         $this->form->fill($values->all());
     }
@@ -136,6 +139,15 @@ class GeneralSettings extends Page
                         Toggle::make('daily_worker_pay_sick_with_letter')
                             ->label('Sakit dengan surat dokter dihitung masuk dan dibayar'),
                     ]),
+                Section::make('Keamanan login')
+                    ->description('Verifikasi 2 langkah: selain kata sandi, login di web meminta kode 6 angka dari aplikasi Google/Microsoft Authenticator di HP (Android maupun iPhone). '
+                        .'Setiap orang bisa mengaktifkannya sendiri di Profil. Peran yang dicentang di sini diwajibkan; kosongkan bila belum diwajibkan.')
+                    ->schema([
+                        CheckboxList::make('security_two_factor_roles')
+                            ->label('Wajib verifikasi 2 langkah untuk peran')
+                            ->options(UserForm::ROLE_LABELS)
+                            ->columns(3),
+                    ]),
                 Section::make('Bon ATK')
                     ->columns(2)
                     ->schema([
@@ -175,6 +187,7 @@ class GeneralSettings extends Page
         Setting::put('daily_worker.period_start_weekday', (int) $data['daily_worker_period_start_weekday']);
         Setting::put('daily_worker.pay_weekday', (int) $data['daily_worker_pay_weekday']);
         Setting::put('daily_worker.pay_sick_with_letter', (bool) $data['daily_worker_pay_sick_with_letter']);
+        Setting::put('security.two_factor_roles', array_values($data['security_two_factor_roles'] ?? []));
 
         Notification::make()->title('Pengaturan disimpan dan langsung berlaku.')->success()->send();
     }
