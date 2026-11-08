@@ -7,6 +7,7 @@ use App\Enums\PayFrequency;
 use App\Enums\PayrollStatus;
 use App\Enums\PositionLevel;
 use App\Exceptions\BusinessRuleException;
+use App\Filament\Pages\HolidayBonusSettings;
 use App\Filament\Resources\PayrollRuns\Pages\ViewPayrollRun;
 use App\Models\Department;
 use App\Models\Employee;
@@ -47,7 +48,7 @@ class HolidayBonusTest extends TestCase
         $this->service = app(PayrollService::class);
         $this->director = $this->employee([User::ROLE_DIRECTOR], ['join_date' => '2020-01-01'])->user;
 
-        $this->senior = $this->employee([], ['join_date' => '2024-03-01']);
+        $this->senior = $this->employee([], ['join_date' => '2024-03-01', 'name' => 'Sari Senior']);
         $this->newcomer = $this->employee([], ['join_date' => '2026-06-20']);
         $this->justJoined = $this->employee([], ['join_date' => '2026-11-30']);
 
@@ -162,6 +163,55 @@ class HolidayBonusTest extends TestCase
         $row = app(AnnualTaxReport::class)->forYear(2026)->firstWhere('employee_id', $this->senior->id);
         $this->assertSame(6_600_000, $row['line_7_bonus']);
         $this->assertSame($row['line_1_salary'] + $row['line_3_allowances'] + $row['line_5_insurance'] + 6_600_000, $row['line_8_gross']);
+    }
+
+    public function test_director_adjusts_everyone_on_the_thr_page(): void
+    {
+        $run = $this->monthlyRun();
+        $this->service->setHoliday($run, 'Idul Fitri', CarbonImmutable::parse('2026-12-25'), $this->director);
+        $senior = $this->line($run, $this->senior);
+        $newcomer = $this->line($run, $this->newcomer);
+
+        Livewire::actingAs($this->director)->test(HolidayBonusSettings::class)
+            ->assertSet('runId', $run->id)
+            ->assertSee('Senior')
+            ->assertSee('6.600.000')
+            ->set('multiplier', '1,5')
+            ->call('applyMultiplier')
+            ->assertSet("amounts.{$senior->id}", 9_900_000)
+            ->set("amounts.{$newcomer->id}", '3000000')
+            ->call('save')
+            ->assertNotified();
+
+        $this->assertSame(9_900_000, $senior->refresh()->holiday_bonus);
+        $this->assertSame(9_900_000, $senior->holiday_bonus_override);
+        $this->assertSame(3_000_000, $newcomer->refresh()->holiday_bonus, 'Dikurangi dari hitungan sistem Rp3.300.000.');
+        $this->assertSame(6_000_000 + 600_000 + 9_900_000, $senior->gross_pay, 'THR baru langsung masuk ke total slip.');
+
+        Livewire::actingAs($this->director)->test(HolidayBonusSettings::class)
+            ->call('resetToSystem')
+            ->call('save');
+
+        $this->assertNull($senior->refresh()->holiday_bonus_override);
+        $this->assertSame(6_600_000, $senior->holiday_bonus);
+    }
+
+    public function test_director_cannot_change_own_thr_and_hrd_cannot_open_the_page(): void
+    {
+        EmployeePayrollProfile::factory()->for($this->director->employee)->create(['base_salary' => 30_000_000]);
+        $run = $this->monthlyRun();
+        $this->service->setHoliday($run, 'Natal', CarbonImmutable::parse('2026-12-25'), $this->director);
+        $own = $this->line($run, $this->director->employee);
+
+        try {
+            $this->service->setHolidayBonuses($run, [$own->id => 50_000_000], $this->director);
+            $this->fail('Direksi tidak boleh mengubah THR sendiri.');
+        } catch (BusinessRuleException $exception) {
+            $this->assertStringContainsString('THR Anda sendiri', $exception->getMessage());
+        }
+
+        $hrd = $this->employee([User::ROLE_HRD])->user;
+        $this->actingAs($hrd)->get(HolidayBonusSettings::getUrl())->assertForbidden();
     }
 
     private function monthlyRun(): PayrollRun

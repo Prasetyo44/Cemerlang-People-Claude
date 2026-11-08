@@ -176,6 +176,11 @@
     .cp-sales-date-input { border: 1px solid var(--cp-line); border-radius: 999px; padding: .4rem .9rem; background: var(--cp-card, #FFFDF8); font-size: .875rem; }
     .cp-sales-points { display: flex; flex-wrap: wrap; gap: .35rem 1.25rem; margin-top: .75rem; font-size: .8rem; }
     .cp-sales-map { height: 380px; border-radius: 1rem; overflow: hidden; z-index: 0; }
+    .cp-thr-toolbar { display: flex; flex-wrap: wrap; gap: 1rem; align-items: flex-end; }
+    .cp-thr-field { display: grid; gap: .35rem; min-width: 260px; flex: 1 1 320px; }
+    .cp-thr-small { flex: 0 1 260px; min-width: 200px; }
+    .cp-thr-buttons { display: flex; flex-wrap: wrap; gap: .5rem; }
+    .cp-thr-input { min-width: 170px; margin-left: auto; }
     .cp-tax-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; }
     .cp-tax-stat { display: grid; gap: .25rem; padding: 1.1rem 1.25rem; border-radius: 1.5rem; background: var(--cp-card, #FFFDF8); border: 1px solid var(--cp-line); }
     .cp-tax-stat strong { font-size: 1.5rem; font-weight: 300; }

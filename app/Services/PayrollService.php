@@ -180,6 +180,50 @@ class PayrollService
     }
 
     /**
+     * Menyimpan THR final banyak slip sekaligus dari halaman THR. Nilai null = kembali ke hitungan sistem.
+     * THR Direksi sendiri tidak bisa diubah olehnya; harus Direksi lain.
+     *
+     * @param  array<int, int|null>  $amounts  id slip => THR final
+     * @return int jumlah slip yang berubah
+     */
+    public function setHolidayBonuses(PayrollRun $run, array $amounts, User $actor): int
+    {
+        $this->ensureCanManage($actor, $run->frequency);
+        $this->ensureDraft($run);
+
+        if ($run->holiday_date === null) {
+            throw new BusinessRuleException('Periode ini belum membayar THR. Tekan "Tambah THR" di halaman penggajian dulu.');
+        }
+
+        $changed = 0;
+
+        DB::transaction(function () use ($run, $amounts, $actor, &$changed): void {
+            foreach ($run->lines()->get() as $line) {
+                if (! array_key_exists($line->id, $amounts)) {
+                    continue;
+                }
+
+                $value = $amounts[$line->id] === null ? null : max(0, (int) $amounts[$line->id]);
+
+                if ($value === $line->holiday_bonus_override) {
+                    continue;
+                }
+
+                if ($line->employee_id === $actor->employee?->id) {
+                    throw new BusinessRuleException('THR Anda sendiri tidak bisa Anda ubah. Minta Direksi lain.');
+                }
+
+                $line->update(['holiday_bonus_override' => $value]);
+                $changed++;
+            }
+
+            $this->generate($run, $actor);
+        });
+
+        return $changed;
+    }
+
+    /**
      * @param  array{base_pay?: int, extra_allowance?: int, extra_allowance_note?: string|null, deduction?: int, deduction_note?: string|null, cooperative_deduction?: int, pph21_override?: int|null, holiday_bonus_override?: int|null}  $data
      */
     public function updateLine(PayrollLine $line, array $data, User $actor): PayrollLine

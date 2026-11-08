@@ -46,7 +46,8 @@ Semua menu di bawah ada di panel web (sidebar kiri). Kolom "Siapa" adalah peran 
 | Rekening, Corporate ID, Transfer Type KlikBCA | Payroll → **Aturan BPJS & BCA** | Direksi |
 | Aturan THR (tunjangan tetap ikut dihitung, masa kerja minimal, batas hari bayar sebelum hari raya) | Payroll → **Aturan BPJS & BCA** → bagian THR keagamaan | Direksi |
 | Laporan iuran BPJS bulanan (Kesehatan & Ketenagakerjaan) untuk dicocokkan dengan EDABU dan SIPP | Payroll → **Penggajian** → buka periode bulanan → tombol **Laporan BPJS** (nomor kartu BPJS diambil dari Biodata Karyawan) | Direksi, Finance |
-| Membayar THR bersama gaji | Payroll → **Penggajian** → buka periode → tombol **Tambah THR** (nominal per orang bisa diubah lewat **Ubah** di slip) | Direksi |
+| Membayar THR bersama gaji | Payroll → **Penggajian** → buka periode → tombol **Tambah THR** | Direksi |
+| Menambah/mengurangi THR tiap karyawan, pengali (misal 1,5 bulan untuk semua), atau kembali ke hitungan sistem | Payroll → **THR** | Direksi |
 | Gaji pokok, tunjangan, rekening karyawan | Payroll → **Data Gaji** | Direksi |
 | Mengunci absensi bulan lalu agar tidak berubah | Absensi → **Tutup Periode** | HRD |
 | Mesin absensi kantor (Magic Fiface) | Sistem → **Mesin Absensi** | Tim IT |
