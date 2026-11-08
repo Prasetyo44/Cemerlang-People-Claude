@@ -13,6 +13,7 @@ import 'overtime_screen.dart';
 import 'overview_screen.dart';
 import 'payslip_screen.dart';
 import 'purchase_screen.dart';
+import 'contract_screen.dart';
 import 'records_screen.dart';
 import 'reimbursement_screen.dart';
 import 'repair_screen.dart';
@@ -37,6 +38,7 @@ Widget? notificationTarget(String? screen) => switch (screen) {
       'reviews' => const ReviewScreen(),
       'sales' => const SalesMonitorScreen(),
       'records' => const RecordsScreen(initialTab: 1),
+      'contracts' => const ContractScreen(),
       'stationery' => const StationeryScreen(),
       'inventory-loans' => const InventoryLoanScreen(),
       _ => null,

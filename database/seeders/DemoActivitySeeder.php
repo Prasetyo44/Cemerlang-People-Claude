@@ -52,6 +52,7 @@ use App\Services\DailyWorkerPay;
 use App\Services\DocumentNumbering;
 use App\Services\EmployeeLoanService;
 use App\Services\EmployeeRequestService;
+use App\Services\EmploymentContractService;
 use App\Services\GatePassService;
 use App\Services\GpsAttendanceService;
 use App\Services\GuestVisitService;
@@ -171,6 +172,7 @@ class DemoActivitySeeder extends Seeder
             $this->purchases($purchases, $person, $now);
             $this->performance($reviews, $person, $now);
             $this->recruitment($recruitment, $person('DEMO006')->user, $now);
+            $this->contracts(app(EmploymentContractService::class), $person, $now);
             $this->security($security, $machineLogs, $machine, $person('DEMO006')->user, $now);
             $this->gatePasses(app(GatePassService::class), $person, $now);
             CarbonImmutable::setTestNow($now);
@@ -638,6 +640,54 @@ class DemoActivitySeeder extends Seeder
         $reviews->publish($review->refresh(), $person('DEMO004')->user);
 
         $reviews->create($person('DEMO004'), $qc, $last->year, $last->quarter, $person('DEMO003')->user);
+    }
+
+    /**
+     * Kontrak kerja digital: Rina sudah lengkap ditandatangani, Joko tinggal tanda tangan dari HP,
+     * dan perpanjangan kontrak Hendra menunggu tanda tangan Direksi.
+     */
+    private function contracts(EmploymentContractService $contracts, callable $person, CarbonImmutable $now): void
+    {
+        $hrd = $person('DEMO006')->user;
+        $director = $person('DEMO001')->user;
+        $signature = function (int $seed): string {
+            $image = imagecreatetruecolor(360, 120);
+            imagesavealpha($image, true);
+            imagefill($image, 0, 0, imagecolorallocatealpha($image, 0, 0, 0, 127));
+            $ink = imagecolorallocate($image, 17, 24, 39);
+            imagesetthickness($image, 3);
+            $previous = [20, 70];
+
+            for ($x = 30; $x <= 340; $x += 10) {
+                $point = [$x, (int) (60 + 35 * sin(($x + $seed * 17) / (18 + $seed)) * cos($x / 53))];
+                imageline($image, $previous[0], $previous[1], $point[0], $point[1], $ink);
+                $previous = $point;
+            }
+
+            ob_start();
+            imagepng($image);
+
+            return 'data:image/png;base64,'.base64_encode((string) ob_get_clean());
+        };
+
+        $signed = $contracts->create(['employee_id' => $person('DEMO004')->id, 'type' => 'pkwtt', 'start_date' => '2020-01-06', 'work_location' => 'Pabrik Tangerang'], $hrd);
+        $contracts->submit($signed, $hrd);
+        $contracts->signAsCompany($signed, $director, 9_500_000, 'bulan', $signature(1), '127.0.0.1', 'President Director');
+        $contracts->signAsEmployee($signed->refresh(), $person('DEMO004')->user, true, $signature(2), '127.0.0.1', 'Aplikasi HP · Demo');
+
+        $waiting = $contracts->create([
+            'employee_id' => $person('DEMO005')->id, 'type' => 'pkwtt', 'start_date' => $now->startOfMonth()->toDateString(),
+            'work_location' => 'Pabrik Tangerang', 'extra_terms' => 'Pengangkatan sebagai karyawan tetap setelah masa kontrak berakhir dengan penilaian baik.',
+        ], $hrd);
+        $contracts->submit($waiting, $hrd);
+        $contracts->signAsCompany($waiting, $director, 8_500_000, 'bulan', $signature(3), '127.0.0.1', 'President Director');
+
+        $renewalStart = $person('DEMO010')->contract_end_date->addDay();
+        $renewal = $contracts->create([
+            'employee_id' => $person('DEMO010')->id, 'type' => 'pkwt', 'start_date' => $renewalStart->toDateString(),
+            'end_date' => $renewalStart->addYear()->subDay()->toDateString(),
+        ], $hrd);
+        $contracts->submit($renewal, $hrd);
     }
 
     /**

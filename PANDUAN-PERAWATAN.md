@@ -28,6 +28,10 @@ Semua menu di bawah ada di panel web (sidebar kiri). Kolom "Siapa" adalah peran 
 | Judul, kalimat pembuka, dan pesan setelah melamar di halaman karir; menutup semua lamaran sementara | Karyawan → **Lowongan Kerja** → tombol **Atur halaman karir** | HRD |
 | Nilai lulus tes rekrutmen (bawaan 70 dari 100) | Pengaturan → **Pengaturan Umum** → Rekrutmen | Tim IT |
 | Menjadwalkan tes/wawancara, mengisi nilai, mengirim WhatsApp ke pelamar, membuat data karyawan dari pelamar yang diterima | Karyawan → **Rekrutmen** → buka kandidat | HRD |
+| Membuat kontrak kerja digital (PKWT/PKWTT) dan mengirimnya ke Direksi | Karyawan → **Kontrak Kerja** → **Buat kontrak** | HRD |
+| Mengisi upah dan menandatangani kontrak atas nama perusahaan | Karyawan → **Kontrak Kerja** → buka kontrak → **Tanda tangani sebagai Direksi** | Direksi |
+| Isi/pasal template kontrak PKWT dan PKWTT | Karyawan → **Kontrak Kerja** → **Isi template kontrak** | Tim IT (HRD hanya melihat) |
+| Lama maksimal satu kontrak PKWT (bawaan 60 bulan) | Pengaturan → **Pengaturan Umum** → Rekrutmen dan kontrak kerja | Tim IT |
 | Menu apa saja yang tampil untuk tiap peran dan tiap jabatan (daftar jabatan otomatis ikut menu Jabatan) | Sistem → **Menu per Peran** | Tim IT |
 | Cabang, titik GPS dan radius kantor | Pengaturan → **Cabang & Lokasi** | HRD |
 | Departemen, jabatan | Pengaturan → **Departemen & Bagian** / **Jabatan** | HRD |

@@ -8,6 +8,7 @@ use App\Models\Candidate;
 use App\Models\CustomerVisit;
 use App\Models\EmployeePayrollProfile;
 use App\Models\EmployeeRequest;
+use App\Models\EmploymentContract;
 use App\Models\GatePass;
 use App\Models\GuestVisit;
 use App\Models\InventoryItem;
@@ -61,6 +62,7 @@ class MenuAccess
         'repairs' => ['label' => 'e-Tiket perbaikan', 'models' => [RepairTicket::class]],
         'purchase' => ['label' => 'Purchase', 'models' => [PurchaseRequest::class]],
         'performance' => ['label' => 'Penilaian kinerja', 'models' => [PerformanceReview::class, KpiTemplate::class]],
+        'contracts' => ['label' => 'Kontrak kerja digital', 'models' => [EmploymentContract::class]],
         'recruitment' => ['label' => 'Rekrutmen', 'models' => [Candidate::class, JobVacancy::class]],
         'security' => ['label' => 'Security: petugas, absen jaga, keluar-masuk, serah terima & kendaraan supplier', 'models' => [SecurityGuard::class, SecurityAttendance::class, GatePass::class, SecurityHandover::class, SecurityPostItem::class, SupplierVehicleCheck::class]],
         'daily_workers' => ['label' => 'Rekap upah Harian Lepas (HL)', 'models' => []],

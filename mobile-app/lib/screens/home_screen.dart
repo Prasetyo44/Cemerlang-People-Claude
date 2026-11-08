@@ -21,6 +21,7 @@ import 'overtime_screen.dart';
 import 'overview_screen.dart';
 import 'payslip_screen.dart';
 import 'purchase_screen.dart';
+import 'contract_screen.dart';
 import 'records_screen.dart';
 import 'reimbursement_screen.dart';
 import 'repair_screen.dart';
@@ -238,6 +239,7 @@ class _HomeScreenState extends State<HomeScreen> {
       _Menu(Icons.payments_outlined, 'Slip Gaji', () => _push(const PayslipScreen())),
       _Menu(Icons.campaign_outlined, 'Pengumuman', () => _push(const AnnouncementsScreen())),
       _Menu(Icons.badge_outlined, 'Biodata Saya', () => _push(const BiodataScreen()), badge: const {'belum_diisi', 'perlu_perbaikan'}.contains(employee['biodata_status']) ? 1 : 0),
+      _Menu(Icons.draw_outlined, 'Kontrak Kerja', () => _push(const ContractScreen()), badge: (employee['contracts_to_sign'] as num?)?.toInt() ?? 0),
       _Menu(Icons.folder_shared_outlined, 'Dokumen & Surat', () => _push(const RecordsScreen())),
       _Menu(Icons.insights_outlined, 'Penilaian Kinerja', () => _push(const ReviewScreen())),
       _Menu(Icons.account_balance_wallet_outlined, 'Kasbon', () => _push(const LoanScreen())),

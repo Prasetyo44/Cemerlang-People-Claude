@@ -6,6 +6,7 @@ use App\Http\Controllers\BackupDownloadController;
 use App\Http\Controllers\CareerController;
 use App\Http\Controllers\EmployeeDocumentController;
 use App\Http\Controllers\EmployeeRequestPrintController;
+use App\Http\Controllers\EmploymentContractPrintController;
 use App\Http\Controllers\GuestVisitFormController;
 use App\Http\Controllers\HrLetterPrintController;
 use App\Http\Controllers\OvertimePrintController;
@@ -49,6 +50,10 @@ Route::get('cadangan-data/unduh/{name}', BackupDownloadController::class)
 Route::get('dokumen-karyawan/{document}', [EmployeeDocumentController::class, 'show'])
     ->middleware('auth')
     ->name('employee-documents.show');
+
+Route::get('kontrak-kerja/{contract}/cetak', EmploymentContractPrintController::class)
+    ->middleware('auth')
+    ->name('contracts.print');
 
 Route::get('surat-hr/{letter}/cetak', HrLetterPrintController::class)
     ->middleware('auth')

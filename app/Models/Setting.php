@@ -63,6 +63,67 @@ class Setting extends Model
         'technician_report.cat' => ['document_no' => 'FR-CAT-TS-01', 'revision' => '01', 'issued_on' => '02-10-2019'],
         'technician_report.tinta' => ['document_no' => 'FR-INK-TS-03', 'revision' => '02', 'issued_on' => '17-01-2023'],
         'recruitment.pass_score' => 70,
+        'contracts.max_pkwt_months' => 60,
+        'contracts.template_pkwt' => 'Pada hari ini, {tanggal_kontrak}, yang bertanda tangan di bawah ini:
+
+1. {penanda_tangan}, {jabatan_penanda_tangan}, bertindak untuk dan atas nama {perusahaan}, beralamat di {alamat_perusahaan}, selanjutnya disebut PIHAK PERTAMA.
+2. {nama}, nomor induk karyawan {nik}, lahir {tanggal_lahir}, beralamat di {alamat_karyawan}, selanjutnya disebut PIHAK KEDUA.
+
+Kedua pihak sepakat membuat Perjanjian Kerja Waktu Tertentu (PKWT) dengan ketentuan sebagai berikut.
+
+Pasal 1 - Jabatan dan Tempat Kerja
+PIHAK PERTAMA mempekerjakan PIHAK KEDUA sebagai {jabatan} pada bagian {departemen}, dengan tempat kerja di {lokasi}. Bila diperlukan, PIHAK PERTAMA dapat menugaskan PIHAK KEDUA ke bagian atau lokasi lain.
+
+Pasal 2 - Jangka Waktu
+Perjanjian ini berlaku selama {lama_kontrak}, mulai {mulai} sampai dengan {selesai}. Dalam perjanjian ini tidak ada masa percobaan.
+
+Pasal 3 - Waktu Kerja
+Waktu kerja mengikuti jadwal shift yang ditetapkan perusahaan dan Peraturan Perusahaan. Lembur dilakukan berdasarkan Surat Perintah Lembur dan dibayar sesuai ketentuan yang berlaku.
+
+Pasal 4 - Upah
+PIHAK KEDUA menerima upah sebesar {upah}, dibayarkan sesuai jadwal penggajian perusahaan, setelah dipotong PPh 21 dan iuran BPJS bagian pekerja sesuai peraturan.
+
+Pasal 5 - Kewajiban PIHAK KEDUA
+PIHAK KEDUA wajib mematuhi Peraturan Perusahaan, tata tertib, dan prosedur keselamatan kerja, menjaga rahasia perusahaan, serta mencatat kehadiran melalui sistem absensi perusahaan.
+
+Pasal 6 - Berakhirnya Perjanjian
+Perjanjian berakhir pada akhir jangka waktu, atau lebih awal karena pengunduran diri, pelanggaran berat, atau alasan lain yang dibenarkan peraturan perundang-undangan. Saat perjanjian berakhir, PIHAK KEDUA berhak atas uang kompensasi sesuai Peraturan Pemerintah Nomor 35 Tahun 2021. Pihak yang ingin mengakhiri perjanjian lebih awal wajib memberi tahu paling lambat 30 hari sebelumnya.
+
+Pasal 7 - Ketentuan Tambahan
+{ketentuan_tambahan}
+
+Pasal 8 - Penutup
+Hal yang belum diatur dalam perjanjian ini mengikuti Peraturan Perusahaan dan peraturan perundang-undangan ketenagakerjaan. Perjanjian ini ditandatangani secara elektronik oleh kedua pihak sesuai Undang-Undang Informasi dan Transaksi Elektronik, dan berlaku sama dengan perjanjian yang ditandatangani di atas kertas.',
+        'contracts.template_pkwtt' => 'Pada hari ini, {tanggal_kontrak}, yang bertanda tangan di bawah ini:
+
+1. {penanda_tangan}, {jabatan_penanda_tangan}, bertindak untuk dan atas nama {perusahaan}, beralamat di {alamat_perusahaan}, selanjutnya disebut PIHAK PERTAMA.
+2. {nama}, nomor induk karyawan {nik}, lahir {tanggal_lahir}, beralamat di {alamat_karyawan}, selanjutnya disebut PIHAK KEDUA.
+
+Kedua pihak sepakat membuat Perjanjian Kerja Waktu Tidak Tertentu (PKWTT) dengan ketentuan sebagai berikut.
+
+Pasal 1 - Jabatan dan Tempat Kerja
+PIHAK PERTAMA mengangkat PIHAK KEDUA sebagai karyawan tetap dengan jabatan {jabatan} pada bagian {departemen}, dengan tempat kerja di {lokasi}. Bila diperlukan, PIHAK PERTAMA dapat menugaskan PIHAK KEDUA ke bagian atau lokasi lain.
+
+Pasal 2 - Mulai Bekerja dan Masa Percobaan
+PIHAK KEDUA mulai bekerja pada {mulai}. {masa_percobaan}
+
+Pasal 3 - Waktu Kerja
+Waktu kerja mengikuti jadwal shift yang ditetapkan perusahaan dan Peraturan Perusahaan. Lembur dilakukan berdasarkan Surat Perintah Lembur dan dibayar sesuai ketentuan yang berlaku.
+
+Pasal 4 - Upah
+PIHAK KEDUA menerima upah sebesar {upah}, dibayarkan sesuai jadwal penggajian perusahaan, setelah dipotong PPh 21 dan iuran BPJS bagian pekerja sesuai peraturan.
+
+Pasal 5 - Kewajiban PIHAK KEDUA
+PIHAK KEDUA wajib mematuhi Peraturan Perusahaan, tata tertib, dan prosedur keselamatan kerja, menjaga rahasia perusahaan, serta mencatat kehadiran melalui sistem absensi perusahaan.
+
+Pasal 6 - Berakhirnya Hubungan Kerja
+Hubungan kerja berakhir karena pengunduran diri, pensiun, meninggal dunia, atau pemutusan hubungan kerja sesuai peraturan perundang-undangan. PIHAK KEDUA yang mengundurkan diri wajib mengajukan permohonan tertulis paling lambat 30 hari sebelumnya.
+
+Pasal 7 - Ketentuan Tambahan
+{ketentuan_tambahan}
+
+Pasal 8 - Penutup
+Hal yang belum diatur dalam perjanjian ini mengikuti Peraturan Perusahaan dan peraturan perundang-undangan ketenagakerjaan. Perjanjian ini ditandatangani secara elektronik oleh kedua pihak sesuai Undang-Undang Informasi dan Transaksi Elektronik, dan berlaku sama dengan perjanjian yang ditandatangani di atas kertas.',
         'recruitment.career_page' => [
             'is_open' => true,
             'title' => 'Karir',

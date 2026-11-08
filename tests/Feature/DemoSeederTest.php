@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\CandidateStage;
+use App\Enums\ContractStatus;
 use App\Enums\PayFrequency;
 use App\Enums\PayrollStatus;
 use App\Enums\PerformanceReviewStatus;
@@ -12,6 +13,7 @@ use App\Enums\RequestStatus;
 use App\Models\Announcement;
 use App\Models\Candidate;
 use App\Models\CollectiveLeave;
+use App\Models\EmploymentContract;
 use App\Models\InventoryLoan;
 use App\Models\OvertimeRequest;
 use App\Models\PayrollRun;
@@ -47,6 +49,7 @@ class DemoSeederTest extends TestCase
         $this->assertSame([RepairTicketStatus::New, RepairTicketStatus::InProgress, RepairTicketStatus::AwaitingVerification], RepairTicket::query()->orderBy('id')->pluck('status')->all());
         $this->assertSame([PurchaseStatus::AwaitingSupervisor, PurchaseStatus::Processing], PurchaseRequest::query()->orderBy('id')->pluck('status')->all());
         $this->assertSame([PerformanceReviewStatus::Published, PerformanceReviewStatus::Draft], PerformanceReview::query()->orderBy('id')->pluck('status')->all());
+        $this->assertSame([ContractStatus::Signed, ContractStatus::AwaitingEmployee, ContractStatus::AwaitingCompany], EmploymentContract::query()->orderBy('id')->pluck('status')->all());
         $this->assertSame([CandidateStage::Applied, CandidateStage::Interview, CandidateStage::Test, CandidateStage::Hired, CandidateStage::Rejected], Candidate::query()->orderBy('id')->pluck('stage')->all());
         $this->assertSame(6, SecurityAttendance::query()->whereRelation('securityGuard', 'guard_code', 'GAS-0145')->whereNotNull('check_out_at')->count(), 'Jaga malam dari scan mesin tercatat utuh.');
         $this->assertSame(1, SecurityAttendance::query()->where('late_minutes', 22)->count());
