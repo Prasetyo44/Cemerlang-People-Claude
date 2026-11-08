@@ -89,6 +89,18 @@ class AuditLogTest extends TestCase
         $this->assertFalse(ActivityLogResource::canDeleteAny());
     }
 
+    public function test_dates_are_shown_in_local_time(): void
+    {
+        $this->actingAs($this->it);
+        $employee = Employee::factory()->create()->refresh();
+        $employee->update(['join_date' => '2026-01-02']);
+
+        $change = Activity::query()->where('subject_type', $employee->getMorphClass())->where('event', 'updated')->sole();
+
+        $this->assertStringContainsString('Tanggal masuk:', ActivityLogResource::summary($change));
+        $this->assertStringContainsString('→ 02/01/2026', ActivityLogResource::summary($change));
+    }
+
     public function test_passwords_are_never_recorded(): void
     {
         $this->actingAs($this->it);

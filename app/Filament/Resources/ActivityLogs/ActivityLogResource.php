@@ -29,6 +29,7 @@ use App\Models\Shift;
 use App\Models\StationeryRequest;
 use App\Models\User;
 use BackedEnum;
+use Carbon\CarbonImmutable;
 use Filament\Actions\ViewAction;
 use Filament\Forms\Components\DatePicker;
 use Filament\Infolists\Components\TextEntry;
@@ -300,8 +301,20 @@ class ActivityLogResource extends Resource
             'value' => 'Nilai', 'key' => 'Pengaturan', 'check_in_at' => 'Jam masuk', 'check_out_at' => 'Jam pulang', 'work_date' => 'Tanggal',
             'amount' => 'Nominal', 'rate' => 'Tarif', 'net_pay' => 'Gaji bersih', 'pay_date' => 'Tanggal bayar', 'holiday_bonus' => 'THR',
             'holiday_bonus_override' => 'THR manual', 'bpjs_health' => 'BPJS Kesehatan', 'bpjs_employment' => 'BPJS Ketenagakerjaan', 'bpjs_pension' => 'BPJS Pensiun',
-            'is_included' => 'Ikut penggajian', 'npwp' => 'NPWP', 'machine_pin' => 'PIN mesin', 'contract_end_date' => 'Akhir kontrak', 'level' => 'Level', 'code' => 'Kode', 'date' => 'Tanggal', 'reason' => 'Alasan',
+            'is_included' => 'Ikut penggajian', 'npwp' => 'NPWP', 'machine_pin' => 'PIN mesin', 'contract_end_date' => 'Akhir kontrak',
+            'payment_status' => 'Status bayar', 'paid_on' => 'Tanggal bayar', 'paid_at' => 'Dibayar', 'payment_reference' => 'No referensi',
+            'is_collective_leave' => 'Cuti bersama', 'total_amount' => 'Total', 'description' => 'Keterangan', 'notes' => 'Catatan', 'level' => 'Level', 'code' => 'Kode', 'date' => 'Tanggal', 'reason' => 'Alasan',
         ][$field] ?? ucfirst(str_replace('_', ' ', $field));
+    }
+
+    /**
+     * Tanggal dari riwayat tersimpan dalam UTC; ditampilkan dalam zona waktu aplikasi (WIB).
+     */
+    private static function dateTime(string $value): string
+    {
+        $date = CarbonImmutable::parse($value)->setTimezone(config('app.timezone'));
+
+        return $date->format('H:i') === '00:00' ? $date->format('d/m/Y') : $date->format('d/m/Y H:i');
     }
 
     private static function display(mixed $value): string
@@ -311,7 +324,7 @@ class ActivityLogResource extends Resource
             $value === true => 'Ya',
             $value === false => 'Tidak',
             is_array($value) => (string) json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
-            is_string($value) && preg_match('/^\d{4}-\d{2}-\d{2}T00:00:00/', $value) === 1 => substr($value, 0, 10),
+            is_string($value) && preg_match('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/', $value) === 1 => self::dateTime($value),
             default => mb_strimwidth((string) $value, 0, 200, '…'),
         };
     }
