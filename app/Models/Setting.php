@@ -20,7 +20,9 @@ class Setting extends Model
     public const DEFAULTS = [
         'overtime.meal_allowance' => 15000,
         'overtime.meal_min_minutes' => 180,
+        // Kata nama departemen (cara lama). Dipindah ke daftar departemen di bawah saat Aturan Lembur disimpan.
         'overtime.meal_excluded_departments' => ['Delivery'],
+        'overtime.meal_excluded_department_ids' => [],
         'overtime.saturday_multiplier' => 1,
         'overtime.sunday_multiplier' => 2,
         'overtime.holiday_multiplier' => 1,

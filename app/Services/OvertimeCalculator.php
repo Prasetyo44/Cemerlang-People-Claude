@@ -121,6 +121,10 @@ class OvertimeCalculator
             return 0;
         }
 
+        if (in_array($participant->employee->department_id, array_map('intval', (array) Setting::get('overtime.meal_excluded_department_ids')), true)) {
+            return 0;
+        }
+
         $department = mb_strtolower((string) $participant->employee->department?->name);
 
         foreach ((array) Setting::get('overtime.meal_excluded_departments') as $excluded) {

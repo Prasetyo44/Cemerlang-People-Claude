@@ -3,12 +3,13 @@
 namespace App\Filament\Pages;
 
 use App\Filament\Pages\Concerns\OnlySystemOwnerCanSave;
+use App\Models\Department;
 use App\Models\Setting;
 use App\Models\User;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\CheckboxList;
-use Filament\Forms\Components\TagsInput;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
@@ -59,7 +60,7 @@ class OvertimeSettings extends Page
         $this->form->fill([
             'meal_allowance' => Setting::get('overtime.meal_allowance'),
             'meal_min_minutes' => Setting::get('overtime.meal_min_minutes'),
-            'meal_excluded_departments' => Setting::get('overtime.meal_excluded_departments'),
+            'meal_excluded_department_ids' => self::excludedDepartmentIds(),
             'saturday_multiplier' => Setting::get('overtime.saturday_multiplier'),
             'sunday_multiplier' => Setting::get('overtime.sunday_multiplier'),
             'overtime_only_weekdays' => array_map('intval', (array) Setting::get('attendance.overtime_only_weekdays')),
@@ -78,8 +79,10 @@ class OvertimeSettings extends Page
                     ->schema([
                         TextInput::make('meal_allowance')->label('Nominal per kejadian')->numeric()->minValue(0)->prefix('Rp')->required(),
                         TextInput::make('meal_min_minutes')->label('Minimal menit lembur')->numeric()->minValue(0)->suffix('menit')->required(),
-                        TagsInput::make('meal_excluded_departments')->label('Departemen tanpa uang makan')->columnSpanFull()
-                            ->helperText('Nama departemen yang mengandung kata ini tidak mendapat uang makan, misalnya Delivery.'),
+                        Select::make('meal_excluded_department_ids')->label('Departemen tanpa uang makan')->columnSpanFull()
+                            ->multiple()->searchable()->preload()
+                            ->options(fn (): array => Department::query()->orderBy('name')->pluck('name', 'id')->all())
+                            ->helperText('Diambil langsung dari menu Departemen, jadi ganti nama departemen tidak memutus aturan ini.'),
                     ]),
                 Section::make('Hari yang selalu dihitung lembur')
                     ->description('Karyawan yang masuk di hari ini tidak dihitung masuk kerja (Harian Lepas tidak dapat upah harian), tetapi dihitung lembur lewat SPL "Hari libur".')
@@ -109,6 +112,21 @@ class OvertimeSettings extends Page
         ]);
     }
 
+    /**
+     * Departemen tanpa uang makan: daftar yang tersimpan, ditambah departemen yang cocok dengan kata nama dari cara lama.
+     *
+     * @return list<int>
+     */
+    private static function excludedDepartmentIds(): array
+    {
+        $words = array_filter(array_map(fn ($word): string => mb_strtolower(trim((string) $word)), (array) Setting::get('overtime.meal_excluded_departments')));
+        $fromWords = Department::query()->get(['id', 'name'])
+            ->filter(fn (Department $department): bool => collect($words)->contains(fn (string $word): bool => str_contains(mb_strtolower($department->name), $word)))
+            ->pluck('id')->all();
+
+        return array_values(array_unique([...array_map('intval', (array) Setting::get('overtime.meal_excluded_department_ids')), ...$fromWords]));
+    }
+
     public function save(): void
     {
         $this->ensureCanSaveSettings();
@@ -121,7 +139,9 @@ class OvertimeSettings extends Page
 
         Setting::put('attendance.overtime_only_weekdays', array_values(array_map('intval', $data['overtime_only_weekdays'] ?? [])));
 
-        Setting::put('overtime.meal_excluded_departments', array_values($data['meal_excluded_departments'] ?? []));
+        Setting::put('overtime.meal_excluded_department_ids', array_values(array_map('intval', $data['meal_excluded_department_ids'] ?? [])));
+        // Aturan kata nama departemen (cara lama) sudah dipindah ke daftar departemen di atas.
+        Setting::put('overtime.meal_excluded_departments', []);
 
         Notification::make()->title('Aturan lembur disimpan. Berlaku untuk hitungan berikutnya.')->success()->send();
     }

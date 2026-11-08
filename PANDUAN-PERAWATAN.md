@@ -22,7 +22,7 @@ Semua menu di bawah ada di panel web (sidebar kiri). Kolom "Siapa" adalah peran 
 | Buat akun login karyawan | Data Karyawan → buka karyawan → **Buat akun login** | HRD |
 | Karyawan ganti HP / HP hilang | Data Karyawan → buka karyawan → **Reset HP terdaftar** | HRD |
 | Lupa kata sandi, ubah peran (HRD, Direksi, Finance, dll.) | Sistem → **Akun Pengguna** | Tim IT |
-| Menu apa saja yang tampil untuk tiap peran/jabatan | Sistem → **Menu per Peran** | Tim IT |
+| Menu apa saja yang tampil untuk tiap peran dan tiap jabatan (daftar jabatan otomatis ikut menu Jabatan) | Sistem → **Menu per Peran** | Tim IT |
 | Cabang, titik GPS dan radius kantor | Pengaturan → **Cabang & Lokasi** | HRD |
 | Departemen, jabatan | Pengaturan → **Departemen & Bagian** / **Jabatan** | HRD |
 | Jam kerja, jam istirahat, toleransi telat | Absensi → **Shift & Jam Kerja** | HRD |
