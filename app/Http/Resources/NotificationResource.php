@@ -33,6 +33,7 @@ class NotificationResource extends JsonResource
         'pantauan-sales' => 'sales',
         'surat-hr' => 'records',
         'kontrak-kerja' => 'contracts',
+        'karyawan-keluar' => 'resignation',
         'bon-atk' => 'stationery',
         'peminjaman-inventaris' => 'inventory-loans',
     ];

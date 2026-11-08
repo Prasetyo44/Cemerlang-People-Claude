@@ -50,6 +50,7 @@ use App\Services\CollectiveLeaveService;
 use App\Services\CustomerVisitService;
 use App\Services\DailyWorkerPay;
 use App\Services\DocumentNumbering;
+use App\Services\EmployeeExitService;
 use App\Services\EmployeeLoanService;
 use App\Services\EmployeeRequestService;
 use App\Services\EmploymentContractService;
@@ -173,6 +174,7 @@ class DemoActivitySeeder extends Seeder
             $this->performance($reviews, $person, $now);
             $this->recruitment($recruitment, $person('DEMO006')->user, $now);
             $this->contracts(app(EmploymentContractService::class), $person, $now);
+            $this->exits(app(EmployeeExitService::class), $person, $now);
             $this->security($security, $machineLogs, $machine, $person('DEMO006')->user, $now);
             $this->gatePasses(app(GatePassService::class), $person, $now);
             CarbonImmutable::setTestNow($now);
@@ -640,6 +642,22 @@ class DemoActivitySeeder extends Seeder
         $reviews->publish($review->refresh(), $person('DEMO004')->user);
 
         $reviews->create($person('DEMO004'), $qc, $last->year, $last->quarter, $person('DEMO003')->user);
+    }
+
+    /**
+     * Karyawan keluar: kontrak Agus habis bulan ini (sedang diproses HRD), dan Maya (Finance) mengajukan resign dari HP.
+     */
+    private function exits(EmployeeExitService $exits, callable $person, CarbonImmutable $now): void
+    {
+        $hrd = $person('DEMO006')->user;
+        $agus = $person('DEMO008');
+        $ended = $exits->record([
+            'employee_id' => $agus->id, 'type' => 'kontrak_habis', 'last_working_day' => $agus->contract_end_date->toDateString(),
+            'reason' => 'Kontrak tidak diperpanjang sesuai keputusan atasan.',
+        ], $hrd);
+        $exits->saveChecklist($ended, $hrd, [true, true], 'ID card dan seragam sudah diterima.');
+
+        $exits->submitResignation($person('DEMO009')->user, $now->addDays(35)->toDateString(), 'Melanjutkan kuliah di luar kota.');
     }
 
     /**

@@ -32,6 +32,8 @@ Semua menu di bawah ada di panel web (sidebar kiri). Kolom "Siapa" adalah peran 
 | Mengisi upah dan menandatangani kontrak atas nama perusahaan | Karyawan → **Kontrak Kerja** → buka kontrak → **Tanda tangani sebagai Direksi** | Direksi |
 | Isi/pasal template kontrak PKWT dan PKWTT | Karyawan → **Kontrak Kerja** → **Isi template kontrak** | Tim IT (HRD hanya melihat) |
 | Lama maksimal satu kontrak PKWT (bawaan 60 bulan) | Pengaturan → **Pengaturan Umum** → Rekrutmen dan kontrak kerja | Tim IT |
+| Memproses pengajuan resign, mencatat kontrak habis/PHK/pensiun, mencentang pengembalian barang, membuat paklaring | Karyawan → **Karyawan Keluar** | HRD |
+| Batas hari pengajuan resign (bawaan 30 hari) dan daftar barang/serah terima yang dicek saat karyawan keluar | Pengaturan → **Pengaturan Umum** → Karyawan keluar | Tim IT |
 | Menu apa saja yang tampil untuk tiap peran dan tiap jabatan (daftar jabatan otomatis ikut menu Jabatan) | Sistem → **Menu per Peran** | Tim IT |
 | Cabang, titik GPS dan radius kantor | Pengaturan → **Cabang & Lokasi** | HRD |
 | Departemen, jabatan | Pengaturan → **Departemen & Bagian** / **Jabatan** | HRD |

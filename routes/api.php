@@ -23,6 +23,7 @@ use App\Http\Controllers\Api\V1\ProfileController;
 use App\Http\Controllers\Api\V1\PurchaseRequestController;
 use App\Http\Controllers\Api\V1\ReimbursementController;
 use App\Http\Controllers\Api\V1\RepairTicketController;
+use App\Http\Controllers\Api\V1\ResignationController;
 use App\Http\Controllers\Api\V1\SecurityHandoverController;
 use App\Http\Controllers\Api\V1\SecurityShiftController;
 use App\Http\Controllers\Api\V1\StationeryRequestController;
@@ -148,6 +149,9 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         Route::get('my/letters', [MyRecordsController::class, 'letters'])->name('my.letters');
         Route::get('my/contracts', [EmploymentContractController::class, 'index'])->name('my.contracts');
         Route::post('my/contracts/{contract}/sign', [EmploymentContractController::class, 'sign'])->name('my.contracts.sign');
+        Route::get('my/resignation', [ResignationController::class, 'index'])->name('my.resignation');
+        Route::post('my/resignation', [ResignationController::class, 'store'])->name('my.resignation.store');
+        Route::post('my/resignation/{exit}/cancel', [ResignationController::class, 'cancel'])->name('my.resignation.cancel');
 
         Route::get('reviews', [PerformanceReviewController::class, 'index'])->name('reviews.index');
         Route::get('reviews/{performanceReview}', [PerformanceReviewController::class, 'show'])->name('reviews.show');

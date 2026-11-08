@@ -10,6 +10,7 @@ use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
@@ -44,6 +45,7 @@ class GeneralSettings extends Page
         'security.max_accuracy_m' => ['Akurasi GPS maksimal saat absen security', 'meter', 'Berlaku untuk petugas security pihak ketiga yang absen lewat HP jaga.', 10, 2000],
         'recruitment.pass_score' => ['Nilai lulus tes rekrutmen', 'dari 100', 'Bila HRD hanya mengisi nilai tanpa memilih hasil, nilai sebesar ini atau lebih dianggap lulus.', 0, 100],
         'contracts.max_pkwt_months' => ['Lama satu kontrak PKWT paling lama', 'bulan', 'Bawaan 60 bulan (5 tahun, PP 35/2021). Kontrak digital yang lebih lama dari ini ditolak.', 1, 60],
+        'offboarding.resign_notice_days' => ['Pengajuan resign paling lambat', 'hari sebelum hari terakhir', 'Bawaan 30 hari. Isi 0 bila karyawan boleh resign kapan saja.', 0, 90],
         'security.duplicate_scan_minutes' => ['Jeda scan ganda security', 'menit', 'Scan mesin kedua dalam rentang ini setelah absen masuk diabaikan, bukan dianggap absen pulang.', 1, 240],
     ];
 
@@ -88,7 +90,8 @@ class GeneralSettings extends Page
             ->put('daily_worker_period_start_weekday', (int) Setting::get('daily_worker.period_start_weekday'))
             ->put('daily_worker_pay_weekday', (int) Setting::get('daily_worker.pay_weekday'))
             ->put('daily_worker_pay_sick_with_letter', (bool) Setting::get('daily_worker.pay_sick_with_letter'))
-            ->put('security_two_factor_roles', (array) Setting::get('security.two_factor_roles'));
+            ->put('security_two_factor_roles', (array) Setting::get('security.two_factor_roles'))
+            ->put('offboarding_checklist_items', implode("\n", (array) Setting::get('offboarding.checklist_items')));
 
         $this->form->fill($values->all());
     }
@@ -125,6 +128,15 @@ class GeneralSettings extends Page
                 Section::make('Rekrutmen dan kontrak kerja')
                     ->columns(2)
                     ->schema([$number('recruitment.pass_score'), $number('contracts.max_pkwt_months')]),
+                Section::make('Karyawan keluar')
+                    ->columns(2)
+                    ->schema([
+                        $number('offboarding.resign_notice_days'),
+                        Textarea::make('offboarding_checklist_items')
+                            ->label('Daftar pengembalian & serah terima')
+                            ->helperText('Satu baris satu hal. Dicentang HRD sebelum proses keluar diselesaikan.')
+                            ->rows(6)->required(),
+                    ]),
                 Section::make('Upah Harian Lepas (HL)')
                     ->description('HL dibayar per hari masuk. Hari kerja HL mengikuti shift-nya (menu Shift). Cuti/izin seperti duka atau menikah diputuskan HRD per kasus.')
                     ->columns(2)
@@ -193,6 +205,7 @@ class GeneralSettings extends Page
         Setting::put('daily_worker.pay_weekday', (int) $data['daily_worker_pay_weekday']);
         Setting::put('daily_worker.pay_sick_with_letter', (bool) $data['daily_worker_pay_sick_with_letter']);
         Setting::put('security.two_factor_roles', array_values($data['security_two_factor_roles'] ?? []));
+        Setting::put('offboarding.checklist_items', array_values(array_filter(array_map('trim', explode("\n", (string) $data['offboarding_checklist_items'])))));
 
         Notification::make()->title('Pengaturan disimpan dan langsung berlaku.')->success()->send();
     }

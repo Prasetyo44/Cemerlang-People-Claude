@@ -64,6 +64,15 @@ class Setting extends Model
         'technician_report.tinta' => ['document_no' => 'FR-INK-TS-03', 'revision' => '02', 'issued_on' => '17-01-2023'],
         'recruitment.pass_score' => 70,
         'contracts.max_pkwt_months' => 60,
+        'offboarding.resign_notice_days' => 30,
+        'offboarding.checklist_items' => [
+            'Kartu karyawan / ID card dikembalikan',
+            'Seragam dan APD dikembalikan',
+            'Kunci loker/ruangan dikembalikan',
+            'Laptop, HP, dan perangkat kantor dikembalikan',
+            'Serah terima pekerjaan ke atasan',
+            'Akun email dan sistem lain ditutup (Tim IT)',
+        ],
         'contracts.template_pkwt' => 'Pada hari ini, {tanggal_kontrak}, yang bertanda tangan di bawah ini:
 
 1. {penanda_tangan}, {jabatan_penanda_tangan}, bertindak untuk dan atas nama {perusahaan}, beralamat di {alamat_perusahaan}, selanjutnya disebut PIHAK PERTAMA.

@@ -23,6 +23,7 @@ import 'payslip_screen.dart';
 import 'purchase_screen.dart';
 import 'contract_screen.dart';
 import 'records_screen.dart';
+import 'resignation_screen.dart';
 import 'reimbursement_screen.dart';
 import 'repair_screen.dart';
 import 'requests_screen.dart';
@@ -247,6 +248,7 @@ class _HomeScreenState extends State<HomeScreen> {
       _Menu(Icons.inventory_2_outlined, 'Pinjam Inventaris', () => _push(const InventoryLoanScreen())),
       if (session.canUsePurchases) _Menu(Icons.shopping_cart_outlined, 'Purchase', () => _push(const PurchaseScreen())),
       if (session.canUseRepairs) _Menu(Icons.build_outlined, 'Tiket Perbaikan', () => _push(const RepairScreen())),
+      _Menu(Icons.logout, 'Pengunduran Diri', () => _push(const ResignationScreen())),
     ];
     final onClock = widget.onOpenAttendance ?? () => _push(const AttendanceScreen());
 

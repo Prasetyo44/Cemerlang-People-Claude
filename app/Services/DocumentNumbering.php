@@ -34,6 +34,7 @@ class DocumentNumbering
         'kasbon' => ['label' => 'Kasbon', 'prefix' => 'KSB'],
         'gate_pass' => ['label' => 'Pemeriksaan Keluar-Masuk (Gate Pass)', 'prefix' => 'GTP'],
         'kontrak_kerja' => ['label' => 'Kontrak Kerja', 'prefix' => 'PK'],
+        'karyawan_keluar' => ['label' => 'Karyawan Keluar (resign/PHK)', 'prefix' => 'KK'],
     ];
 
     /**
