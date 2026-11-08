@@ -9,6 +9,7 @@ use App\Filament\Resources\PayrollRuns\PayrollRunResource;
 use App\Models\PayrollLine;
 use App\Models\PayrollRun;
 use App\Models\User;
+use App\Services\BpjsReport;
 use App\Services\DailyWorkerPay;
 use App\Services\HolidayBonusCalculator;
 use App\Services\PayrollAdjustmentService;
@@ -305,6 +306,26 @@ class PayrollActions
                 $export = app(PayrollExport::class);
 
                 return response()->download($export->write($record), $export->fileName($record), [
+                    'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                ])->deleteFileAfterSend();
+            });
+    }
+
+    /**
+     * Rincian iuran BPJS bulanan per karyawan untuk dicocokkan dengan tagihan EDABU dan SIPP. Hanya untuk penggajian bulanan.
+     */
+    public static function bpjsReport(): Action
+    {
+        return Action::make('bpjsReport')
+            ->label('Laporan BPJS')
+            ->icon(Heroicon::OutlinedShieldCheck)
+            ->color('gray')
+            ->visible(fn (PayrollRun $record): bool => $record->frequency === PayFrequency::Monthly
+                && ((self::user()->hasRole(User::ROLE_FINANCE) && $record->status !== PayrollStatus::Draft) || PayrollService::canManage(self::user(), $record->frequency)))
+            ->action(function (PayrollRun $record): BinaryFileResponse {
+                $report = app(BpjsReport::class);
+
+                return response()->download($report->write($record), $report->fileName($record), [
                     'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
                 ])->deleteFileAfterSend();
             });

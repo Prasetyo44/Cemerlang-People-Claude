@@ -19,6 +19,7 @@ class ViewPayrollRun extends ViewRecord
             PayrollActions::reopen(),
             PayrollActions::markPaid(),
             PayrollActions::download(),
+            PayrollActions::bpjsReport(),
         ];
     }
 }

@@ -45,6 +45,7 @@ Semua menu di bawah ada di panel web (sidebar kiri). Kolom "Siapa" adalah peran 
 | Persen BPJS, batas upah BPJS (Jaminan Pensiun berubah tiap tahun) | Payroll → **Aturan BPJS & BCA** | Direksi |
 | Rekening, Corporate ID, Transfer Type KlikBCA | Payroll → **Aturan BPJS & BCA** | Direksi |
 | Aturan THR (tunjangan tetap ikut dihitung, masa kerja minimal, batas hari bayar sebelum hari raya) | Payroll → **Aturan BPJS & BCA** → bagian THR keagamaan | Direksi |
+| Laporan iuran BPJS bulanan (Kesehatan & Ketenagakerjaan) untuk dicocokkan dengan EDABU dan SIPP | Payroll → **Penggajian** → buka periode bulanan → tombol **Laporan BPJS** (nomor kartu BPJS diambil dari Biodata Karyawan) | Direksi, Finance |
 | Membayar THR bersama gaji | Payroll → **Penggajian** → buka periode → tombol **Tambah THR** (nominal per orang bisa diubah lewat **Ubah** di slip) | Direksi |
 | Gaji pokok, tunjangan, rekening karyawan | Payroll → **Data Gaji** | Direksi |
 | Mengunci absensi bulan lalu agar tidak berubah | Absensi → **Tutup Periode** | HRD |
