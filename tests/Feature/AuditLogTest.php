@@ -101,6 +101,24 @@ class AuditLogTest extends TestCase
         $this->assertStringContainsString('→ 02/01/2026', ActivityLogResource::summary($change));
     }
 
+    public function test_setting_changes_are_recorded_with_old_and_new_value(): void
+    {
+        $this->actingAs($this->it);
+        Setting::put('overtime.meal_allowance', 20_000);
+        Setting::put('overtime.meal_allowance', 20_000);
+
+        $change = Activity::query()->where('log_name', Setting::LOG_NAME)->sole();
+
+        $this->assertNull($change->subject_id, 'Kunci pengaturan berupa teks, jadi tidak disimpan sebagai subject.');
+        $this->assertSame('Nilai: 15000 → 20000', ActivityLogResource::summary($change));
+        $this->assertSame('Pengaturan', ActivityLogResource::subjectLabel($change));
+
+        Livewire::actingAs($this->it)->test(ListActivityLogs::class)
+            ->filterTable('subject_type', Setting::class)
+            ->assertCanSeeTableRecords([$change])
+            ->assertSee('overtime.meal_allowance');
+    }
+
     public function test_passwords_are_never_recorded(): void
     {
         $this->actingAs($this->it);

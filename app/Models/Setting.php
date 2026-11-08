@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use App\Models\Concerns\RecordsChanges;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Cache;
@@ -13,8 +12,6 @@ use Illuminate\Support\Facades\Cache;
 #[Fillable(['key', 'value'])]
 class Setting extends Model
 {
-    use RecordsChanges;
-
     /**
      * Nilai bawaan bila belum pernah diubah di panel.
      *
@@ -95,6 +92,8 @@ class Setting extends Model
         ];
     }
 
+    public const LOG_NAME = 'pengaturan';
+
     public static function get(string $key): mixed
     {
         $stored = Cache::rememberForever(self::CACHE_KEY, fn (): array => self::query()->pluck('value', 'key')->all());
@@ -102,8 +101,20 @@ class Setting extends Model
         return array_key_exists($key, $stored) ? $stored[$key] : (self::DEFAULTS[$key] ?? null);
     }
 
+    /**
+     * Menyimpan nilai dan mencatatnya di Riwayat Perubahan. Dicatat tanpa "subject" karena kunci pengaturan berupa teks.
+     */
     public static function put(string $key, mixed $value): void
     {
+        $old = self::get($key);
+
         self::query()->updateOrCreate(['key' => $key], ['value' => $value]);
+
+        if ($old != $value) {
+            activity(self::LOG_NAME)
+                ->event('updated')
+                ->withProperties(['attributes' => ['value' => $value], 'old' => ['value' => $old]])
+                ->log($key);
+        }
     }
 }

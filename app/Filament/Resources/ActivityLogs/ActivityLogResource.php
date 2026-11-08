@@ -154,8 +154,8 @@ class ActivityLogResource extends Resource
                     ->color(fn (?string $state): string => match ($state) {
                         'created' => 'success', 'deleted' => 'danger', default => 'info',
                     }),
-                TextColumn::make('subject_type')->label('Data')
-                    ->formatStateUsing(fn (Activity $record): string => self::subjectLabel($record))
+                TextColumn::make('subject_label')->label('Data')
+                    ->state(fn (Activity $record): string => self::subjectLabel($record))
                     ->description(fn (Activity $record): string => self::subjectName($record)),
                 TextColumn::make('changes_summary')->label('Perubahan')->wrap()
                     ->state(fn (Activity $record): string => self::summary($record)),
@@ -163,9 +163,11 @@ class ActivityLogResource extends Resource
             ->filters([
                 SelectFilter::make('subject_type')->label('Data')
                     ->options(self::SUBJECTS)
-                    ->query(fn (Builder $query, array $data): Builder => filled($data['value'] ?? null)
-                        ? $query->whereIn('subject_type', array_filter([$data['value'], array_search($data['value'], Relation::morphMap(), true) ?: null]))
-                        : $query),
+                    ->query(fn (Builder $query, array $data): Builder => match (true) {
+                        blank($data['value'] ?? null) => $query,
+                        $data['value'] === Setting::class => $query->where('log_name', Setting::LOG_NAME),
+                        default => $query->whereIn('subject_type', array_filter([$data['value'], array_search($data['value'], Relation::morphMap(), true) ?: null])),
+                    }),
                 SelectFilter::make('causer_id')->label('Oleh')
                     ->options(fn (): array => User::query()->whereIn('id', Activity::query()->where('causer_type', (new User)->getMorphClass())->select('causer_id'))->orderBy('name')->pluck('name', 'id')->all())
                     ->searchable(),
@@ -192,7 +194,7 @@ class ActivityLogResource extends Resource
                 TextEntry::make('created_at')->label('Waktu')->dateTime('d M Y H:i:s'),
                 TextEntry::make('causer.name')->label('Oleh')->placeholder('Sistem otomatis'),
                 TextEntry::make('event')->label('Tindakan')->formatStateUsing(fn (?string $state): string => self::EVENTS[$state] ?? ($state ?? '-')),
-                TextEntry::make('subject_type')->label('Data')->formatStateUsing(fn (Activity $record): string => self::subjectLabel($record).' · '.self::subjectName($record)),
+                TextEntry::make('subject_label')->label('Data')->state(fn (Activity $record): string => self::subjectLabel($record).' · '.self::subjectName($record)),
                 ViewEntry::make('changes')->label('Rincian perubahan')->columnSpanFull()
                     ->view('filament.activity-changes')
                     ->state(fn (Activity $record): array => self::changes($record)),
@@ -220,6 +222,10 @@ class ActivityLogResource extends Resource
 
     public static function subjectLabel(Activity $activity): string
     {
+        if ($activity->log_name === Setting::LOG_NAME) {
+            return self::SUBJECTS[Setting::class];
+        }
+
         $class = self::subjectClass($activity);
 
         return self::SUBJECTS[$class] ?? class_basename((string) $class);
@@ -227,6 +233,10 @@ class ActivityLogResource extends Resource
 
     public static function subjectName(Activity $activity): string
     {
+        if ($activity->log_name === Setting::LOG_NAME) {
+            return $activity->description;
+        }
+
         $subject = $activity->subject;
 
         if ($subject === null) {
