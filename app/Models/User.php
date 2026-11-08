@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\BiodataStatus;
+use App\Models\Concerns\RecordsChanges;
 use Database\Factories\UserFactory;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Panel;
@@ -20,7 +21,7 @@ use Spatie\Permission\Traits\HasRoles;
 class User extends Authenticatable implements FilamentUser
 {
     /** @use HasFactory<UserFactory> */
-    use HasApiTokens, HasFactory, HasRoles, Notifiable;
+    use HasApiTokens, HasFactory, HasRoles, Notifiable, RecordsChanges;
 
     public const ROLE_SUPER_ADMIN = 'super_admin';
 

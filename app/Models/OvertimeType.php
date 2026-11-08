@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\OvertimePayMethod;
+use App\Models\Concerns\RecordsChanges;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -13,6 +14,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 #[Fillable(['name', 'pay_method', 'rate', 'unit_label', 'uses_multiplier', 'gets_meal_allowance', 'description', 'is_default', 'is_active'])]
 class OvertimeType extends Model
 {
+    use RecordsChanges;
+
     protected static function booted(): void
     {
         static::saved(function (OvertimeType $type): void {

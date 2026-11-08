@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\PayrollAdjustmentKind;
+use App\Models\Concerns\RecordsChanges;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -13,6 +14,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 #[Fillable(['employee_id', 'source_payroll_line_id', 'kind', 'amount', 'reason', 'payroll_line_id', 'created_by_user_id', 'cancelled_at'])]
 class PayrollAdjustment extends Model
 {
+    use RecordsChanges;
+
     protected function casts(): array
     {
         return [

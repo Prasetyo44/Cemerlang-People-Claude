@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\RecordsChanges;
 use Carbon\CarbonImmutable;
 use Database\Factories\ShiftFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -13,7 +14,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 class Shift extends Model
 {
     /** @use HasFactory<ShiftFactory> */
-    use HasFactory, SoftDeletes;
+    use HasFactory, RecordsChanges, SoftDeletes;
 
     protected function casts(): array
     {

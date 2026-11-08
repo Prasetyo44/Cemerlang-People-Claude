@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\RecordsChanges;
 use Database\Factories\HolidayFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -12,7 +13,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class Holiday extends Model
 {
     /** @use HasFactory<HolidayFactory> */
-    use HasFactory;
+    use HasFactory, RecordsChanges;
 
     protected function casts(): array
     {

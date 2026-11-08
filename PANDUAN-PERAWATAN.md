@@ -39,6 +39,7 @@ Semua menu di bawah ada di panel web (sidebar kiri). Kolom "Siapa" adalah peran 
 | Kode Dok. ISO, Revisi, Tgl. Terbit form; awalan nomor pengajuan (CT, IZ, SPL, dll.) | Pengaturan → **Penomoran Dokumen** | Tim IT (HRD hanya melihat) |
 | Kode Dok. form Laporan Kunjungan Teknisi (cat & tinta) | Lapangan → **Laporan Kunjungan Teknisi** → tombol **Kepala formulir** | HRD |
 | Cadangan (backup) database harian, unduh cadangan | Sistem → **Cadangan Data** | Tim IT |
+| Melihat siapa mengubah data apa dan kapan (nilai lama → baru), misalnya data karyawan, saldo cuti, pengaturan, akun | Sistem → **Riwayat Perubahan** (hanya dibaca; nominal gaji hanya terlihat oleh Direksi) | Tim IT, Direksi |
 | Memasukkan banyak data sekaligus dari Excel (data karyawan, saldo cuti; data gaji & rekening khusus Direksi). Unduh file contoh dulu, isi, unggah, periksa, lalu simpan | Sistem → **Impor dari Excel** | Tim IT (gaji: Direksi) |
 | Mencetak SPL, Surat Ijin/Cuti, Reimbursement (dengan kotak Kode Dok.) | Buka pengajuannya → tombol **Cetak** | Pemohon, atasan, HRD |
 | Persen BPJS, batas upah BPJS (Jaminan Pensiun berubah tiap tahun) | Payroll → **Aturan BPJS & BCA** | Direksi |
