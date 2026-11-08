@@ -91,12 +91,13 @@ class DirectorDashboard
             ->join('employees', 'employees.id', '=', 'attendances.employee_id')
             ->leftJoin('departments', 'departments.id', '=', 'employees.department_id')
             ->whereBetween('attendances.work_date', [$start->toDateString(), $end->toDateString()])
-            ->selectRaw('coalesce(departments.name, ?) as department, attendances.status as status, count(*) as total, sum(coalesce(attendances.late_minutes, 0)) as minutes', ['Tanpa departemen'])
+            ->selectRaw('coalesce(departments.name, ?) as department, attendances.status as status_code, count(*) as total, sum(coalesce(attendances.late_minutes, 0)) as minutes', ['Tanpa departemen'])
             ->groupBy('department', 'attendances.status')
+            ->toBase()
             ->get();
 
         $summarize = function (Collection $rows): array {
-            $sum = fn (AttendanceStatus ...$statuses): int => (int) $rows->whereIn('status', array_map(fn (AttendanceStatus $status): string => $status->value, $statuses))->sum('total');
+            $sum = fn (AttendanceStatus ...$statuses): int => (int) $rows->whereIn('status_code', array_map(fn (AttendanceStatus $status): string => $status->value, $statuses))->sum('total');
             $present = $sum(...self::PRESENT);
             $late = $sum(AttendanceStatus::Late);
 
@@ -104,7 +105,7 @@ class DirectorDashboard
                 'present' => $present,
                 'late' => $late,
                 'absent' => $sum(AttendanceStatus::Absent),
-                'late_minutes' => (int) $rows->where('status', AttendanceStatus::Late->value)->sum('minutes'),
+                'late_minutes' => (int) $rows->where('status_code', AttendanceStatus::Late->value)->sum('minutes'),
                 'on_time_rate' => $present > 0 ? round(($present - $late) / $present * 100, 1) : null,
             ];
         };

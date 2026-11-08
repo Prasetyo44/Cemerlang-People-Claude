@@ -52,6 +52,7 @@ class DirectorDashboardTest extends TestCase
         $this->assertGreaterThan(0, $summary['headcount']['active']);
         $this->assertSame($expectedGross, $summary['payroll']['monthly_gross'] + $summary['payroll']['weekly_gross']);
         $this->assertSame($summary['payroll']['monthly_gross'] + $summary['payroll']['weekly_gross'] + $summary['payroll']['company_bpjs'], $summary['payroll']['total_cost']);
+        $this->assertGreaterThan(0, $summary['attendance']['present'], 'Data demo punya absensi Oktober.');
         $this->assertCount(6, $summary['payroll_trend']);
         $this->assertSame($expectedGross, end($summary['payroll_trend'])['gross']);
         $this->assertSame(
