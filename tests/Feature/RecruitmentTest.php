@@ -70,7 +70,7 @@ class RecruitmentTest extends TestCase
 
         $this->service->move($candidate, $this->hrd, ['stage' => 'diterima', 'planned_join_date' => '2026-11-10']);
         $this->assertSame(CandidateStage::Hired, $candidate->refresh()->stage);
-        $this->assertSame(['Pindah ke Diterima', 'Pindah ke Interview', 'Lamaran dicatat'], $candidate->events->pluck('action')->all());
+        $this->assertSame(['Pindah ke Diterima', 'Pindah ke Wawancara', 'Lamaran dicatat'], $candidate->events->pluck('action')->all());
 
         $this->expectExceptionMessage('tidak bisa dipindah');
         $this->service->move($candidate, $this->hrd, ['stage' => 'ditolak', 'rejection_reason' => 'Batal']);

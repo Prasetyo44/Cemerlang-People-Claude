@@ -47,7 +47,7 @@ class DemoSeederTest extends TestCase
         $this->assertSame([RepairTicketStatus::New, RepairTicketStatus::InProgress, RepairTicketStatus::AwaitingVerification], RepairTicket::query()->orderBy('id')->pluck('status')->all());
         $this->assertSame([PurchaseStatus::AwaitingSupervisor, PurchaseStatus::Processing], PurchaseRequest::query()->orderBy('id')->pluck('status')->all());
         $this->assertSame([PerformanceReviewStatus::Published, PerformanceReviewStatus::Draft], PerformanceReview::query()->orderBy('id')->pluck('status')->all());
-        $this->assertSame([CandidateStage::Applied, CandidateStage::Interview, CandidateStage::Hired, CandidateStage::Rejected], Candidate::query()->orderBy('id')->pluck('stage')->all());
+        $this->assertSame([CandidateStage::Applied, CandidateStage::Interview, CandidateStage::Test, CandidateStage::Hired, CandidateStage::Rejected], Candidate::query()->orderBy('id')->pluck('stage')->all());
         $this->assertSame(6, SecurityAttendance::query()->whereRelation('securityGuard', 'guard_code', 'GAS-0145')->whereNotNull('check_out_at')->count(), 'Jaga malam dari scan mesin tercatat utuh.');
         $this->assertSame(1, SecurityAttendance::query()->where('late_minutes', 22)->count());
         $draft = PayrollRun::query()->where('frequency', PayFrequency::Monthly)->where('status', PayrollStatus::Draft)->sole();

@@ -6,12 +6,14 @@ use Filament\Support\Contracts\HasColor;
 use Filament\Support\Contracts\HasLabel;
 
 /**
- * Tahap kandidat, sama dengan aplikasi lama: Lamaran → Screening → Interview → Offering → Diterima, atau Ditolak.
+ * Tahap kandidat: Lamaran → Seleksi berkas → Tes → Wawancara → Penawaran → Diterima, atau Ditolak.
+ * Nilai lama (screening, interview, offering) dipertahankan agar data yang sudah ada tetap terbaca.
  */
 enum CandidateStage: string implements HasColor, HasLabel
 {
     case Applied = 'lamaran';
     case Screening = 'screening';
+    case Test = 'tes';
     case Interview = 'interview';
     case Offering = 'offering';
     case Hired = 'diterima';
@@ -20,10 +22,11 @@ enum CandidateStage: string implements HasColor, HasLabel
     public function getLabel(): string
     {
         return match ($this) {
-            self::Applied => 'Lamaran',
-            self::Screening => 'Screening',
-            self::Interview => 'Interview',
-            self::Offering => 'Offering',
+            self::Applied => 'Lamaran masuk',
+            self::Screening => 'Seleksi berkas',
+            self::Test => 'Tes',
+            self::Interview => 'Wawancara',
+            self::Offering => 'Penawaran kerja',
             self::Hired => 'Diterima',
             self::Rejected => 'Ditolak',
         };
@@ -33,7 +36,7 @@ enum CandidateStage: string implements HasColor, HasLabel
     {
         return match ($this) {
             self::Applied => 'gray',
-            self::Screening, self::Interview => 'info',
+            self::Screening, self::Test, self::Interview => 'info',
             self::Offering => 'warning',
             self::Hired => 'success',
             self::Rejected => 'danger',
@@ -43,5 +46,13 @@ enum CandidateStage: string implements HasColor, HasLabel
     public function isClosed(): bool
     {
         return in_array($this, [self::Hired, self::Rejected], true);
+    }
+
+    /**
+     * Tahap yang punya jadwal (tes atau wawancara).
+     */
+    public function needsSchedule(): bool
+    {
+        return in_array($this, [self::Test, self::Interview], true);
     }
 }

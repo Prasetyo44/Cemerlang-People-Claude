@@ -23,6 +23,7 @@ use App\Models\Holiday;
 use App\Models\HrLetter;
 use App\Models\InventoryItem;
 use App\Models\InventoryLoan;
+use App\Models\JobVacancy;
 use App\Models\KpiTemplate;
 use App\Models\LeaveBalance;
 use App\Models\LeaveType;
@@ -125,7 +126,7 @@ class AppServiceProvider extends ServiceProvider
             'employee_biodata' => EmployeeBiodata::class,
         ]);
 
-        foreach ([Branch::class, Department::class, Position::class, Shift::class, Holiday::class, LeaveType::class, LeaveBalance::class, CollectiveLeave::class, StationeryItem::class, KpiTemplate::class, Candidate::class, SecurityGuard::class, SecurityAttendance::class, PeriodLock::class] as $model) {
+        foreach ([Branch::class, Department::class, Position::class, Shift::class, Holiday::class, LeaveType::class, LeaveBalance::class, CollectiveLeave::class, StationeryItem::class, KpiTemplate::class, Candidate::class, JobVacancy::class, SecurityGuard::class, SecurityAttendance::class, PeriodLock::class] as $model) {
             Gate::policy($model, HrdManagedPolicy::class);
         }
 

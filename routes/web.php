@@ -3,6 +3,7 @@
 use App\Http\Controllers\AnnualTaxPrintController;
 use App\Http\Controllers\AttachmentController;
 use App\Http\Controllers\BackupDownloadController;
+use App\Http\Controllers\CareerController;
 use App\Http\Controllers\EmployeeDocumentController;
 use App\Http\Controllers\EmployeeRequestPrintController;
 use App\Http\Controllers\GuestVisitFormController;
@@ -72,3 +73,11 @@ Route::get('form/kunjungan-customer', [GuestVisitFormController::class, 'show'])
 Route::post('form/kunjungan-customer', [GuestVisitFormController::class, 'store'])
     ->middleware('throttle:6,1')
     ->name('guest-visit.submit');
+
+// Halaman karir untuk umum (tanpa login): lowongan yang dibuka HRD dan form lamaran. Datanya masuk ke menu Rekrutmen.
+Route::get('karir', [CareerController::class, 'index'])->name('careers.index');
+Route::get('karir/{vacancy}', [CareerController::class, 'show'])->whereNumber('vacancy')->name('careers.show');
+Route::post('karir/{vacancy}', [CareerController::class, 'store'])
+    ->whereNumber('vacancy')
+    ->middleware('throttle:6,1')
+    ->name('careers.apply');

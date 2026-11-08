@@ -62,6 +62,13 @@ class Setting extends Model
         'company.city' => 'Tangerang',
         'technician_report.cat' => ['document_no' => 'FR-CAT-TS-01', 'revision' => '01', 'issued_on' => '02-10-2019'],
         'technician_report.tinta' => ['document_no' => 'FR-INK-TS-03', 'revision' => '02', 'issued_on' => '17-01-2023'],
+        'recruitment.pass_score' => 70,
+        'recruitment.career_page' => [
+            'is_open' => true,
+            'title' => 'Karir',
+            'intro' => 'Bergabunglah bersama kami. Pilih lowongan yang sesuai, isi data diri, dan unggah CV Anda. Tim HRD akan menghubungi pelamar yang sesuai lewat WhatsApp atau email.',
+            'success_message' => 'Terima kasih, lamaran Anda sudah kami terima. Bila sesuai, tim HRD akan menghubungi Anda lewat WhatsApp atau email untuk tahap berikutnya.',
+        ],
         'guest_visit_form' => [
             'is_open' => true,
             'title' => 'Form Kunjungan Customer',

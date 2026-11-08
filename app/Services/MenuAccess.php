@@ -12,6 +12,7 @@ use App\Models\GatePass;
 use App\Models\GuestVisit;
 use App\Models\InventoryItem;
 use App\Models\InventoryLoan;
+use App\Models\JobVacancy;
 use App\Models\KpiTemplate;
 use App\Models\OvertimeParticipant;
 use App\Models\OvertimeRequest;
@@ -60,7 +61,7 @@ class MenuAccess
         'repairs' => ['label' => 'e-Tiket perbaikan', 'models' => [RepairTicket::class]],
         'purchase' => ['label' => 'Purchase', 'models' => [PurchaseRequest::class]],
         'performance' => ['label' => 'Penilaian kinerja', 'models' => [PerformanceReview::class, KpiTemplate::class]],
-        'recruitment' => ['label' => 'Rekrutmen', 'models' => [Candidate::class]],
+        'recruitment' => ['label' => 'Rekrutmen', 'models' => [Candidate::class, JobVacancy::class]],
         'security' => ['label' => 'Security: petugas, absen jaga, keluar-masuk, serah terima & kendaraan supplier', 'models' => [SecurityGuard::class, SecurityAttendance::class, GatePass::class, SecurityHandover::class, SecurityPostItem::class, SupplierVehicleCheck::class]],
         'daily_workers' => ['label' => 'Rekap upah Harian Lepas (HL)', 'models' => []],
         'payroll' => ['label' => 'Penggajian & koreksi gaji', 'models' => [PayrollRun::class, PayrollAdjustment::class, EmployeePayrollProfile::class]],

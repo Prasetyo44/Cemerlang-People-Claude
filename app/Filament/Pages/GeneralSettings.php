@@ -42,6 +42,7 @@ class GeneralSettings extends Page
         'visit.max_accuracy_m' => ['Akurasi GPS maksimal saat foto kunjungan', 'meter', 'Makin kecil makin ketat. Bawaan 100 meter.', 10, 2000],
         'visit.max_photo_age_minutes' => ['Umur foto kunjungan paling lama', 'menit', 'Foto yang diambil lebih lama dari ini dianggap bukan foto di lokasi.', 1, 120],
         'security.max_accuracy_m' => ['Akurasi GPS maksimal saat absen security', 'meter', 'Berlaku untuk petugas security pihak ketiga yang absen lewat HP jaga.', 10, 2000],
+        'recruitment.pass_score' => ['Nilai lulus tes rekrutmen', 'dari 100', 'Bila HRD hanya mengisi nilai tanpa memilih hasil, nilai sebesar ini atau lebih dianggap lulus.', 0, 100],
         'security.duplicate_scan_minutes' => ['Jeda scan ganda security', 'menit', 'Scan mesin kedua dalam rentang ini setelah absen masuk diabaikan, bukan dianggap absen pulang.', 1, 240],
     ];
 
@@ -120,6 +121,9 @@ class GeneralSettings extends Page
                 Section::make('Security pihak ketiga')
                     ->columns(2)
                     ->schema([$number('security.max_accuracy_m'), $number('security.duplicate_scan_minutes')]),
+                Section::make('Rekrutmen')
+                    ->columns(2)
+                    ->schema([$number('recruitment.pass_score')]),
                 Section::make('Upah Harian Lepas (HL)')
                     ->description('HL dibayar per hari masuk. Hari kerja HL mengikuti shift-nya (menu Shift). Cuti/izin seperti duka atau menikah diputuskan HRD per kasus.')
                     ->columns(2)

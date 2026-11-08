@@ -24,6 +24,10 @@ Semua menu di bawah ada di panel web (sidebar kiri). Kolom "Siapa" adalah peran 
 | Lupa kata sandi, ubah peran (HRD, Direksi, Finance, dll.) | Sistem → **Akun Pengguna** | Tim IT |
 | Mewajibkan verifikasi 2 langkah (kode dari Google/Microsoft Authenticator) untuk peran tertentu | Pengaturan → **Pengaturan Umum** → Keamanan login (bawaan: tidak diwajibkan) | Tim IT |
 | HP pemilik akun hilang/ganti HP sehingga kode 2 langkah tidak bisa dipakai | Sistem → **Akun Pengguna** → tombol **Reset verifikasi 2 langkah** | Tim IT |
+| Membuka/menutup lowongan kerja yang tampil di halaman karir (`/karir`) | Karyawan → **Lowongan Kerja** | HRD |
+| Judul, kalimat pembuka, dan pesan setelah melamar di halaman karir; menutup semua lamaran sementara | Karyawan → **Lowongan Kerja** → tombol **Atur halaman karir** | HRD |
+| Nilai lulus tes rekrutmen (bawaan 70 dari 100) | Pengaturan → **Pengaturan Umum** → Rekrutmen | Tim IT |
+| Menjadwalkan tes/wawancara, mengisi nilai, mengirim WhatsApp ke pelamar, membuat data karyawan dari pelamar yang diterima | Karyawan → **Rekrutmen** → buka kandidat | HRD |
 | Menu apa saja yang tampil untuk tiap peran dan tiap jabatan (daftar jabatan otomatis ikut menu Jabatan) | Sistem → **Menu per Peran** | Tim IT |
 | Cabang, titik GPS dan radius kantor | Pengaturan → **Cabang & Lokasi** | HRD |
 | Departemen, jabatan | Pengaturan → **Departemen & Bagian** / **Jabatan** | HRD |

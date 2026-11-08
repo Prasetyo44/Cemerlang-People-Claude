@@ -31,6 +31,7 @@ use App\Models\EmployeeRequest;
 use App\Models\GuestVisit;
 use App\Models\Holiday;
 use App\Models\InventoryItem;
+use App\Models\JobVacancy;
 use App\Models\KpiTemplate;
 use App\Models\LeaveType;
 use App\Models\OvertimeRequest;
@@ -640,28 +641,50 @@ class DemoActivitySeeder extends Seeder
     }
 
     /**
-     * Beberapa pelamar di tahap berbeda: baru masuk, dijadwalkan interview, dan diterima (siap dibuatkan data karyawan).
+     * Dua lowongan di halaman karir dan pelamar di tiap tahap: lamaran online baru, tes (psikotes sudah dinilai),
+     * wawancara terjadwal, diterima (siap dibuatkan data karyawan), dan ditolak.
      */
     private function recruitment(RecruitmentService $recruitment, User $hrd, CarbonImmutable $now): void
     {
-        $qcDepartment = Employee::query()->where('nik', 'DEMO005')->value('department_id');
-        $candidate = fn (string $name, string $position, string $source, int $daysAgo): array => [
+        $qcEmployee = Employee::query()->where('nik', 'DEMO005')->sole();
+        $qcVacancy = JobVacancy::query()->create([
+            'title' => 'Staf QC Tinta', 'department_id' => $qcEmployee->department_id, 'position_id' => $qcEmployee->position_id,
+            'branch_id' => $qcEmployee->branch_id, 'employment_type' => 'kontrak', 'location' => 'Pabrik Tangerang', 'quota' => 2,
+            'description' => "Memeriksa warna dan kekentalan tinta hasil produksi.\nMencatat hasil uji di form QC.",
+            'requirements' => "Pendidikan minimal SMK/D3 Kimia\nTeliti dan tidak buta warna\nBersedia kerja shift",
+            'closes_on' => $now->addWeeks(3)->toDateString(), 'created_by_user_id' => $hrd->id,
+        ]);
+        $warehouseVacancy = JobVacancy::query()->create([
+            'title' => 'Operator Gudang', 'department_id' => $qcEmployee->department_id, 'employment_type' => 'harian_lepas',
+            'location' => 'Gudang Tangerang', 'quota' => 3, 'description' => 'Bongkar muat dan menyusun barang di gudang.',
+            'requirements' => "Pendidikan minimal SMA/SMK\nSehat jasmani", 'created_by_user_id' => $hrd->id,
+        ]);
+        $candidate = fn (string $name, JobVacancy $vacancy, string $source, int $daysAgo): array => [
             'name' => $name, 'email' => str($name)->before(' ')->lower().'@contoh.test', 'phone' => sprintf('0812%08d', crc32($name) % 100_000_000),
-            'position_applied' => $position, 'department_id' => $qcDepartment, 'source' => $source, 'applied_on' => $now->subDays($daysAgo)->toDateString(),
+            'job_vacancy_id' => $vacancy->id, 'source' => $source, 'applied_on' => $now->subDays($daysAgo)->toDateString(),
+            'birth_date' => $now->subYears(22 + $daysAgo % 7)->toDateString(), 'last_education' => 'smk', 'school_major' => 'Kimia Analis',
+            'address' => 'Jl. Raya Serang KM 12, Tangerang',
         ];
 
-        $recruitment->register($candidate('Lestari Putri', 'Staf QC Tinta', 'JobStreet', 2), [], $hrd);
+        $new = $recruitment->register([...$candidate('Lestari Putri', $qcVacancy, RecruitmentService::WEB_SOURCE, 2), 'experience' => 'Analis lab 1 tahun di pabrik cat'], [], $hrd);
+        $new->events()->update(['action' => 'Melamar lewat website', 'actor_name' => 'Pelamar (website)', 'user_id' => null]);
 
-        $interview = $recruitment->register($candidate('Rizky Pratama', 'Staf QC Tinta', 'Referensi karyawan', 9), [], $hrd);
+        $interview = $recruitment->register($candidate('Rizky Pratama', $qcVacancy, 'Referensi karyawan', 9), [], $hrd);
         $recruitment->move($interview, $hrd, ['stage' => 'screening', 'note' => 'CV sesuai, pengalaman lab 2 tahun.']);
-        $recruitment->move($interview, $hrd, ['stage' => 'interview', 'interview_at' => $now->addDays(2)->setTime(10, 0)->toDateTimeString(), 'interviewer' => 'Rina (Kepala QC)']);
+        $recruitment->move($interview, $hrd, ['stage' => 'tes', 'title' => 'Psikotes', 'scheduled_at' => $now->subDays(3)->setTime(9, 0)->toDateTimeString(), 'assessor' => 'Dewi (HRD)']);
+        $recruitment->recordResult($interview->assessments()->sole(), $hrd, ['score' => 82, 'notes' => 'Logika dan ketelitian baik.']);
+        $recruitment->move($interview->refresh(), $hrd, ['stage' => 'interview', 'title' => 'Wawancara user', 'scheduled_at' => $now->addDays(2)->setTime(10, 0)->toDateTimeString(), 'assessor' => 'Rina (Kepala QC)']);
 
-        $hired = $recruitment->register($candidate('Bayu Saputra', 'Operator Gudang', 'Walk-in', 21), [], $hrd);
-        $recruitment->move($hired, $hrd, ['stage' => 'interview', 'interview_at' => $now->subDays(10)->setTime(9, 0)->toDateTimeString(), 'interviewer' => 'Dewi (HRD)']);
-        $recruitment->move($hired, $hrd, ['stage' => 'offering', 'note' => 'Gaji sesuai UMK + uang makan.']);
+        $testing = $recruitment->register($candidate('Nanda Saputri', $qcVacancy, 'JobStreet', 6), [], $hrd);
+        $recruitment->move($testing, $hrd, ['stage' => 'tes', 'title' => 'Tes praktik warna', 'scheduled_at' => $now->addDay()->setTime(13, 0)->toDateTimeString(), 'assessor' => 'Rina (Kepala QC)']);
+
+        $hired = $recruitment->register($candidate('Bayu Saputra', $warehouseVacancy, 'Walk-in', 21), [], $hrd);
+        $recruitment->move($hired, $hrd, ['stage' => 'interview', 'title' => 'Wawancara HRD', 'scheduled_at' => $now->subDays(10)->setTime(9, 0)->toDateTimeString(), 'assessor' => 'Dewi (HRD)']);
+        $recruitment->recordResult($hired->assessments()->sole(), $hrd, ['result' => 'lulus', 'notes' => 'Siap kerja shift.']);
+        $recruitment->move($hired->refresh(), $hrd, ['stage' => 'offering', 'note' => 'Upah harian sesuai ketentuan HL.']);
         $recruitment->move($hired, $hrd, ['stage' => 'diterima', 'planned_join_date' => $now->addWeek()->toDateString()]);
 
-        $rejected = $recruitment->register($candidate('Doni Kurniawan', 'Staf QC Tinta', 'JobStreet', 15), [], $hrd);
+        $rejected = $recruitment->register($candidate('Doni Kurniawan', $qcVacancy, 'JobStreet', 15), [], $hrd);
         $recruitment->move($rejected, $hrd, ['stage' => 'ditolak', 'rejection_reason' => 'Belum memenuhi syarat pendidikan']);
     }
 
