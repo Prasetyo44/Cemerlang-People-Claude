@@ -42,6 +42,7 @@ class Setting extends Model
         'payroll.bca_transfer_type' => 'BCA',
         'thr.include_fixed_allowance' => true,
         'security.two_factor_roles' => [],
+        'maps.google_api_key' => '',
         'thr.min_service_months' => 1,
         'thr.resign_grace_days' => 30,
         'thr.days_before_holiday' => 7,
@@ -172,6 +173,13 @@ Hal yang belum diatur dalam perjanjian ini mengikuti Peraturan Perusahaan dan pe
 
     public const LOG_NAME = 'pengaturan';
 
+    /**
+     * Pengaturan rahasia: nilainya tidak ditulis utuh di Riwayat Perubahan.
+     *
+     * @var list<string>
+     */
+    public const SECRET_KEYS = ['maps.google_api_key'];
+
     public static function get(string $key): mixed
     {
         $stored = Cache::rememberForever(self::CACHE_KEY, fn (): array => self::query()->pluck('value', 'key')->all());
@@ -189,10 +197,41 @@ Hal yang belum diatur dalam perjanjian ini mengikuti Peraturan Perusahaan dan pe
         self::query()->updateOrCreate(['key' => $key], ['value' => $value]);
 
         if ($old != $value) {
+            $secret = in_array($key, self::SECRET_KEYS, true);
+
             activity(self::LOG_NAME)
                 ->event('updated')
-                ->withProperties(['attributes' => ['value' => $value], 'old' => ['value' => $old]])
+                ->withProperties([
+                    'attributes' => ['value' => $secret ? self::mask($value) : $value],
+                    'old' => ['value' => $secret ? self::mask($old) : $old],
+                ])
                 ->log($key);
         }
+    }
+
+    /**
+     * API Key Google Maps: yang diisi Tim IT di Pengaturan Umum, atau GOOGLE_MAPS_API_KEY di file .env bila kosong.
+     */
+    public static function googleMapsKey(): ?string
+    {
+        $key = trim((string) self::get('maps.google_api_key'));
+
+        if ($key !== '') {
+            return $key;
+        }
+
+        $fromEnv = trim((string) config('services.google_maps.key'));
+
+        return $fromEnv !== '' ? $fromEnv : null;
+    }
+
+    /**
+     * Hanya 4 huruf terakhir yang ditampilkan, misalnya "••••3je4".
+     */
+    private static function mask(mixed $value): string
+    {
+        $text = (string) $value;
+
+        return $text === '' ? '(kosong)' : '••••'.substr($text, -4);
     }
 }

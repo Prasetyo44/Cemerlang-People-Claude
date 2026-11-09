@@ -23,6 +23,7 @@ Semua menu di bawah ada di panel web (sidebar kiri). Kolom "Siapa" adalah peran 
 | Karyawan ganti HP / HP hilang | Data Karyawan → buka karyawan → **Reset HP terdaftar** | HRD |
 | Lupa kata sandi, ubah peran (HRD, Direksi, Finance, dll.) | Sistem → **Akun Pengguna** | Tim IT |
 | Mewajibkan verifikasi 2 langkah (kode dari Google/Microsoft Authenticator) untuk peran tertentu | Pengaturan → **Pengaturan Umum** → Keamanan login (bawaan: tidak diwajibkan) | Tim IT |
+| API Key Google Maps untuk peta Pantauan Sales (kosong = OpenStreetMap) | Pengaturan → **Pengaturan Umum** → Peta Google Maps | Tim IT |
 | HP pemilik akun hilang/ganti HP sehingga kode 2 langkah tidak bisa dipakai | Sistem → **Akun Pengguna** → tombol **Reset verifikasi 2 langkah** | Tim IT |
 | Membuka/menutup lowongan kerja yang tampil di halaman karir (`/karir`) | Karyawan → **Lowongan Kerja** | HRD |
 | Judul, kalimat pembuka, dan pesan setelah melamar di halaman karir; menutup semua lamaran sementara | Karyawan → **Lowongan Kerja** → tombol **Atur halaman karir** | HRD |

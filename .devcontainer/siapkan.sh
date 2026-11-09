@@ -72,6 +72,12 @@ set_env CACHE_STORE file
 set_env LOG_LEVEL warning
 set_env TRUSTED_PROXIES '*'
 
+# API Key Google Maps yang diisi Tim IT di Pengaturan Umum disalin ke .env, supaya tidak hilang saat data contoh diisi ulang.
+saved_maps_key="$(php -r '$f = "database/database.sqlite"; if (! is_file($f)) { exit; } try { $v = (new PDO("sqlite:".$f))->query("select value from settings where key = \"maps.google_api_key\"")->fetchColumn(); if ($v) { echo json_decode($v); } } catch (Throwable $e) {}' 2>/dev/null || true)"
+if [[ "$saved_maps_key" =~ ^[A-Za-z0-9_-]+$ ]]; then
+    set_env GOOGLE_MAPS_API_KEY "$saved_maps_key"
+fi
+
 echo "-- Membuat database berisi data contoh..."
 touch database/database.sqlite
 php artisan migrate:fresh --seed --force

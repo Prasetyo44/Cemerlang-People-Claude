@@ -90,6 +90,7 @@ class GeneralSettings extends Page
             ->put('daily_worker_period_start_weekday', (int) Setting::get('daily_worker.period_start_weekday'))
             ->put('daily_worker_pay_weekday', (int) Setting::get('daily_worker.pay_weekday'))
             ->put('daily_worker_pay_sick_with_letter', (bool) Setting::get('daily_worker.pay_sick_with_letter'))
+            ->put('maps_google_api_key', (string) Setting::get('maps.google_api_key'))
             ->put('security_two_factor_roles', (array) Setting::get('security.two_factor_roles'))
             ->put('offboarding_checklist_items', implode("\n", (array) Setting::get('offboarding.checklist_items')));
 
@@ -165,6 +166,19 @@ class GeneralSettings extends Page
                             ->options(UserForm::ROLE_LABELS)
                             ->columns(3),
                     ]),
+                Section::make('Peta Google Maps')
+                    ->description('Dipakai peta di Pantauan Sales. Bila kosong, peta memakai OpenStreetMap. '
+                        .'Batasi kunci ini di Google Cloud Console: hanya alamat website aplikasi dan hanya "Maps JavaScript API".')
+                    ->schema([
+                        TextInput::make('maps_google_api_key')
+                            ->label('API Key Google Maps')
+                            ->password()
+                            ->revealable(fn (): bool => static::canSaveSettings())
+                            ->maxLength(200)
+                            ->regex('/^\s*[A-Za-z0-9_\-]*\s*$/')
+                            ->validationMessages(['regex' => 'API Key hanya berisi huruf, angka, garis bawah, dan tanda minus.'])
+                            ->helperText('Contoh bentuknya: AIzaSy... (39 karakter). Kosongkan untuk kembali ke OpenStreetMap.'),
+                    ]),
                 Section::make('Bon ATK')
                     ->columns(2)
                     ->schema([
@@ -204,6 +218,7 @@ class GeneralSettings extends Page
         Setting::put('daily_worker.period_start_weekday', (int) $data['daily_worker_period_start_weekday']);
         Setting::put('daily_worker.pay_weekday', (int) $data['daily_worker_pay_weekday']);
         Setting::put('daily_worker.pay_sick_with_letter', (bool) $data['daily_worker_pay_sick_with_letter']);
+        Setting::put('maps.google_api_key', trim((string) ($data['maps_google_api_key'] ?? '')));
         Setting::put('security.two_factor_roles', array_values($data['security_two_factor_roles'] ?? []));
         Setting::put('offboarding.checklist_items', array_values(array_filter(array_map('trim', explode("\n", (string) $data['offboarding_checklist_items'])))));
 
