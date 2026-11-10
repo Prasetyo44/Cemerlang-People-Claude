@@ -62,6 +62,10 @@ Semua menu di bawah ada di panel web (sidebar kiri). Kolom "Siapa" adalah peran 
 | Membayar THR bersama gaji | Payroll → **Penggajian** → buka periode → tombol **Tambah THR** | Direksi |
 | Menambah/mengurangi THR tiap karyawan, pengali (misal 1,5 bulan untuk semua), atau kembali ke hitungan sistem | Payroll → **THR** | Direksi |
 | Melihat ringkasan perusahaan sebulan (jumlah karyawan, kehadiran & keterlambatan per departemen, biaya gaji, lembur, BPJS, kontrak yang akan habis, rekrutmen, karyawan keluar) | **Dasbor Direksi** (menu paling atas) → pilih bulan | Direksi (hanya lihat) |
+| Menambah/mengubah KPI tiap departemen (nama, satuan, arah, bobot, angka otomatis dari absensi/lembur/kunjungan), atau memasang contoh KPI | Pengaturan → **KPI Departemen** → tombol **Pasang contoh KPI** / **Tambah KPI** | Direksi, Tim IT |
+| Mengisi target bulanan tiap KPI departemen (bisa salin dari bulan lalu) | **Laporan Departemen** → pilih departemen dan bulan → kolom Target → Simpan | Direksi, Tim IT |
+| Mengisi realisasi dan catatan KPI departemen | **Laporan Departemen** → departemennya sendiri → kolom Realisasi → Simpan | Kepala/Manager departemen itu |
+| Batas warna kuning laporan departemen (bawaan 80%) | Pengaturan → **Pengaturan Umum** → Laporan departemen | Tim IT |
 | Gaji pokok, tunjangan, rekening karyawan | Payroll → **Data Gaji** | Direksi |
 | Mengunci absensi bulan lalu agar tidak berubah | Absensi → **Tutup Periode** | HRD |
 | Mesin absensi kantor (Magic Fiface) | Sistem → **Mesin Absensi** | Tim IT |

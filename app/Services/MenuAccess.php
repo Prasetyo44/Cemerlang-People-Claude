@@ -6,6 +6,7 @@ use App\Enums\PositionLevel;
 use App\Models\Announcement;
 use App\Models\Candidate;
 use App\Models\CustomerVisit;
+use App\Models\DepartmentKpi;
 use App\Models\EmployeeExit;
 use App\Models\EmployeePayrollProfile;
 use App\Models\EmployeeRequest;
@@ -64,6 +65,7 @@ class MenuAccess
         'purchase' => ['label' => 'Purchase', 'models' => [PurchaseRequest::class]],
         'performance' => ['label' => 'Penilaian kinerja', 'models' => [PerformanceReview::class, KpiTemplate::class]],
         'contracts' => ['label' => 'Kontrak kerja digital', 'models' => [EmploymentContract::class]],
+        'department_reports' => ['label' => 'Laporan & target departemen', 'models' => [DepartmentKpi::class]],
         'exits' => ['label' => 'Karyawan keluar & pengajuan resign', 'models' => [EmployeeExit::class]],
         'recruitment' => ['label' => 'Rekrutmen', 'models' => [Candidate::class, JobVacancy::class]],
         'security' => ['label' => 'Security: petugas, absen jaga, keluar-masuk, serah terima & kendaraan supplier', 'models' => [SecurityGuard::class, SecurityAttendance::class, GatePass::class, SecurityHandover::class, SecurityPostItem::class, SupplierVehicleCheck::class]],

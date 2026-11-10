@@ -12,6 +12,7 @@ use App\Models\Candidate;
 use App\Models\CollectiveLeave;
 use App\Models\CustomerVisit;
 use App\Models\Department;
+use App\Models\DepartmentKpi;
 use App\Models\Employee;
 use App\Models\EmployeeBiodata;
 use App\Models\EmployeeExit;
@@ -54,6 +55,7 @@ use App\Models\User;
 use App\Policies\AnnouncementPolicy;
 use App\Policies\AttendancePolicy;
 use App\Policies\CustomerVisitPolicy;
+use App\Policies\DepartmentKpiPolicy;
 use App\Policies\EmployeeBiodataPolicy;
 use App\Policies\EmployeeExitPolicy;
 use App\Policies\EmployeeLoanPolicy;
@@ -82,6 +84,7 @@ use App\Policies\SuperAdminPolicy;
 use App\Policies\SupplierVehicleCheckPolicy;
 use App\Policies\SystemRulePolicy;
 use App\Policies\TechnicianReportPolicy;
+use App\Services\DepartmentPerformance;
 use App\Services\MenuAccess;
 use Filament\Notifications\Notification;
 use Illuminate\Database\Eloquent\Relations\Relation;
@@ -98,6 +101,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        $this->app->scoped(DepartmentPerformance::class);
+
         //
     }
 
@@ -150,6 +155,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(HrLetter::class, HrLetterPolicy::class);
         Gate::policy(EmploymentContract::class, EmploymentContractPolicy::class);
         Gate::policy(EmployeeExit::class, EmployeeExitPolicy::class);
+        Gate::policy(DepartmentKpi::class, DepartmentKpiPolicy::class);
         Gate::policy(GatePass::class, GatePassPolicy::class);
         Gate::policy(SecurityHandover::class, SecurityHandoverPolicy::class);
         Gate::policy(SecurityPostItem::class, SecurityPostItemPolicy::class);

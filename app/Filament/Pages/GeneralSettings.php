@@ -46,6 +46,7 @@ class GeneralSettings extends Page
         'recruitment.pass_score' => ['Nilai lulus tes rekrutmen', 'dari 100', 'Bila HRD hanya mengisi nilai tanpa memilih hasil, nilai sebesar ini atau lebih dianggap lulus.', 0, 100],
         'contracts.max_pkwt_months' => ['Lama satu kontrak PKWT paling lama', 'bulan', 'Bawaan 60 bulan (5 tahun, PP 35/2021). Kontrak digital yang lebih lama dari ini ditolak.', 1, 60],
         'offboarding.resign_notice_days' => ['Pengajuan resign paling lambat', 'hari sebelum hari terakhir', 'Bawaan 30 hari. Isi 0 bila karyawan boleh resign kapan saja.', 0, 90],
+        'department_kpi.near_percent' => ['Batas warna kuning laporan departemen', '% pencapaian', 'Bawaan 80%. Pencapaian 100% ke atas hijau, dari angka ini sampai di bawah 100% kuning, di bawahnya merah.', 1, 99],
         'security.duplicate_scan_minutes' => ['Jeda scan ganda security', 'menit', 'Scan mesin kedua dalam rentang ini setelah absen masuk diabaikan, bukan dianggap absen pulang.', 1, 240],
     ];
 
@@ -129,6 +130,9 @@ class GeneralSettings extends Page
                 Section::make('Rekrutmen dan kontrak kerja')
                     ->columns(2)
                     ->schema([$number('recruitment.pass_score'), $number('contracts.max_pkwt_months')]),
+                Section::make('Laporan departemen')
+                    ->columns(2)
+                    ->schema([$number('department_kpi.near_percent')]),
                 Section::make('Karyawan keluar')
                     ->columns(2)
                     ->schema([

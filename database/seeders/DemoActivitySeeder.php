@@ -8,6 +8,7 @@ use App\Enums\GuestVisitStatus;
 use App\Enums\InventoryCategory;
 use App\Enums\InventoryCondition;
 use App\Enums\InventoryStatus;
+use App\Enums\KpiDirection;
 use App\Enums\KpiPeriodType;
 use App\Enums\OvertimeResult;
 use App\Enums\OvertimeTiming;
@@ -26,6 +27,9 @@ use App\Enums\VisitOutcome;
 use App\Models\Announcement;
 use App\Models\AttendanceMachine;
 use App\Models\Branch;
+use App\Models\Department;
+use App\Models\DepartmentKpi;
+use App\Models\DepartmentKpiValue;
 use App\Models\Employee;
 use App\Models\EmployeeRequest;
 use App\Models\GuestVisit;
@@ -49,6 +53,7 @@ use App\Services\ApprovalWorkflow;
 use App\Services\CollectiveLeaveService;
 use App\Services\CustomerVisitService;
 use App\Services\DailyWorkerPay;
+use App\Services\DepartmentKpiLibrary;
 use App\Services\DocumentNumbering;
 use App\Services\EmployeeExitService;
 use App\Services\EmployeeLoanService;
@@ -175,6 +180,7 @@ class DemoActivitySeeder extends Seeder
             $this->recruitment($recruitment, $person('DEMO006')->user, $now);
             $this->contracts(app(EmploymentContractService::class), $person, $now);
             $this->exits(app(EmployeeExitService::class), $person, $now);
+            $this->departmentKpis($person('DEMO001')->user, $now);
             $this->security($security, $machineLogs, $machine, $person('DEMO006')->user, $now);
             $this->gatePasses(app(GatePassService::class), $person, $now);
             CarbonImmutable::setTestNow($now);
@@ -1089,5 +1095,68 @@ class DemoActivitySeeder extends Seeder
             'is_mock' => false,
             'captured_at' => $now->subMinute()->toIso8601String(),
         ], UploadedFile::fake()->image('foto-toko.jpg', 800, 600), self::DEVICE_ID);
+    }
+
+    /**
+     * Contoh KPI di setiap departemen dengan target dan realisasi 6 bulan terakhir, supaya Laporan Departemen langsung berisi grafik.
+     * Realisasi bulan berjalan sengaja baru diisi sebagian departemen (seperti kenyataan: Kepala mengisi di akhir bulan).
+     */
+    private function departmentKpis(User $director, CarbonImmutable $now): void
+    {
+        $library = app(DepartmentKpiLibrary::class);
+        $departments = Department::query()->where('is_active', true)->orderBy('id')->get();
+        $special = [
+            'Omzet penjualan' => 450_000_000, 'Omzet perusahaan' => 2_500_000_000, 'Hasil produksi' => 42_000, 'Produk reject' => 2.5,
+            'Karyawan keluar (turnover)' => 2, 'Piutang lewat 60 hari' => 40_000_000, 'Downtime mesin' => 16, 'Rata-rata waktu uji' => 24,
+            'Rata-rata waktu respon' => 8, 'Komplain mutu dari customer' => 3, 'Laporan bulanan selesai' => 7, 'Customer baru' => 6,
+            'Pelatihan terlaksana' => 2, 'Margin laba kotor' => 28, 'Karyawan hadir tepat waktu' => 90, 'Hari alpa' => 2,
+            'Jam lembur' => 40, 'Kunjungan customer' => 6, 'Kunjungan dapat order' => 2, 'Laporan kunjungan teknisi' => 2,
+        ];
+
+        foreach ($departments as $index => $department) {
+            $library->apply($department);
+            // Tiap departemen punya "watak" sendiri: ada yang konsisten di atas target, ada yang tertinggal.
+            $level = [1.06, 0.97, 0.86, 1.02, 0.74, 1.1, 0.92, 0.99, 0.81, 1.04][$index % 10];
+            $filledThisMonth = $index % 3 !== 2;
+
+            foreach (DepartmentKpi::query()->where('department_id', $department->id)->get() as $kpi) {
+                $higher = $kpi->direction === KpiDirection::Higher;
+                $base = $special[$kpi->name] ?? match (true) {
+                    $kpi->unit === '%' => $higher ? 95 : 3,
+                    $kpi->unit === 'Rp' => $higher ? 150_000_000 : 20_000_000,
+                    default => $higher ? 20 : 5,
+                };
+
+                foreach (range(5, 0) as $back) {
+                    $period = $now->startOfMonth()->subMonthsNoOverflow($back);
+                    $wave = sin(($back + $kpi->id) * 1.3) * 0.06 + (5 - $back) * 0.008;
+                    $factor = max(0.5, $level + $wave);
+                    $target = $kpi->unit === '%' && $higher ? min(100, $base) : $base * (1 + (5 - $back) * 0.01);
+                    $actual = $higher ? $target * $factor : $target / $factor;
+
+                    if ($kpi->unit === '%' && $higher) {
+                        $actual = min(100, $actual);
+                    }
+
+                    $round = fn (float $value): float => match (true) {
+                        $kpi->unit === 'Rp' => round($value, -6),
+                        $kpi->unit === '%' => round($value, 1),
+                        default => $value >= 10 || $base >= 5 ? round($value) : round($value, 1),
+                    };
+
+                    DepartmentKpiValue::query()->updateOrCreate(
+                        ['department_kpi_id' => $kpi->id, 'period' => $period->toDateString()],
+                        [
+                            'target' => $round($target),
+                            'target_set_by_user_id' => $director->id,
+                            'actual' => $kpi->source->isAutomatic() || ($back === 0 && ! $filledThisMonth) ? null : $round($actual),
+                            'note' => ! $kpi->source->isAutomatic() && $back === 0 && $filledThisMonth && $factor < 0.8 ? 'Bahan baku datang terlambat dari supplier, sudah dijadwalkan ulang.' : null,
+                            'actual_filled_by_user_id' => $kpi->source->isAutomatic() ? null : $director->id,
+                            'actual_filled_at' => $kpi->source->isAutomatic() ? null : $period->endOfMonth(),
+                        ],
+                    );
+                }
+            }
+        }
     }
 }
