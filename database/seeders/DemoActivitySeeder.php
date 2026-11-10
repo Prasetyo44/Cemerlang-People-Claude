@@ -1141,7 +1141,7 @@ class DemoActivitySeeder extends Seeder
                     $round = fn (float $value): float => match (true) {
                         $kpi->unit === 'Rp' => round($value, -6),
                         $kpi->unit === '%' => round($value, 1),
-                        default => $value >= 10 || $base >= 5 ? round($value) : round($value, 1),
+                        default => max(1, round($value)),
                     };
 
                     DepartmentKpiValue::query()->updateOrCreate(
