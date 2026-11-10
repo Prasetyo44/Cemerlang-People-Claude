@@ -22,10 +22,15 @@ class DepartmentKpiLibrary
     private const KEYWORDS = [
         'teknisi' => 'teknisi',
         'technical' => 'teknisi',
+        'ts' => 'teknisi',
+        'rnd' => 'rnd',
+        'research' => 'rnd',
         'qc' => 'qc',
         'quality' => 'qc',
         'sales' => 'sales',
         'penjualan' => 'sales',
+        'digital' => 'digital_marketing',
+        'dm' => 'digital_marketing',
         'marketing' => 'marketing',
         'finance' => 'finance',
         'keuangan' => 'finance',
@@ -34,6 +39,16 @@ class DepartmentKpiLibrary
         'hr' => 'hrd',
         'personalia' => 'hrd',
         'maintenance' => 'maintenance',
+        'mtn' => 'maintenance',
+        'ppic' => 'ppic',
+        'hse' => 'hse',
+        'k3' => 'hse',
+        'ga' => 'ga',
+        'umum' => 'ga',
+        'representative' => 'mr',
+        'mr' => 'mr',
+        'bahan' => 'gudang_bahan',
+        'gbb' => 'gudang_bahan',
         'gudang' => 'gudang',
         'warehouse' => 'gudang',
         'logistik' => 'gudang',
@@ -43,6 +58,7 @@ class DepartmentKpiLibrary
         'it' => 'it',
         'direksi' => 'direksi',
         'tinta' => 'produksi',
+        'ink' => 'produksi',
         'cat' => 'produksi',
         'produksi' => 'produksi',
         'production' => 'produksi',
@@ -106,6 +122,46 @@ class DepartmentKpiLibrary
             ['Barang datang tepat waktu', '%', KpiDirection::Higher, KpiSource::Manual, 2, 'PO yang datang sesuai tanggal janji supplier.'],
             ['Penghematan harga beli', 'Rp', KpiDirection::Higher, KpiSource::Manual, 2, 'Selisih harga hasil negosiasi.'],
         ],
+        'rnd' => [
+            ['Formula/produk baru selesai', 'formula', KpiDirection::Higher, KpiSource::Manual, 2, 'Formula yang lolos uji dan siap diproduksi.'],
+            ['Uji coba di customer berhasil', '%', KpiDirection::Higher, KpiSource::Manual, 2, 'Trial yang disetujui customer dibagi semua trial.'],
+            ['Proyek pengembangan tepat waktu', '%', KpiDirection::Higher, KpiSource::Manual, 1, 'Proyek R&D yang selesai sesuai jadwal.'],
+            ['Penghematan biaya bahan dari formula', 'Rp', KpiDirection::Higher, KpiSource::Manual, 1, 'Selisih biaya bahan setelah formula diperbaiki.'],
+        ],
+        'ppic' => [
+            ['Rencana produksi tercapai', '%', KpiDirection::Higher, KpiSource::Manual, 3, 'Realisasi produksi dibanding rencana mingguan/bulanan.'],
+            ['Order terkirim tepat waktu', '%', KpiDirection::Higher, KpiSource::Manual, 2, 'Order customer yang dikirim sesuai tanggal janji.'],
+            ['Bahan kosong saat dibutuhkan', 'kali', KpiDirection::Lower, KpiSource::Manual, 2, 'Produksi tertunda karena bahan belum tersedia.'],
+            ['Perubahan jadwal mendadak', 'kali', KpiDirection::Lower, KpiSource::Manual, 1, 'Jadwal produksi yang diubah kurang dari 24 jam.'],
+        ],
+        'gudang_bahan' => [
+            ['Akurasi stok bahan baku', '%', KpiDirection::Higher, KpiSource::Manual, 3, 'Hasil hitung fisik yang sama dengan catatan sistem.'],
+            ['Bahan terlambat dikirim ke produksi', 'kali', KpiDirection::Lower, KpiSource::Manual, 2, 'Permintaan bahan dari produksi yang terlambat disiapkan.'],
+            ['Bahan kedaluwarsa/rusak', 'Rp', KpiDirection::Lower, KpiSource::Manual, 1, 'Nilai bahan baku yang tidak bisa dipakai.'],
+            ['Penerimaan barang dicatat di hari yang sama', '%', KpiDirection::Higher, KpiSource::Manual, 1, 'Barang datang yang langsung tercatat hari itu.'],
+        ],
+        'hse' => [
+            ['Kecelakaan kerja', 'kejadian', KpiDirection::Lower, KpiSource::Manual, 3, 'Kecelakaan kerja yang tercatat bulan ini.'],
+            ['Temuan inspeksi K3 ditutup', '%', KpiDirection::Higher, KpiSource::Manual, 2, 'Temuan inspeksi yang sudah diperbaiki.'],
+            ['Karyawan ikut pelatihan K3', '%', KpiDirection::Higher, KpiSource::Manual, 1, 'Karyawan yang sudah ikut pelatihan/briefing K3.'],
+            ['Pengelolaan limbah sesuai jadwal', '%', KpiDirection::Higher, KpiSource::Manual, 1, 'Pengangkutan limbah B3 yang sesuai jadwal.'],
+        ],
+        'ga' => [
+            ['Permintaan GA selesai tepat waktu', '%', KpiDirection::Higher, KpiSource::Manual, 2, 'Permintaan fasilitas, ATK, kendaraan yang selesai sesuai janji.'],
+            ['Biaya listrik dan air', 'Rp', KpiDirection::Lower, KpiSource::Manual, 2, 'Tagihan listrik dan air kantor/pabrik.'],
+            ['Nilai audit kebersihan (5R)', '%', KpiDirection::Higher, KpiSource::Manual, 1, 'Nilai pemeriksaan kebersihan dan kerapian area.'],
+        ],
+        'digital_marketing' => [
+            ['Leads dari online', 'leads', KpiDirection::Higher, KpiSource::Manual, 3, 'Calon customer dari website, marketplace, dan media sosial.'],
+            ['Biaya iklan per lead', 'Rp', KpiDirection::Lower, KpiSource::Manual, 2, 'Biaya iklan dibagi jumlah leads.'],
+            ['Konten terbit', 'konten', KpiDirection::Higher, KpiSource::Manual, 1, 'Posting/video/artikel yang terbit.'],
+            ['Pengikut baru media sosial', 'orang', KpiDirection::Higher, KpiSource::Manual, 1, 'Tambahan pengikut di semua akun.'],
+        ],
+        'mr' => [
+            ['Temuan audit ISO ditutup', '%', KpiDirection::Higher, KpiSource::Manual, 3, 'Temuan audit internal/eksternal yang sudah diperbaiki.'],
+            ['Ketidaksesuaian (NC) baru', 'temuan', KpiDirection::Lower, KpiSource::Manual, 2, 'Temuan ketidaksesuaian baru bulan ini.'],
+            ['Dokumen ISO diperbarui tepat waktu', '%', KpiDirection::Higher, KpiSource::Manual, 1, 'Prosedur/formulir yang ditinjau sesuai jadwal.'],
+        ],
         'it' => [
             ['Tiket IT selesai dalam 1 hari', '%', KpiDirection::Higher, KpiSource::Manual, 2, 'Permintaan bantuan IT yang selesai di hari yang sama.'],
             ['Sistem berjalan (uptime)', '%', KpiDirection::Higher, KpiSource::Manual, 2, 'Waktu aplikasi/server bisa dipakai.'],
@@ -128,7 +184,7 @@ class DepartmentKpiLibrary
 
     public function typeFor(Department $department): ?string
     {
-        $words = Str::of($department->name.' '.$department->code)->lower()->replaceMatches('/[^a-z0-9]+/', ' ')->explode(' ')->filter()->all();
+        $words = Str::of($department->name.' '.$department->code)->lower()->replace(['r&d', 'r & d'], 'rnd')->replaceMatches('/[^a-z0-9]+/', ' ')->explode(' ')->filter()->all();
 
         foreach (self::KEYWORDS as $keyword => $type) {
             foreach ($words as $word) {

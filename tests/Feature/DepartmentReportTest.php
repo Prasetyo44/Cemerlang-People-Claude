@@ -37,7 +37,7 @@ class DepartmentReportTest extends TestCase
         $this->travelTo('2026-11-20 10:00:00');
     }
 
-    public function test_demo_has_example_kpis_with_six_months_of_targets_in_every_department(): void
+    public function test_demo_follows_the_company_structure_with_example_kpis_and_six_months_of_targets_in_every_department(): void
     {
         foreach (Department::query()->where('is_active', true)->get() as $department) {
             $kpis = DepartmentKpi::query()->where('department_id', $department->id)->get();
@@ -48,6 +48,15 @@ class DepartmentReportTest extends TestCase
 
         $this->assertTrue(DepartmentKpi::query()->whereHas('department', fn ($query) => $query->where('name', 'Sales Retail'))->where('name', 'Omzet penjualan')->exists());
         $this->assertTrue(DepartmentKpi::query()->whereHas('department', fn ($query) => $query->where('name', 'QC Tinta'))->where('name', 'Batch lolos uji pertama')->exists());
+
+        $kpiNames = fn (string $department): array => DepartmentKpi::query()->whereHas('department', fn ($query) => $query->where('name', $department))->pluck('name')->all();
+        $this->assertContains('Rencana produksi tercapai', $kpiNames('PPIC'));
+        $this->assertContains('Kecelakaan kerja', $kpiNames('HSE'));
+        $this->assertContains('Formula/produk baru selesai', $kpiNames('R&D Cat'));
+        $this->assertContains('Akurasi stok bahan baku', $kpiNames('Gudang Bahan Baku'));
+        $this->assertContains('Temuan audit ISO ditutup', $kpiNames('Management Representative'));
+        $this->assertSame('Cat', $this->department('QC Cat')->parent->name, 'Struktur mengikuti bagan SO-TGR: QC Cat di bawah divisi Cat.');
+        $this->assertSame('Tinta', $this->department('R&D Ink')->parent->name);
     }
 
     public function test_management_sees_every_department_and_heads_see_only_their_own(): void
@@ -57,7 +66,7 @@ class DepartmentReportTest extends TestCase
 
         $this->assertCount(Department::query()->where('is_active', true)->count(), $names('budi'));
         $this->assertCount(Department::query()->where('is_active', true)->count(), $names('sri'), 'General Manager melihat semua departemen.');
-        $this->assertSame(['QC Tinta', 'Teknisi Tinta', 'Tinta'], $names('andi'), 'Manager Tinta melihat Tinta dan bagian di bawahnya.');
+        $this->assertSame(['Produksi Ink', 'QC Tinta', 'R&D Ink', 'Teknisi Tinta', 'Tinta'], $names('andi'), 'Manager Tinta melihat Tinta dan bagian di bawahnya.');
         $this->assertSame(['QC Tinta'], $names('rina'));
         $this->assertSame([], $names('joko'));
 
@@ -149,7 +158,7 @@ class DepartmentReportTest extends TestCase
         $this->assertSame('teknisi', $library->typeFor($this->department('Teknisi Cat')));
         $this->assertSame('produksi', $library->typeFor($this->department('Tinta')));
 
-        $warehouse = Department::factory()->create(['name' => 'Gudang Bahan Baku']);
+        $warehouse = Department::factory()->create(['name' => 'Gudang Ekspedisi']);
         $it = User::query()->where('email', 'it@demo.cemerlang.test')->sole();
 
         Livewire::actingAs($it)->test(ManageDepartmentKpis::class)

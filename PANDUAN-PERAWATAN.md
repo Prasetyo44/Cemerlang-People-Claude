@@ -66,6 +66,7 @@ Semua menu di bawah ada di panel web (sidebar kiri). Kolom "Siapa" adalah peran 
 | Mengisi target bulanan tiap KPI departemen (bisa salin dari bulan lalu) | **Laporan Departemen** → pilih departemen dan bulan → kolom Target → Simpan | Direksi, Tim IT |
 | Mengisi realisasi dan catatan KPI departemen | **Laporan Departemen** → departemennya sendiri → kolom Realisasi → Simpan | Kepala/Manager departemen itu |
 | Batas warna kuning laporan departemen (bawaan 80%) | Pengaturan → **Pengaturan Umum** → Laporan departemen | Tim IT |
+| Membuat semua departemen sesuai struktur organisasi (SO-TGR Rev 04) beserta contoh KPI-nya di server baru | Jalankan sekali: `php artisan db:seed --class=OrganizationStructureSeeder --force` (aman diulang) | Tim IT |
 | Gaji pokok, tunjangan, rekening karyawan | Payroll → **Data Gaji** | Direksi |
 | Mengunci absensi bulan lalu agar tidak berubah | Absensi → **Tutup Periode** | HRD |
 | Mesin absensi kantor (Magic Fiface) | Sistem → **Mesin Absensi** | Tim IT |

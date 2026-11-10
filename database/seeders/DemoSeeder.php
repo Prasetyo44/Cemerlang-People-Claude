@@ -185,6 +185,10 @@ class DemoSeeder extends Seeder
             Setting::query()->firstOrCreate(['key' => $key], ['value' => $value]);
         }
 
+        // Departemen lain sesuai struktur organisasi perusahaan (SO-TGR Rev 04). Teknisi Cat masuk divisi Cat.
+        $this->call(OrganizationStructureSeeder::class);
+        $paintTechnicians->update(['parent_id' => Department::query()->where('code', 'CAT')->value('id')]);
+
         $this->call(DemoActivitySeeder::class);
     }
 }
