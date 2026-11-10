@@ -4,17 +4,20 @@ namespace Tests\Feature;
 
 use App\Enums\PositionLevel;
 use App\Enums\VisitOutcome;
+use App\Filament\Pages\GeneralSettings;
 use App\Filament\Pages\SalesMonitoring;
 use App\Models\CustomerVisit;
 use App\Models\Department;
 use App\Models\Employee;
 use App\Models\Position;
+use App\Models\Setting;
 use App\Models\User;
 use App\Services\SalesMonitor;
 use Carbon\CarbonImmutable;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
+use Spatie\Activitylog\Models\Activity;
 use Tests\TestCase;
 
 class SalesMonitoringTest extends TestCase
@@ -80,12 +83,12 @@ class SalesMonitoringTest extends TestCase
         $this->assertCount(2, $summary['points']);
     }
 
-    public function test_map_uses_carto_without_a_google_maps_key(): void
+    public function test_map_uses_openstreetmap_without_a_google_maps_key(): void
     {
         CustomerVisit::factory()->create(['employee_id' => $this->industrySales->id, 'captured_at' => '2026-11-04 10:00:00']);
 
         $this->actingAs($this->industryHead->user)->get(SalesMonitoring::getUrl())
-            ->assertOk()->assertSee('basemaps.cartocdn.com', false)->assertDontSee('maps.googleapis.com', false);
+            ->assertOk()->assertSee('tile.openstreetmap.org', false)->assertDontSee('maps.googleapis.com', false);
     }
 
     public function test_map_uses_google_maps_when_a_key_is_set(): void
@@ -95,6 +98,32 @@ class SalesMonitoringTest extends TestCase
 
         $this->actingAs($this->industryHead->user)->get(SalesMonitoring::getUrl())
             ->assertOk()->assertSee('maps.googleapis.com/maps/api/js?key=kunci-uji', false)->assertSee('useGoogle: true', false);
+    }
+
+    public function test_it_team_sets_the_google_maps_key_from_the_panel_and_it_stays_out_of_the_audit_log(): void
+    {
+        CustomerVisit::factory()->create(['employee_id' => $this->industrySales->id, 'captured_at' => '2026-11-04 10:00:00']);
+        config(['services.google_maps.key' => 'kunci-dari-env']);
+        $it = User::factory()->create();
+        $it->assignRole(User::ROLE_SUPER_ADMIN);
+
+        Livewire::actingAs($it)->test(GeneralSettings::class)
+            ->set('data.maps_google_api_key', 'AIza bukan kunci')
+            ->call('save')
+            ->assertHasErrors(['data.maps_google_api_key']);
+
+        Livewire::actingAs($it)->test(GeneralSettings::class)
+            ->set('data.maps_google_api_key', ' AIzaSyKunciPanel_12-ab ')
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $this->assertSame('AIzaSyKunciPanel_12-ab', Setting::googleMapsKey(), 'Kunci dari panel didahulukan daripada .env.');
+        $this->actingAs($this->industryHead->user)->get(SalesMonitoring::getUrl())
+            ->assertOk()->assertSee('maps/api/js?key=AIzaSyKunciPanel_12-ab', false);
+
+        $log = Activity::query()->where('description', 'maps.google_api_key')->sole();
+        $this->assertSame('••••2-ab', $log->properties['attributes']['value']);
+        $this->assertStringNotContainsString('AIzaSyKunciPanel', $log->properties->toJson());
     }
 
     public function test_follow_up_is_overdue_until_the_customer_is_visited_again(): void

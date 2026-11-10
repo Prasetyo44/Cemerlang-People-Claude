@@ -3,11 +3,14 @@
 use App\Http\Controllers\AnnualTaxPrintController;
 use App\Http\Controllers\AttachmentController;
 use App\Http\Controllers\BackupDownloadController;
+use App\Http\Controllers\CareerController;
 use App\Http\Controllers\EmployeeDocumentController;
 use App\Http\Controllers\EmployeeRequestPrintController;
+use App\Http\Controllers\EmploymentContractPrintController;
 use App\Http\Controllers\GuestVisitFormController;
 use App\Http\Controllers\HrLetterPrintController;
 use App\Http\Controllers\OvertimePrintController;
+use App\Http\Controllers\OvertimeRecapPrintController;
 use App\Http\Controllers\PayslipPrintController;
 use App\Http\Controllers\ReimbursementPrintController;
 use App\Http\Controllers\TechnicianReportPrintController;
@@ -27,6 +30,10 @@ Route::get('slip-gaji/{payrollLine}/cetak', PayslipPrintController::class)
     ->middleware('auth')
     ->name('payslips.print');
 
+Route::get('rekap-lembur/cetak', OvertimeRecapPrintController::class)
+    ->middleware('auth')
+    ->name('overtime-recap.print');
+
 Route::get('lembur/{overtimeRequest}/cetak', OvertimePrintController::class)
     ->middleware('auth')
     ->name('overtime.print');
@@ -43,6 +50,10 @@ Route::get('cadangan-data/unduh/{name}', BackupDownloadController::class)
 Route::get('dokumen-karyawan/{document}', [EmployeeDocumentController::class, 'show'])
     ->middleware('auth')
     ->name('employee-documents.show');
+
+Route::get('kontrak-kerja/{contract}/cetak', EmploymentContractPrintController::class)
+    ->middleware('auth')
+    ->name('contracts.print');
 
 Route::get('surat-hr/{letter}/cetak', HrLetterPrintController::class)
     ->middleware('auth')
@@ -67,3 +78,11 @@ Route::get('form/kunjungan-customer', [GuestVisitFormController::class, 'show'])
 Route::post('form/kunjungan-customer', [GuestVisitFormController::class, 'store'])
     ->middleware('throttle:6,1')
     ->name('guest-visit.submit');
+
+// Halaman karir untuk umum (tanpa login): lowongan yang dibuka HRD dan form lamaran. Datanya masuk ke menu Rekrutmen.
+Route::get('karir', [CareerController::class, 'index'])->name('careers.index');
+Route::get('karir/{vacancy}', [CareerController::class, 'show'])->whereNumber('vacancy')->name('careers.show');
+Route::post('karir/{vacancy}', [CareerController::class, 'store'])
+    ->whereNumber('vacancy')
+    ->middleware('throttle:6,1')
+    ->name('careers.apply');

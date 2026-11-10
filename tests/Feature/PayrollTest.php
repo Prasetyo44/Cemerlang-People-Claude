@@ -94,27 +94,27 @@ class PayrollTest extends TestCase
         $this->assertSame(6_406_874, $line->net_pay);
     }
 
-    public function test_weekly_run_for_daily_workers_runs_friday_to_thursday(): void
+    public function test_weekly_run_for_daily_workers_runs_thursday_to_wednesday(): void
     {
         $director = $this->generalManager->user;
 
-        $this->assertBusinessRule('dimulai hari Jumat', fn () => $this->service->create(PayFrequency::Weekly, CarbonImmutable::parse('2026-11-07'), CarbonImmutable::parse('2026-11-07'), CarbonImmutable::parse('2026-11-13'), $director));
+        $this->assertBusinessRule('dimulai hari Kamis dan berakhir hari Rabu', fn () => $this->service->create(PayFrequency::Weekly, CarbonImmutable::parse('2026-11-06'), CarbonImmutable::parse('2026-11-06'), CarbonImmutable::parse('2026-11-14'), $director));
 
-        foreach (['2026-11-06' => AttendanceStatus::Present, '2026-11-07' => AttendanceStatus::Present, '2026-11-08' => AttendanceStatus::Absent,
+        foreach (['2026-11-05' => AttendanceStatus::Present, '2026-11-06' => AttendanceStatus::Present, '2026-11-07' => AttendanceStatus::Absent,
             '2026-11-09' => AttendanceStatus::Late, '2026-11-10' => AttendanceStatus::Present, '2026-11-11' => AttendanceStatus::Present,
-            '2026-11-12' => AttendanceStatus::Present, '2026-11-13' => AttendanceStatus::Present] as $date => $status) {
+            '2026-11-12' => AttendanceStatus::Present] as $date => $status) {
             Attendance::factory()->create(['employee_id' => $this->dailyWorker->id, 'work_date' => $date, 'status' => $status]);
         }
 
-        $run = $this->service->create(PayFrequency::Weekly, CarbonImmutable::parse('2026-11-06'), CarbonImmutable::parse('2026-11-06'), CarbonImmutable::parse('2026-11-13'), $director);
+        $run = $this->service->create(PayFrequency::Weekly, CarbonImmutable::parse('2026-11-05'), CarbonImmutable::parse('2026-11-05'), CarbonImmutable::parse('2026-11-14'), $director);
         $line = $run->lines()->sole();
 
-        $this->assertSame('2026-11-12', $run->period_end->toDateString());
+        $this->assertSame('2026-11-11', $run->period_end->toDateString(), 'Kamis 12 November sudah masuk minggu berikutnya.');
         $this->assertSame($this->dailyWorker->id, $line->employee_id);
-        $this->assertSame(6, $line->days_worked);
-        $this->assertSame(900_000, $line->base_pay);
+        $this->assertSame(5, $line->days_worked);
+        $this->assertSame(750_000, $line->base_pay);
         $this->assertSame(0, $line->pph21);
-        $this->assertSame(900_000, $line->net_pay);
+        $this->assertSame(750_000, $line->net_pay);
     }
 
     public function test_a_full_31_day_month_is_accepted_even_when_the_end_has_a_time(): void
@@ -266,7 +266,7 @@ class PayrollTest extends TestCase
         return array_map(fn (string $value): string => html_entity_decode($value, ENT_XML1), $values[1]);
     }
 
-    public function test_payroll_pages_are_for_directors_and_finance_only(): void
+    public function test_payroll_pages_are_for_directors_and_finance_and_hrd_sees_only_daily_workers(): void
     {
         $this->actingAs($this->generalManager->user);
         foreach (['/penggajian', '/data-gaji', '/aturan-payroll', '/slip-gaji', '/koreksi-gaji'] as $url) {
@@ -292,7 +292,8 @@ class PayrollTest extends TestCase
 
         $hrd = $this->employee(PositionLevel::Kepala, [User::ROLE_HRD])->user;
         $this->actingAs($hrd);
-        $this->get('/penggajian')->assertForbidden();
+        $this->get('/penggajian')->assertOk()->assertDontSee($run->code);
+        $this->get('/penggajian/'.$run->id)->assertNotFound();
         $this->get('/data-gaji')->assertForbidden();
         $this->get('/slip-gaji')->assertOk();
     }

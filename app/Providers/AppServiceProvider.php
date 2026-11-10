@@ -12,21 +12,26 @@ use App\Models\Candidate;
 use App\Models\CollectiveLeave;
 use App\Models\CustomerVisit;
 use App\Models\Department;
+use App\Models\DepartmentKpi;
 use App\Models\Employee;
 use App\Models\EmployeeBiodata;
+use App\Models\EmployeeExit;
 use App\Models\EmployeeLoan;
 use App\Models\EmployeePayrollProfile;
 use App\Models\EmployeeRequest;
+use App\Models\EmploymentContract;
 use App\Models\GatePass;
 use App\Models\GuestVisit;
 use App\Models\Holiday;
 use App\Models\HrLetter;
 use App\Models\InventoryItem;
 use App\Models\InventoryLoan;
+use App\Models\JobVacancy;
 use App\Models\KpiTemplate;
 use App\Models\LeaveBalance;
 use App\Models\LeaveType;
 use App\Models\OvertimeRequest;
+use App\Models\OvertimeType;
 use App\Models\PayrollAdjustment;
 use App\Models\PayrollLine;
 use App\Models\PayrollRun;
@@ -50,11 +55,14 @@ use App\Models\User;
 use App\Policies\AnnouncementPolicy;
 use App\Policies\AttendancePolicy;
 use App\Policies\CustomerVisitPolicy;
+use App\Policies\DepartmentKpiPolicy;
 use App\Policies\EmployeeBiodataPolicy;
+use App\Policies\EmployeeExitPolicy;
 use App\Policies\EmployeeLoanPolicy;
 use App\Policies\EmployeePayrollProfilePolicy;
 use App\Policies\EmployeePolicy;
 use App\Policies\EmployeeRequestPolicy;
+use App\Policies\EmploymentContractPolicy;
 use App\Policies\GatePassPolicy;
 use App\Policies\GuestVisitPolicy;
 use App\Policies\HrdManagedPolicy;
@@ -62,6 +70,7 @@ use App\Policies\HrLetterPolicy;
 use App\Policies\InventoryItemPolicy;
 use App\Policies\InventoryLoanPolicy;
 use App\Policies\OvertimeRequestPolicy;
+use App\Policies\OvertimeTypePolicy;
 use App\Policies\PayrollAdjustmentPolicy;
 use App\Policies\PayrollRunPolicy;
 use App\Policies\PerformanceReviewPolicy;
@@ -73,7 +82,9 @@ use App\Policies\SecurityPostItemPolicy;
 use App\Policies\StationeryRequestPolicy;
 use App\Policies\SuperAdminPolicy;
 use App\Policies\SupplierVehicleCheckPolicy;
+use App\Policies\SystemRulePolicy;
 use App\Policies\TechnicianReportPolicy;
+use App\Services\DepartmentPerformance;
 use App\Services\MenuAccess;
 use Filament\Notifications\Notification;
 use Illuminate\Database\Eloquent\Relations\Relation;
@@ -90,6 +101,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        $this->app->scoped(DepartmentPerformance::class);
+
         //
     }
 
@@ -122,7 +135,7 @@ class AppServiceProvider extends ServiceProvider
             'employee_biodata' => EmployeeBiodata::class,
         ]);
 
-        foreach ([Branch::class, Department::class, Position::class, Shift::class, Holiday::class, LeaveType::class, LeaveBalance::class, ApprovalRule::class, CollectiveLeave::class, StationeryItem::class, KpiTemplate::class, Candidate::class, SecurityGuard::class, SecurityAttendance::class, PeriodLock::class] as $model) {
+        foreach ([Branch::class, Department::class, Position::class, Shift::class, Holiday::class, LeaveType::class, LeaveBalance::class, CollectiveLeave::class, StationeryItem::class, KpiTemplate::class, Candidate::class, JobVacancy::class, SecurityGuard::class, SecurityAttendance::class, PeriodLock::class] as $model) {
             Gate::policy($model, HrdManagedPolicy::class);
         }
 
@@ -134,10 +147,15 @@ class AppServiceProvider extends ServiceProvider
             return $feature !== null && ! MenuAccess::allows($user, $feature) ? false : null;
         });
 
+        Gate::policy(ApprovalRule::class, SystemRulePolicy::class);
+        Gate::policy(OvertimeType::class, OvertimeTypePolicy::class);
         Gate::policy(User::class, SuperAdminPolicy::class);
         Gate::policy(PayrollAdjustment::class, PayrollAdjustmentPolicy::class);
         Gate::policy(EmployeeLoan::class, EmployeeLoanPolicy::class);
         Gate::policy(HrLetter::class, HrLetterPolicy::class);
+        Gate::policy(EmploymentContract::class, EmploymentContractPolicy::class);
+        Gate::policy(EmployeeExit::class, EmployeeExitPolicy::class);
+        Gate::policy(DepartmentKpi::class, DepartmentKpiPolicy::class);
         Gate::policy(GatePass::class, GatePassPolicy::class);
         Gate::policy(SecurityHandover::class, SecurityHandoverPolicy::class);
         Gate::policy(SecurityPostItem::class, SecurityPostItemPolicy::class);

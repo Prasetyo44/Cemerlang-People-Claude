@@ -83,6 +83,37 @@ class MenuAccessTest extends TestCase
         $this->assertTrue($this->hrd->can('viewAny', PerformanceReview::class));
     }
 
+    public function test_menu_page_follows_the_position_menu_and_rules_apply_per_position(): void
+    {
+        MenuAccess::save([], [PositionLevel::Staff->value => array_values(array_diff(array_keys(MenuAccess::FEATURES), ['purchase']))]);
+        $operator = Position::factory()->level(PositionLevel::Staff)->create(['name' => 'Operator Spray']);
+        $allFeatures = array_keys(MenuAccess::FEATURES);
+
+        $page = Livewire::actingAs($this->itTeam)->test(MenuSettings::class)
+            ->assertSee('Berdasarkan jabatan')
+            ->assertSee('Operator Spray')
+            ->assertSchemaStateSet(["positions.{$operator->id}" => array_values(array_diff($allFeatures, ['purchase']))]);
+
+        $page->fillForm(["positions.{$operator->id}" => array_values(array_diff($allFeatures, ['visits']))])
+            ->call('save')
+            ->assertNotified();
+
+        $sprayer = $this->user(PositionLevel::Staff, [User::ROLE_EMPLOYEE]);
+        $sprayer->employee->update(['position_id' => $operator->id]);
+
+        $this->assertFalse(MenuAccess::allows($sprayer->refresh(), 'visits'), 'Aturan jabatan Operator Spray berlaku.');
+        $this->assertTrue(MenuAccess::allows($sprayer, 'purchase'), 'Aturan level lama sudah diganti aturan jabatan.');
+        $this->assertSame([], MenuAccess::rules()['levels'], 'Aturan level lama dipindahkan ke tiap jabatan.');
+
+        $operator->update(['name' => 'Operator Spray & Cat']);
+        Position::factory()->level(PositionLevel::Kepala)->create(['name' => 'Kepala Gudang Baru']);
+
+        Livewire::actingAs($this->itTeam)->test(MenuSettings::class)
+            ->assertSee('Operator Spray &amp; Cat', false)
+            ->assertSee('Kepala Gudang Baru')
+            ->assertSchemaStateSet(["positions.{$operator->id}" => array_values(array_diff($allFeatures, ['visits']))]);
+    }
+
     /**
      * @param  list<string>  $roles
      */

@@ -45,6 +45,7 @@
                 @if ($line->extra_allowance)<tr><td>Tunjangan lain{{ $line->extra_allowance_note ? ' ('.$line->extra_allowance_note.')' : '' }}</td><td class="right">{{ $rupiah($line->extra_allowance) }}</td></tr>@endif
                 @if ($line->overtime_pay)<tr><td>Lembur ({{ rtrim(rtrim(number_format($line->overtime_hours, 2, ',', '.'), '0'), ',') }} jam)</td><td class="right">{{ $rupiah($line->overtime_pay) }}</td></tr>@endif
                 @if ($line->meal_allowance)<tr><td>Uang makan lembur</td><td class="right">{{ $rupiah($line->meal_allowance) }}</td></tr>@endif
+                @if ($line->holiday_bonus)<tr><td>THR{{ $run->holiday_name ? ' '.$run->holiday_name : '' }}</td><td class="right">{{ $rupiah($line->holiday_bonus) }}</td></tr>@endif
                 @if ($line->adjustment_addition)<tr><td>Gaji susulan periode lalu</td><td class="right">{{ $rupiah($line->adjustment_addition) }}</td></tr>@endif
                 <tr><th>Total pendapatan</th><th class="right">{{ $rupiah($line->gross_pay) }}</th></tr>
             </tbody>

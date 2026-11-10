@@ -14,7 +14,7 @@ Sebagian besar kebutuhan sehari-hari cukup di **lapis 1**. Coba cari dulu di pan
 
 ## 2. Mau mengubah apa? Buka menu apa?
 
-Semua menu di bawah ada di panel web (sidebar kiri). Kolom "Siapa" adalah peran yang bisa membuka menu tersebut.
+Semua menu di bawah ada di panel web (sidebar kiri). Kolom "Siapa" adalah peran yang bisa mengubahnya. Kendali penuh (pengaturan, alur approval, cara hitung lembur, akun & peran) ada di **Tim IT / super admin**; HRD menjalankan pekerjaan harian.
 
 | Mau mengubah | Menu | Siapa |
 |---|---|---|
@@ -22,22 +22,51 @@ Semua menu di bawah ada di panel web (sidebar kiri). Kolom "Siapa" adalah peran 
 | Buat akun login karyawan | Data Karyawan → buka karyawan → **Buat akun login** | HRD |
 | Karyawan ganti HP / HP hilang | Data Karyawan → buka karyawan → **Reset HP terdaftar** | HRD |
 | Lupa kata sandi, ubah peran (HRD, Direksi, Finance, dll.) | Sistem → **Akun Pengguna** | Tim IT |
-| Menu apa saja yang tampil untuk tiap peran/jabatan | Sistem → **Menu per Peran** | Tim IT |
+| Mewajibkan verifikasi 2 langkah (kode dari Google/Microsoft Authenticator) untuk peran tertentu | Pengaturan → **Pengaturan Umum** → Keamanan login (bawaan: tidak diwajibkan) | Tim IT |
+| API Key Google Maps untuk peta Pantauan Sales (kosong = OpenStreetMap) | Pengaturan → **Pengaturan Umum** → Peta Google Maps | Tim IT |
+| HP pemilik akun hilang/ganti HP sehingga kode 2 langkah tidak bisa dipakai | Sistem → **Akun Pengguna** → tombol **Reset verifikasi 2 langkah** | Tim IT |
+| Membuka/menutup lowongan kerja yang tampil di halaman karir (`/karir`) | Karyawan → **Lowongan Kerja** | HRD |
+| Judul, kalimat pembuka, dan pesan setelah melamar di halaman karir; menutup semua lamaran sementara | Karyawan → **Lowongan Kerja** → tombol **Atur halaman karir** | HRD |
+| Nilai lulus tes rekrutmen (bawaan 70 dari 100) | Pengaturan → **Pengaturan Umum** → Rekrutmen | Tim IT |
+| Menjadwalkan tes/wawancara, mengisi nilai, mengirim WhatsApp ke pelamar, membuat data karyawan dari pelamar yang diterima | Karyawan → **Rekrutmen** → buka kandidat | HRD |
+| Membuat kontrak kerja digital (PKWT/PKWTT) dan mengirimnya ke Direksi | Karyawan → **Kontrak Kerja** → **Buat kontrak** | HRD |
+| Mengisi upah dan menandatangani kontrak atas nama perusahaan | Karyawan → **Kontrak Kerja** → buka kontrak → **Tanda tangani sebagai Direksi** | Direksi |
+| Isi/pasal template kontrak PKWT dan PKWTT | Karyawan → **Kontrak Kerja** → **Isi template kontrak** | Tim IT (HRD hanya melihat) |
+| Lama maksimal satu kontrak PKWT (bawaan 60 bulan) | Pengaturan → **Pengaturan Umum** → Rekrutmen dan kontrak kerja | Tim IT |
+| Memproses pengajuan resign, mencatat kontrak habis/PHK/pensiun, mencentang pengembalian barang, membuat paklaring | Karyawan → **Karyawan Keluar** | HRD |
+| Batas hari pengajuan resign (bawaan 30 hari) dan daftar barang/serah terima yang dicek saat karyawan keluar | Pengaturan → **Pengaturan Umum** → Karyawan keluar | Tim IT |
+| Menu apa saja yang tampil untuk tiap peran dan tiap jabatan (daftar jabatan otomatis ikut menu Jabatan) | Sistem → **Menu per Peran** | Tim IT |
 | Cabang, titik GPS dan radius kantor | Pengaturan → **Cabang & Lokasi** | HRD |
 | Departemen, jabatan | Pengaturan → **Departemen & Bagian** / **Jabatan** | HRD |
 | Jam kerja, jam istirahat, toleransi telat | Absensi → **Shift & Jam Kerja** | HRD |
 | Hari libur nasional (isi tiap awal tahun) | Absensi → **Hari Libur** | HRD |
 | Cuti bersama | Absensi → **Cuti Bersama** | HRD |
 | Jenis cuti dan jatah per tahun | Pengaturan → **Jenis Cuti & Izin**, Karyawan → **Saldo Cuti** | HRD |
-| Siapa yang menyetujui cuti/lembur/reimburse | Pengaturan → **Alur Approval** | HRD |
-| Uang makan lembur, pengali hari Minggu/libur | Pengaturan → **Aturan Lembur** | HRD |
-| Akurasi GPS absen, umur foto kunjungan, scan ganda security, hari layanan ATK | Pengaturan → **Pengaturan Umum** | HRD |
-| Kode Dok. ISO, Revisi, Tgl. Terbit form; awalan nomor pengajuan (CT, IZ, SPL, dll.) | Pengaturan → **Penomoran Dokumen** | HRD |
+| Siapa yang menyetujui cuti/lembur/reimburse | Pengaturan → **Alur Approval** | Tim IT (HRD hanya melihat) |
+| Uang makan lembur, pengali Sabtu/Minggu/libur, hari yang selalu dihitung lembur (bawaan Sabtu & Minggu) | Pengaturan → **Aturan Lembur** | Tim IT (HRD hanya melihat) |
+| Jenis lembur baru (biasa, cuci jerigen, spray, ...) dan cara hitungnya: per jam, tarif tetap, per orang, atau borongan | Pengaturan → **Jenis Lembur** | Tim IT |
+| Tarif dan keterangan jenis lembur yang sudah ada | Pengaturan → **Jenis Lembur** → Ubah | HRD / Tim IT |
+| Akurasi GPS absen, umur foto kunjungan, scan ganda security, hari layanan ATK | Pengaturan → **Pengaturan Umum** | Tim IT (HRD hanya melihat) |
+| Upah Harian Lepas (bawaan Rp150.000/hari), hari lapor ke Finance (Kamis), hari transfer (Sabtu), sakit ber-SKD dibayar | Pengaturan → **Pengaturan Umum** | Tim IT (HRD hanya melihat) |
+| Cuti/izin Harian Lepas (duka, menikah) dibayar atau tidak, lapor upah HL ke Finance | Payroll → **Rekap Harian Lepas** | HRD |
+| Kode Dok. ISO, Revisi, Tgl. Terbit form; awalan nomor pengajuan (CT, IZ, SPL, dll.) | Pengaturan → **Penomoran Dokumen** | Tim IT (HRD hanya melihat) |
 | Kode Dok. form Laporan Kunjungan Teknisi (cat & tinta) | Lapangan → **Laporan Kunjungan Teknisi** → tombol **Kepala formulir** | HRD |
 | Cadangan (backup) database harian, unduh cadangan | Sistem → **Cadangan Data** | Tim IT |
+| Melihat siapa mengubah data apa dan kapan (nilai lama → baru), misalnya data karyawan, saldo cuti, pengaturan, akun | Sistem → **Riwayat Perubahan** (hanya dibaca; nominal gaji hanya terlihat oleh Direksi) | Tim IT, Direksi |
+| Memasukkan banyak data sekaligus dari Excel (data karyawan, saldo cuti; data gaji & rekening khusus Direksi). Unduh file contoh dulu, isi, unggah, periksa, lalu simpan | Sistem → **Impor dari Excel** | Tim IT (gaji: Direksi) |
 | Mencetak SPL, Surat Ijin/Cuti, Reimbursement (dengan kotak Kode Dok.) | Buka pengajuannya → tombol **Cetak** | Pemohon, atasan, HRD |
 | Persen BPJS, batas upah BPJS (Jaminan Pensiun berubah tiap tahun) | Payroll → **Aturan BPJS & BCA** | Direksi |
 | Rekening, Corporate ID, Transfer Type KlikBCA | Payroll → **Aturan BPJS & BCA** | Direksi |
+| Aturan THR (tunjangan tetap ikut dihitung, masa kerja minimal, batas hari bayar sebelum hari raya) | Payroll → **Aturan BPJS & BCA** → bagian THR keagamaan | Direksi |
+| Laporan iuran BPJS bulanan (Kesehatan & Ketenagakerjaan) untuk dicocokkan dengan EDABU dan SIPP | Payroll → **Penggajian** → buka periode bulanan → tombol **Laporan BPJS** (nomor kartu BPJS diambil dari Biodata Karyawan) | Direksi, Finance |
+| Membayar THR bersama gaji | Payroll → **Penggajian** → buka periode → tombol **Tambah THR** | Direksi |
+| Menambah/mengurangi THR tiap karyawan, pengali (misal 1,5 bulan untuk semua), atau kembali ke hitungan sistem | Payroll → **THR** | Direksi |
+| Melihat ringkasan perusahaan sebulan (jumlah karyawan, kehadiran & keterlambatan per departemen, biaya gaji, lembur, BPJS, kontrak yang akan habis, rekrutmen, karyawan keluar) | **Dasbor Direksi** (menu paling atas) → pilih bulan | Direksi (hanya lihat) |
+| Menambah/mengubah KPI tiap departemen (nama, satuan, arah, bobot, angka otomatis dari absensi/lembur/kunjungan), atau memasang contoh KPI | Pengaturan → **KPI Departemen** → tombol **Pasang contoh KPI** / **Tambah KPI** | Direksi, Tim IT |
+| Mengisi target bulanan tiap KPI departemen (bisa salin dari bulan lalu) | **Laporan Departemen** → pilih departemen dan bulan → kolom Target → Simpan | Direksi, Tim IT |
+| Mengisi realisasi dan catatan KPI departemen | **Laporan Departemen** → departemennya sendiri → kolom Realisasi → Simpan | Kepala/Manager departemen itu |
+| Batas warna kuning laporan departemen (bawaan 80%) | Pengaturan → **Pengaturan Umum** → Laporan departemen | Tim IT |
+| Membuat semua departemen sesuai struktur organisasi (SO-TGR Rev 04) beserta contoh KPI-nya di server baru | Jalankan sekali: `php artisan db:seed --class=OrganizationStructureSeeder --force` (aman diulang) | Tim IT |
 | Gaji pokok, tunjangan, rekening karyawan | Payroll → **Data Gaji** | Direksi |
 | Mengunci absensi bulan lalu agar tidak berubah | Absensi → **Tutup Periode** | HRD |
 | Mesin absensi kantor (Magic Fiface) | Sistem → **Mesin Absensi** | Tim IT |

@@ -18,6 +18,7 @@ use App\Models\Employee;
 use App\Models\OvertimeParticipant;
 use App\Models\OvertimeRequest;
 use App\Models\Position;
+use App\Models\Setting;
 use App\Models\Shift;
 use App\Models\User;
 use App\Notifications\ActivityNotice;
@@ -270,14 +271,27 @@ class OvertimeTest extends TestCase
         $this->actingAs($this->operatorB->user)->get(OvertimeRequestResource::getUrl('view', ['record' => $request]))->assertNotFound();
     }
 
-    public function test_hrd_changes_meal_allowance_rules_from_the_panel(): void
+    public function test_it_team_changes_meal_allowance_rules_from_the_panel(): void
     {
-        $this->actingAs($this->hrdUser);
+        $itTeam = User::factory()->create();
+        $itTeam->assignRole(User::ROLE_SUPER_ADMIN);
+        $this->actingAs($itTeam);
+
+        $delivery = Department::factory()->create(['name' => 'Delivery']);
 
         Livewire::test(OvertimeSettings::class)
-            ->fillForm(['meal_allowance' => 20000, 'meal_min_minutes' => 120, 'meal_excluded_departments' => ['Delivery', 'Security']])
+            ->assertFormSet(['meal_excluded_department_ids' => [$delivery->id]])
+            ->fillForm(['meal_allowance' => 20000, 'meal_min_minutes' => 120, 'meal_excluded_department_ids' => [$delivery->id]])
             ->call('save')
             ->assertHasNoFormErrors();
+
+        $this->assertSame([$delivery->id], Setting::get('overtime.meal_excluded_department_ids'), 'Departemen disimpan dari menu Departemen, bukan dari ketikan nama.');
+        $delivery->update(['name' => 'Pengiriman']);
+        $deliveryHead = $this->employee(PositionLevel::Kepala, $this->manager, $delivery);
+        $driver = $this->employee(PositionLevel::Staff, $deliveryHead, $delivery);
+        $trip = $this->approved($this->service->submit($deliveryHead, $deliveryHead->user, $this->today(), OvertimeTiming::AfterShift, '17:00', '21:00', 0, 'Antar barang', 'Rute Tangerang', [$driver->id]));
+        $this->attend($driver, '08:00', '21:00');
+        $this->assertSame(0, $this->participant($trip, $driver)->meal_allowance, 'Departemen yang diganti namanya tetap tanpa uang makan.');
 
         $request = $this->approved($this->submitAfterShift([$this->operatorA]));
         $this->attend($this->operatorA, '08:00', '19:00');

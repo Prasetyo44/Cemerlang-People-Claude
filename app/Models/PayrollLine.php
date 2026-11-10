@@ -17,7 +17,7 @@ use Spatie\Activitylog\Traits\LogsActivity;
 #[Fillable([
     'payroll_run_id', 'employee_id', 'employee_nik', 'employee_name', 'department_name', 'position_name', 'bank_account_number',
     'bank_account_name', 'ptkp_status', 'tax_method', 'days_worked', 'base_pay', 'fixed_allowance', 'overtime_hours', 'overtime_pay',
-    'meal_allowance', 'adjustment_addition', 'extra_allowance', 'extra_allowance_note', 'deduction', 'deduction_note', 'cooperative_deduction',
+    'meal_allowance', 'holiday_bonus', 'holiday_bonus_override', 'adjustment_addition', 'extra_allowance', 'extra_allowance_note', 'deduction', 'deduction_note', 'cooperative_deduction',
     'adjustment_deduction', 'loan_deduction', 'pph21_override',
     'bpjs_health_employee', 'bpjs_jht_employee', 'bpjs_jp_employee', 'bpjs_health_company', 'bpjs_jht_company', 'bpjs_jp_company',
     'bpjs_jkk_company', 'bpjs_jkm_company', 'taxable_gross', 'ter_rate', 'pph21', 'gross_pay', 'net_pay', 'calculation_note',
@@ -32,7 +32,7 @@ class PayrollLine extends Model
      * @var list<string>
      */
     public const MONEY_COLUMNS = [
-        'base_pay', 'fixed_allowance', 'overtime_pay', 'meal_allowance', 'adjustment_addition', 'extra_allowance', 'deduction', 'cooperative_deduction', 'adjustment_deduction', 'loan_deduction',
+        'base_pay', 'fixed_allowance', 'overtime_pay', 'meal_allowance', 'holiday_bonus', 'adjustment_addition', 'extra_allowance', 'deduction', 'cooperative_deduction', 'adjustment_deduction', 'loan_deduction',
         'bpjs_health_employee', 'bpjs_jht_employee', 'bpjs_jp_employee', 'bpjs_health_company', 'bpjs_jht_company', 'bpjs_jp_company',
         'bpjs_jkk_company', 'bpjs_jkm_company', 'taxable_gross', 'pph21', 'gross_pay', 'net_pay',
     ];
@@ -44,6 +44,7 @@ class PayrollLine extends Model
             'days_worked' => 'integer',
             'overtime_hours' => 'float',
             'pph21_override' => 'integer',
+            'holiday_bonus_override' => 'integer',
             'ter_rate' => 'float',
             'ptkp_status' => PtkpStatus::class,
             'tax_method' => TaxMethod::class,
@@ -53,7 +54,7 @@ class PayrollLine extends Model
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()
-            ->logOnly(['base_pay', 'extra_allowance', 'deduction', 'cooperative_deduction', 'pph21_override', 'net_pay'])
+            ->logOnly(['base_pay', 'extra_allowance', 'holiday_bonus', 'holiday_bonus_override', 'deduction', 'cooperative_deduction', 'pph21_override', 'net_pay'])
             ->logOnlyDirty()
             ->dontSubmitEmptyLogs();
     }

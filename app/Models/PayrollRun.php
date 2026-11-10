@@ -14,10 +14,10 @@ use Spatie\Activitylog\LogOptions;
 use Spatie\Activitylog\Traits\LogsActivity;
 
 /**
- * Satu periode penggajian (bulanan, atau mingguan Jumat–Kamis untuk Harian Lepas). Draft → dikonfirmasi Direksi → dibayar Finance.
+ * Satu periode penggajian (bulanan, atau mingguan Kamis–Rabu untuk Harian Lepas). Draft → dikonfirmasi Direksi (HL: dilaporkan HRD) → dibayar Finance.
  */
 #[Fillable([
-    'code', 'frequency', 'period_start', 'period_end', 'pay_date', 'status', 'notes', 'created_by_user_id',
+    'code', 'frequency', 'period_start', 'period_end', 'pay_date', 'status', 'notes', 'holiday_name', 'holiday_date', 'created_by_user_id',
     'confirmed_by_user_id', 'confirmed_at', 'paid_by_user_id', 'paid_at', 'payment_reference',
 ])]
 class PayrollRun extends Model
@@ -33,6 +33,7 @@ class PayrollRun extends Model
             'period_start' => 'immutable_date',
             'period_end' => 'immutable_date',
             'pay_date' => 'immutable_date',
+            'holiday_date' => 'immutable_date',
             'confirmed_at' => 'immutable_datetime',
             'paid_at' => 'immutable_datetime',
         ];
@@ -40,7 +41,7 @@ class PayrollRun extends Model
 
     public function getActivitylogOptions(): LogOptions
     {
-        return LogOptions::defaults()->logOnly(['status', 'pay_date', 'payment_reference'])->logOnlyDirty()->dontSubmitEmptyLogs();
+        return LogOptions::defaults()->logOnly(['status', 'pay_date', 'payment_reference', 'holiday_name', 'holiday_date'])->logOnlyDirty()->dontSubmitEmptyLogs();
     }
 
     /**

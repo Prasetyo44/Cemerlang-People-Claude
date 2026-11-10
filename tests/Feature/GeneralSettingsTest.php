@@ -47,7 +47,7 @@ class GeneralSettingsTest extends TestCase
             ]);
     }
 
-    public function test_hrd_changes_limits_and_the_phone_app_follows_immediately(): void
+    public function test_it_team_changes_limits_and_the_phone_app_follows_immediately(): void
     {
         $salesman = Employee::factory()->create(['user_id' => User::factory(), 'department_id' => Department::factory()->create(['name' => 'Sales Retail'])->id]);
         $salesman->user->device()->create(['device_id' => 'hp-sales']);
@@ -56,7 +56,7 @@ class GeneralSettingsTest extends TestCase
             ->post(route('api.v1.visits.store'), $this->visit(['accuracy_m' => 150]), ['Accept' => 'application/json'])
             ->assertUnprocessable();
 
-        $this->actingAs($this->hrd());
+        $this->actingAs($this->itTeam());
 
         Livewire::test(GeneralSettings::class)
             ->fillForm([
@@ -88,7 +88,7 @@ class GeneralSettingsTest extends TestCase
 
     public function test_unreasonable_values_are_refused(): void
     {
-        $this->actingAs($this->hrd());
+        $this->actingAs($this->itTeam());
 
         Livewire::test(GeneralSettings::class)
             ->fillForm(['attendance_gps_max_accuracy_m' => 0, 'visit_max_photo_age_minutes' => 999, 'stationery_service_weekday' => null])
@@ -105,6 +105,27 @@ class GeneralSettingsTest extends TestCase
 
         $this->actingAs($employee)->get(GeneralSettings::getUrl())->assertForbidden();
         $this->actingAs($this->hrd())->get(GeneralSettings::getUrl())->assertOk()->assertSee('Hari layanan ATK');
+    }
+
+    public function test_hrd_only_sees_the_settings_and_cannot_change_them(): void
+    {
+        $this->actingAs($this->hrd());
+
+        Livewire::test(GeneralSettings::class)
+            ->assertFormFieldDisabled('attendance_gps_max_accuracy_m')
+            ->assertSee('Hanya bisa dilihat')
+            ->call('save')
+            ->assertForbidden();
+
+        $this->assertSame(100, GpsAttendanceService::maxAccuracyMeters());
+    }
+
+    private function itTeam(): User
+    {
+        $user = User::factory()->create();
+        $user->assignRole(User::ROLE_SUPER_ADMIN);
+
+        return $user;
     }
 
     private function hrd(): User

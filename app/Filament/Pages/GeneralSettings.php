@@ -2,12 +2,17 @@
 
 namespace App\Filament\Pages;
 
+use App\Filament\Pages\Concerns\OnlySystemOwnerCanSave;
+use App\Filament\Resources\Users\Schemas\UserForm;
 use App\Models\Setting;
 use App\Models\User;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Schemas\Components\Actions;
@@ -19,13 +24,15 @@ use Filament\Support\Icons\Heroicon;
 use UnitEnum;
 
 /**
- * Batas-batas harian yang dulu tertanam di kode (akurasi GPS, umur foto kunjungan, scan ganda security, hari layanan ATK).
- * Diubah HRD dari panel tanpa programmer.
+ * Batas-batas harian yang dulu tertanam di kode (akurasi GPS, umur foto kunjungan, scan ganda security, hari layanan ATK, upah Harian Lepas).
+ * Diubah Tim IT dari panel tanpa programmer; HRD hanya melihat.
  *
  * @property-read Schema $form
  */
 class GeneralSettings extends Page
 {
+    use OnlySystemOwnerCanSave;
+
     /**
      * Kunci setting => [label, satuan, penjelasan, minimal, maksimal].
      *
@@ -36,6 +43,10 @@ class GeneralSettings extends Page
         'visit.max_accuracy_m' => ['Akurasi GPS maksimal saat foto kunjungan', 'meter', 'Makin kecil makin ketat. Bawaan 100 meter.', 10, 2000],
         'visit.max_photo_age_minutes' => ['Umur foto kunjungan paling lama', 'menit', 'Foto yang diambil lebih lama dari ini dianggap bukan foto di lokasi.', 1, 120],
         'security.max_accuracy_m' => ['Akurasi GPS maksimal saat absen security', 'meter', 'Berlaku untuk petugas security pihak ketiga yang absen lewat HP jaga.', 10, 2000],
+        'recruitment.pass_score' => ['Nilai lulus tes rekrutmen', 'dari 100', 'Bila HRD hanya mengisi nilai tanpa memilih hasil, nilai sebesar ini atau lebih dianggap lulus.', 0, 100],
+        'contracts.max_pkwt_months' => ['Lama satu kontrak PKWT paling lama', 'bulan', 'Bawaan 60 bulan (5 tahun, PP 35/2021). Kontrak digital yang lebih lama dari ini ditolak.', 1, 60],
+        'offboarding.resign_notice_days' => ['Pengajuan resign paling lambat', 'hari sebelum hari terakhir', 'Bawaan 30 hari. Isi 0 bila karyawan boleh resign kapan saja.', 0, 90],
+        'department_kpi.near_percent' => ['Batas warna kuning laporan departemen', '% pencapaian', 'Bawaan 80%. Pencapaian 100% ke atas hijau, dari angka ini sampai di bawah 100% kuning, di bawahnya merah.', 1, 99],
         'security.duplicate_scan_minutes' => ['Jeda scan ganda security', 'menit', 'Scan mesin kedua dalam rentang ini setelah absen masuk diabaikan, bukan dianggap absen pulang.', 1, 240],
     ];
 
@@ -75,7 +86,14 @@ class GeneralSettings extends Page
     {
         $values = collect(array_keys(self::NUMBER_FIELDS))
             ->mapWithKeys(fn (string $key): array => [self::fieldName($key) => Setting::get($key)])
-            ->put('stationery_service_weekday', (int) Setting::get('stationery.service_weekday'));
+            ->put('stationery_service_weekday', (int) Setting::get('stationery.service_weekday'))
+            ->put('daily_worker_default_wage', (int) Setting::get('daily_worker.default_wage'))
+            ->put('daily_worker_period_start_weekday', (int) Setting::get('daily_worker.period_start_weekday'))
+            ->put('daily_worker_pay_weekday', (int) Setting::get('daily_worker.pay_weekday'))
+            ->put('daily_worker_pay_sick_with_letter', (bool) Setting::get('daily_worker.pay_sick_with_letter'))
+            ->put('maps_google_api_key', (string) Setting::get('maps.google_api_key'))
+            ->put('security_two_factor_roles', (array) Setting::get('security.two_factor_roles'))
+            ->put('offboarding_checklist_items', implode("\n", (array) Setting::get('offboarding.checklist_items')));
 
         $this->form->fill($values->all());
     }
@@ -98,6 +116,7 @@ class GeneralSettings extends Page
 
         return $schema
             ->statePath('data')
+            ->disabled(fn (): bool => ! static::canSaveSettings())
             ->components([
                 Section::make('Absensi GPS karyawan lapangan')
                     ->columns(2)
@@ -108,6 +127,62 @@ class GeneralSettings extends Page
                 Section::make('Security pihak ketiga')
                     ->columns(2)
                     ->schema([$number('security.max_accuracy_m'), $number('security.duplicate_scan_minutes')]),
+                Section::make('Rekrutmen dan kontrak kerja')
+                    ->columns(2)
+                    ->schema([$number('recruitment.pass_score'), $number('contracts.max_pkwt_months')]),
+                Section::make('Laporan departemen')
+                    ->columns(2)
+                    ->schema([$number('department_kpi.near_percent')]),
+                Section::make('Karyawan keluar')
+                    ->columns(2)
+                    ->schema([
+                        $number('offboarding.resign_notice_days'),
+                        Textarea::make('offboarding_checklist_items')
+                            ->label('Daftar pengembalian & serah terima')
+                            ->helperText('Satu baris satu hal. Dicentang HRD sebelum proses keluar diselesaikan.')
+                            ->rows(6)->required(),
+                    ]),
+                Section::make('Upah Harian Lepas (HL)')
+                    ->description('HL dibayar per hari masuk. Hari kerja HL mengikuti shift-nya (menu Shift). Cuti/izin seperti duka atau menikah diputuskan HRD per kasus.')
+                    ->columns(2)
+                    ->schema([
+                        TextInput::make('daily_worker_default_wage')
+                            ->label('Upah per hari (bawaan)')
+                            ->helperText('Dipakai untuk HL yang upah hariannya belum diisi di Data Gaji.')
+                            ->numeric()->integer()->minValue(0)->maxValue(10_000_000)->prefix('Rp')->required(),
+                        Select::make('daily_worker_period_start_weekday')
+                            ->label('Hari lapor ke Finance (awal periode)')
+                            ->helperText('Bawaan Kamis: pagi ini HRD melaporkan Kamis–Rabu minggu lalu. Jangan diubah di tengah minggu yang sudah dibuat penggajiannya.')
+                            ->options(self::WEEKDAYS)->required(),
+                        Select::make('daily_worker_pay_weekday')
+                            ->label('Hari transfer Finance')
+                            ->helperText('Bawaan Sabtu pagi.')
+                            ->options(self::WEEKDAYS)->required(),
+                        Toggle::make('daily_worker_pay_sick_with_letter')
+                            ->label('Sakit dengan surat dokter dihitung masuk dan dibayar'),
+                    ]),
+                Section::make('Keamanan login')
+                    ->description('Verifikasi 2 langkah: selain kata sandi, login di web meminta kode 6 angka dari aplikasi Google/Microsoft Authenticator di HP (Android maupun iPhone). '
+                        .'Setiap orang bisa mengaktifkannya sendiri di Profil. Peran yang dicentang di sini diwajibkan; kosongkan bila belum diwajibkan.')
+                    ->schema([
+                        CheckboxList::make('security_two_factor_roles')
+                            ->label('Wajib verifikasi 2 langkah untuk peran')
+                            ->options(UserForm::ROLE_LABELS)
+                            ->columns(3),
+                    ]),
+                Section::make('Peta Google Maps')
+                    ->description('Dipakai peta di Pantauan Sales. Bila kosong, peta memakai OpenStreetMap. '
+                        .'Batasi kunci ini di Google Cloud Console: hanya alamat website aplikasi dan hanya "Maps JavaScript API".')
+                    ->schema([
+                        TextInput::make('maps_google_api_key')
+                            ->label('API Key Google Maps')
+                            ->password()
+                            ->revealable(fn (): bool => static::canSaveSettings())
+                            ->maxLength(200)
+                            ->regex('/^\s*[A-Za-z0-9_\-]*\s*$/')
+                            ->validationMessages(['regex' => 'API Key hanya berisi huruf, angka, garis bawah, dan tanda minus.'])
+                            ->helperText('Contoh bentuknya: AIzaSy... (39 karakter). Kosongkan untuk kembali ke OpenStreetMap.'),
+                    ]),
                 Section::make('Bon ATK')
                     ->columns(2)
                     ->schema([
@@ -127,13 +202,15 @@ class GeneralSettings extends Page
                 ->id('form')
                 ->livewireSubmitHandler('save')
                 ->footer([
-                    Actions::make([Action::make('save')->label('Simpan')->submit('save')]),
+                    Actions::make([Action::make('save')->label('Simpan')->submit('save')->visible(fn (): bool => static::canSaveSettings())]),
                 ]),
         ]);
     }
 
     public function save(): void
     {
+        $this->ensureCanSaveSettings();
+
         $data = $this->form->getState();
 
         foreach (array_keys(self::NUMBER_FIELDS) as $key) {
@@ -141,6 +218,13 @@ class GeneralSettings extends Page
         }
 
         Setting::put('stationery.service_weekday', (int) $data['stationery_service_weekday']);
+        Setting::put('daily_worker.default_wage', (int) $data['daily_worker_default_wage']);
+        Setting::put('daily_worker.period_start_weekday', (int) $data['daily_worker_period_start_weekday']);
+        Setting::put('daily_worker.pay_weekday', (int) $data['daily_worker_pay_weekday']);
+        Setting::put('daily_worker.pay_sick_with_letter', (bool) $data['daily_worker_pay_sick_with_letter']);
+        Setting::put('maps.google_api_key', trim((string) ($data['maps_google_api_key'] ?? '')));
+        Setting::put('security.two_factor_roles', array_values($data['security_two_factor_roles'] ?? []));
+        Setting::put('offboarding.checklist_items', array_values(array_filter(array_map('trim', explode("\n", (string) $data['offboarding_checklist_items'])))));
 
         Notification::make()->title('Pengaturan disimpan dan langsung berlaku.')->success()->send();
     }

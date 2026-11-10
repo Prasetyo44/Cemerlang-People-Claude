@@ -55,8 +55,9 @@ class AnnualTaxReport
         $salary = $sum('base_pay');
         $allowances = $sum('fixed_allowance', 'extra_allowance', 'overtime_pay', 'meal_allowance', 'adjustment_addition');
         $insurance = $sum('bpjs_health_company', 'bpjs_jkk_company', 'bpjs_jkm_company');
+        $bonus = $sum('holiday_bonus');
         $pension = $sum('bpjs_jht_employee', 'bpjs_jp_employee');
-        $gross = $salary + $allowances + $insurance;
+        $gross = $salary + $allowances + $insurance + $bonus;
         $employee = $last->employee;
         $joinedThisYear = $employee?->join_date !== null && $employee->join_date->year === $last->payrollRun->period_end->year;
         $workedMonths = $months->max() - ($joinedThisYear ? $employee->join_date->month : 1) + 1;
@@ -79,6 +80,7 @@ class AnnualTaxReport
             'line_1_salary' => $salary,
             'line_3_allowances' => $allowances,
             'line_5_insurance' => $insurance,
+            'line_7_bonus' => $bonus,
             'line_8_gross' => $gross,
             'line_9_position_cost' => $breakdown['position_cost'],
             'line_10_pension' => $pension,
@@ -102,7 +104,7 @@ class AnnualTaxReport
         $rows = $this->forYear($year);
         $header = [
             'NIK karyawan', 'Nama', 'NPWP/NIK KTP', 'Jabatan', 'Status PTKP', 'Masa awal', 'Masa akhir',
-            '1. Gaji', '3. Tunjangan & lembur', '5. Premi asuransi (BPJS dibayar perusahaan)', '8. Penghasilan bruto',
+            '1. Gaji', '3. Tunjangan & lembur', '5. Premi asuransi (BPJS dibayar perusahaan)', '7. Bonus & THR', '8. Penghasilan bruto',
             '9. Biaya jabatan', '10. Iuran JHT + JP', '11. Jumlah pengurangan', '12. Penghasilan neto', '15. PTKP',
             '16. PKP setahun', '17. PPh 21 terutang', '20. PPh 21 sudah dipotong', 'Selisih (+ lebih potong / - kurang potong)', 'Catatan',
         ];
@@ -113,7 +115,7 @@ class AnnualTaxReport
             $sheet[] = [
                 (string) $row['nik'], $row['name'], (string) ($row['npwp'] ?? ''), $row['position'], $row['ptkp_status'],
                 str_pad((string) $row['month_from'], 2, '0', STR_PAD_LEFT), str_pad((string) $row['month_to'], 2, '0', STR_PAD_LEFT),
-                $row['line_1_salary'], $row['line_3_allowances'], $row['line_5_insurance'], $row['line_8_gross'],
+                $row['line_1_salary'], $row['line_3_allowances'], $row['line_5_insurance'], $row['line_7_bonus'], $row['line_8_gross'],
                 $row['line_9_position_cost'], $row['line_10_pension'], $row['line_11_deductions'], $row['line_12_net'], $row['line_15_ptkp'],
                 $row['line_16_taxable'], $row['line_17_tax'], $row['line_20_withheld'], $row['difference'], $this->note($row),
             ];

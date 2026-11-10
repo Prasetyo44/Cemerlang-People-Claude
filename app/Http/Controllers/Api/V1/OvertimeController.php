@@ -12,6 +12,7 @@ use App\Http\Resources\OvertimeRequestResource;
 use App\Models\Employee;
 use App\Models\OvertimeParticipant;
 use App\Models\OvertimeRequest;
+use App\Models\OvertimeType;
 use App\Services\OvertimeService;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
@@ -48,12 +49,16 @@ class OvertimeController extends Controller
     {
         $employees = $this->service->eligibleParticipants($request->user()->employee, $request->user());
 
-        return response()->json(['data' => $employees->map(fn (Employee $employee): array => [
-            'id' => $employee->id,
-            'nik' => $employee->nik,
-            'name' => $employee->name,
-            'department' => $employee->department?->name,
-        ])->values()]);
+        return response()->json([
+            'data' => $employees->map(fn (Employee $employee): array => [
+                'id' => $employee->id,
+                'nik' => $employee->nik,
+                'name' => $employee->name,
+                'department' => $employee->department?->name,
+            ])->values(),
+            'overtime_types' => OvertimeType::query()->where('is_active', true)->orderByDesc('is_default')->orderBy('name')->get()
+                ->map(fn (OvertimeType $type): array => ['id' => $type->id, 'name' => $type->name, 'summary' => $type->summary(), 'is_default' => $type->is_default])->values(),
+        ]);
     }
 
     public function store(StoreOvertimeRequest $request): JsonResponse
@@ -69,6 +74,7 @@ class OvertimeController extends Controller
             $request->string('work_description')->toString(),
             $request->string('location')->toString(),
             array_map('intval', $request->input('participant_ids')),
+            $request->filled('overtime_type_id') ? OvertimeType::query()->findOrFail($request->integer('overtime_type_id')) : null,
         );
 
         return (new OvertimeRequestResource($created->load(['requester', 'department', 'participants.employee', 'approvalSteps'])))->response()->setStatusCode(201);
@@ -89,6 +95,7 @@ class OvertimeController extends Controller
             $request->enum('result', OvertimeResult::class),
             $request->string('note')->toString(),
             $request->input('follow_up'),
+            $request->filled('quantity') ? (float) $request->input('quantity') : null,
         );
 
         return new OvertimeParticipantResource($participant->load('employee'));

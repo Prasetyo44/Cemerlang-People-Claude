@@ -2,6 +2,7 @@
 
 namespace App\Filament\Actions;
 
+use App\Enums\OvertimePayMethod;
 use App\Enums\OvertimeResult;
 use App\Enums\OvertimeTiming;
 use App\Enums\PositionLevel;
@@ -9,6 +10,7 @@ use App\Enums\RequestStatus;
 use App\Models\Employee;
 use App\Models\OvertimeParticipant;
 use App\Models\OvertimeRequest;
+use App\Models\OvertimeType;
 use App\Models\User;
 use App\Services\OvertimeService;
 use Carbon\CarbonImmutable;
@@ -48,7 +50,14 @@ class OvertimeActions
                     ->required(),
                 Grid::make(3)->schema([
                     DatePicker::make('work_date')->label('Tanggal kerja')->required()->minDate(today())->default(today()),
-                    Select::make('timing')->label('Jenis lembur')->options(OvertimeTiming::class)->default(OvertimeTiming::AfterShift)->required(),
+                    Select::make('overtime_type_id')->label('Jenis lembur')
+                        ->options(fn (): array => OvertimeType::query()->where('is_active', true)->orderByDesc('is_default')->orderBy('name')->pluck('name', 'id')->all())
+                        ->default(fn (): ?int => OvertimeType::default()?->id)
+                        ->helperText(fn (Get $get): ?string => OvertimeType::find($get('overtime_type_id'))?->summary())
+                        ->live()
+                        ->required(fn (): bool => OvertimeType::query()->where('is_active', true)->exists()),
+                    Select::make('timing')->label('Waktu lembur')->options(OvertimeTiming::class)->default(OvertimeTiming::AfterShift)->required()
+                        ->helperText('Sabtu, Minggu, dan libur nasional pilih "Hari libur".'),
                     TextInput::make('break_minutes')->label('Istirahat (menit)')->numeric()->minValue(0)->default(0)->required(),
                     TimePicker::make('start_time')->label('Jam mulai')->seconds(false)->required(),
                     TimePicker::make('end_time')->label('Jam selesai')->seconds(false)->required()
@@ -78,6 +87,7 @@ class OvertimeActions
                     $data['work_description'],
                     $data['location'],
                     array_map('intval', $data['participant_ids']),
+                    filled($data['overtime_type_id'] ?? null) ? OvertimeType::findOrFail($data['overtime_type_id']) : null,
                 );
 
                 Notification::make()->title("SPL {$request->code} terkirim untuk {$request->participants()->count()} karyawan")->success()->send();
@@ -96,6 +106,10 @@ class OvertimeActions
                     ->options(fn (OvertimeRequest $record): array => self::recordableParticipants($record))
                     ->required(),
                 Select::make('result')->label('Status pekerjaan')->options(OvertimeResult::class)->live()->required(),
+                TextInput::make('quantity')->label(fn (OvertimeRequest $record): string => 'Jumlah hasil ('.($record->effectiveType()?->unit_label ?: 'satuan').')')
+                    ->numeric()->minValue(0)
+                    ->visible(fn (OvertimeRequest $record): bool => $record->effectiveType()?->pay_method === OvertimePayMethod::PerUnit)
+                    ->helperText('Lembur borongan dibayar jumlah ini × tarif per satuan.'),
                 Textarea::make('note')->label('Hasil pekerjaan')->required()->maxLength(2000),
                 Textarea::make('follow_up')->label('Kendala & tindak lanjut')->maxLength(2000)
                     ->required(fn (Get $get): bool => filled($get('result')) && $get('result') !== OvertimeResult::Done && $get('result') !== OvertimeResult::Done->value),
@@ -103,7 +117,7 @@ class OvertimeActions
             ->action(function (OvertimeRequest $record, array $data, OvertimeService $service): void {
                 $participant = $record->participants()->findOrFail($data['participant_id']);
                 $result = $data['result'] instanceof OvertimeResult ? $data['result'] : OvertimeResult::from($data['result']);
-                $service->recordResult($participant, auth()->user(), $result, $data['note'], $data['follow_up'] ?? null);
+                $service->recordResult($participant, auth()->user(), $result, $data['note'], $data['follow_up'] ?? null, filled($data['quantity'] ?? null) ? (float) $data['quantity'] : null);
 
                 Notification::make()->title("Hasil {$participant->employee->name} tersimpan")->success()->send();
             });

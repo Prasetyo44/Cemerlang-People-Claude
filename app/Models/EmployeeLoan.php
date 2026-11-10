@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\EmployeeLoanStatus;
 use App\Enums\PayrollStatus;
+use App\Models\Concerns\RecordsChanges;
 use Database\Factories\EmployeeLoanFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -21,7 +22,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class EmployeeLoan extends Model
 {
     /** @use HasFactory<EmployeeLoanFactory> */
-    use HasFactory;
+    use HasFactory, RecordsChanges;
 
     protected function casts(): array
     {

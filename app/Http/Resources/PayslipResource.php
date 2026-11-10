@@ -33,6 +33,8 @@ class PayslipResource extends JsonResource
                 'overtime_hours' => $this->overtime_hours,
                 'overtime_pay' => $this->overtime_pay,
                 'meal_allowance' => $this->meal_allowance,
+                'holiday_bonus' => $this->holiday_bonus,
+                'holiday_name' => $this->payrollRun->holiday_name,
                 'adjustment' => $this->adjustment_addition,
                 'total' => $this->gross_pay,
             ],

@@ -18,13 +18,25 @@ class EditUser extends EditRecord
         ];
     }
 
+    /** @var list<string> */
+    private array $rolesBefore = [];
+
+    protected function beforeSave(): void
+    {
+        /** @var User $user */
+        $user = $this->record;
+        $this->rolesBefore = $user->getRoleNames()->all();
+    }
+
     /**
-     * Akun yang dinonaktifkan langsung keluar dari aplikasi HP.
+     * Akun yang dinonaktifkan langsung keluar dari aplikasi HP. Perubahan peran dicatat di Riwayat Perubahan.
      */
     protected function afterSave(): void
     {
         /** @var User $user */
         $user = $this->record;
+        $user->unsetRelation('roles');
+        $user->logRoleChange($this->rolesBefore);
 
         if (! $user->is_active) {
             $user->tokens()->delete();

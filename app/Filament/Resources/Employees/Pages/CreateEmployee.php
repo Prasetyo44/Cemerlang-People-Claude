@@ -32,8 +32,14 @@ class CreateEmployee extends CreateRecord
             'name' => $candidate->name,
             'email' => $candidate->email,
             'phone' => $candidate->phone,
+            'birth_date' => $candidate->birth_date?->toDateString(),
             'department_id' => $candidate->department_id,
             'join_date' => $candidate->planned_join_date?->toDateString(),
+            ...array_filter([
+                'position_id' => $candidate->vacancy?->position_id,
+                'branch_id' => $candidate->vacancy?->branch_id,
+                'employment_type' => $candidate->vacancy?->employment_type?->value,
+            ]),
         ]);
     }
 

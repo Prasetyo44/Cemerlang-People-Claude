@@ -7,9 +7,10 @@ import 'theme.dart';
 
 /// Kotak tanda tangan dengan jari. Hasilnya PNG bergaris hitam dengan latar transparan, agar rapi saat dicetak di formulir.
 class SignaturePadScreen extends StatefulWidget {
-  const SignaturePadScreen({super.key, required this.title});
+  const SignaturePadScreen({super.key, required this.title, this.hint = 'Minta customer tanda tangan di kotak di bawah dengan jari.'});
 
   final String title;
+  final String hint;
 
   @override
   State<SignaturePadScreen> createState() => _SignaturePadScreenState();
@@ -44,9 +45,9 @@ class _SignaturePadScreenState extends State<SignaturePadScreen> {
       body: SafeArea(
         child: Column(
           children: [
-            const Padding(
-              padding: EdgeInsets.fromLTRB(16, 12, 16, 8),
-              child: Text('Minta customer tanda tangan di kotak di bawah dengan jari.', style: TextStyle(color: AppTheme.muted)),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+              child: Text(widget.hint, style: const TextStyle(color: AppTheme.muted)),
             ),
             Expanded(
               child: Padding(

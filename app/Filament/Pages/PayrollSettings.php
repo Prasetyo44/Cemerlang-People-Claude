@@ -8,6 +8,7 @@ use App\Services\MenuAccess;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Schemas\Components\Actions;
@@ -83,7 +84,13 @@ class PayrollSettings extends Page
 
     public function mount(): void
     {
-        $this->form->fill(collect([...self::FIELDS, ...self::BCA_FIELDS])->mapWithKeys(fn (array $field, string $key): array => [$key => Setting::get("payroll.{$key}")])->all());
+        $this->form->fill([
+            ...collect([...self::FIELDS, ...self::BCA_FIELDS])->mapWithKeys(fn (array $field, string $key): array => [$key => Setting::get("payroll.{$key}")])->all(),
+            'thr_include_fixed_allowance' => (bool) Setting::get('thr.include_fixed_allowance'),
+            'thr_min_service_months' => (int) Setting::get('thr.min_service_months'),
+            'thr_resign_grace_days' => (int) Setting::get('thr.resign_grace_days'),
+            'thr_days_before_holiday' => (int) Setting::get('thr.days_before_holiday'),
+        ]);
     }
 
     public function form(Schema $schema): Schema
@@ -107,6 +114,16 @@ class PayrollSettings extends Page
                     $input('bpjs_jp_company_rate'), $input('bpjs_jp_employee_rate'), $input('bpjs_jp_wage_cap'),
                     $input('bpjs_jkm_rate'),
                 ]),
+                Section::make('THR keagamaan')
+                    ->description('Dipakai saat Direksi menekan "Tambah THR" di penggajian. Bawaan mengikuti Permenaker 6/2016.')
+                    ->columns(2)
+                    ->schema([
+                        Toggle::make('thr_include_fixed_allowance')->label('Tunjangan tetap ikut dihitung sebagai upah THR')->columnSpanFull(),
+                        TextInput::make('thr_min_service_months')->label('Masa kerja minimal untuk dapat THR')->numeric()->integer()->minValue(0)->maxValue(12)->suffix('bulan')->required(),
+                        TextInput::make('thr_days_before_holiday')->label('THR dibayar paling lambat sebelum hari raya')->numeric()->integer()->minValue(0)->maxValue(60)->suffix('hari')->required()
+                            ->helperText('Bila tanggal bayar lebih dekat ke hari raya, sistem memberi peringatan.'),
+                        TextInput::make('thr_resign_grace_days')->label('Karyawan tetap yang berhenti dalam … hari sebelum hari raya tetap dapat THR')->numeric()->integer()->minValue(0)->maxValue(90)->suffix('hari')->required(),
+                    ]),
                 Section::make('KlikBCA Bisnis')
                     ->description('Dipakai di file Excel penggajian untuk aplikasi converter BCA.')
                     ->columns(2)
@@ -142,6 +159,12 @@ class PayrollSettings extends Page
 
         foreach (array_keys(self::BCA_FIELDS) as $key) {
             Setting::put("payroll.{$key}", trim((string) $data[$key]));
+        }
+
+        Setting::put('thr.include_fixed_allowance', (bool) $data['thr_include_fixed_allowance']);
+
+        foreach (['min_service_months', 'resign_grace_days', 'days_before_holiday'] as $key) {
+            Setting::put("thr.{$key}", (int) $data["thr_{$key}"]);
         }
 
         Notification::make()->title('Aturan disimpan. BPJS berlaku saat penggajian dihitung ulang.')->success()->send();

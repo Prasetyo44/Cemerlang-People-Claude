@@ -2,6 +2,7 @@
 
 namespace App\Filament\Pages;
 
+use App\Filament\Pages\Concerns\OnlySystemOwnerCanSave;
 use App\Models\User;
 use App\Services\DocumentNumbering;
 use BackedEnum;
@@ -21,12 +22,14 @@ use UnitEnum;
 
 /**
  * Identitas form ISO (Kode Dok, Revisi, Tgl Terbit) dan awalan nomor transaksi tiap jenis dokumen.
- * Diubah HRD tanpa programmer; nomor yang sudah terbit tidak ikut berubah.
+ * Diubah Tim IT tanpa programmer (HRD hanya melihat); nomor yang sudah terbit tidak ikut berubah.
  *
  * @property-read Schema $form
  */
 class DocumentSettings extends Page
 {
+    use OnlySystemOwnerCanSave;
+
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedHashtag;
 
     protected static string|UnitEnum|null $navigationGroup = 'Pengaturan';
@@ -80,6 +83,7 @@ class DocumentSettings extends Page
 
         return $schema
             ->statePath('data')
+            ->disabled(fn (): bool => ! static::canSaveSettings())
             ->components([
                 Section::make('Cara kerja')
                     ->description('Kode Dok., Revisi, dan Tgl. Terbit dicetak di pojok kanan atas lembar cetak, sama seperti form kertas ISO. Awalan dipakai untuk nomor pengajuan baru; nomor yang sudah ada tidak berubah. Boleh dikosongkan bila form belum punya kode ISO.'),
@@ -94,13 +98,15 @@ class DocumentSettings extends Page
                 ->id('form')
                 ->livewireSubmitHandler('save')
                 ->footer([
-                    Actions::make([Action::make('save')->label('Simpan')->submit('save')]),
+                    Actions::make([Action::make('save')->label('Simpan')->submit('save')->visible(fn (): bool => static::canSaveSettings())]),
                 ]),
         ]);
     }
 
     public function save(): void
     {
+        $this->ensureCanSaveSettings();
+
         $data = $this->form->getState();
 
         $prefixes = collect($data)->map(fn (array $document): string => (string) $document['prefix']);

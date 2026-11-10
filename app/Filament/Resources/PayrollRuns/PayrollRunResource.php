@@ -9,6 +9,7 @@ use App\Filament\Resources\PayrollRuns\Pages\ViewPayrollRun;
 use App\Filament\Resources\PayrollRuns\RelationManagers\LinesRelationManager;
 use App\Filament\Resources\PayrollRuns\Schemas\PayrollRunInfolist;
 use App\Models\PayrollRun;
+use App\Models\User;
 use BackedEnum;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\ViewAction;
@@ -38,6 +39,20 @@ class PayrollRunResource extends Resource
     protected static ?int $navigationSort = 10;
 
     protected static ?string $recordTitleAttribute = 'code';
+
+    /**
+     * HRD yang bukan Direksi/Finance hanya melihat penggajian mingguan Harian Lepas.
+     *
+     * @return Builder<PayrollRun>
+     */
+    public static function getEloquentQuery(): Builder
+    {
+        /** @var User|null $user */
+        $user = auth()->user();
+
+        return parent::getEloquentQuery()
+            ->when($user !== null && ! $user->hasAnyRole([User::ROLE_DIRECTOR, User::ROLE_FINANCE]), fn (Builder $query) => $query->where('frequency', PayFrequency::Weekly));
+    }
 
     public static function infolist(Schema $schema): Schema
     {

@@ -23,7 +23,8 @@ class OvertimeRequestsTable
                 TextColumn::make('code')->label('Nomor SPL')->searchable(),
                 TextColumn::make('work_date')->label('Tanggal')->date('d M Y')->sortable()
                     ->description(fn (OvertimeRequest $record): string => $record->start_at->format('H:i').' - '.$record->end_at->format('H:i')),
-                TextColumn::make('timing')->label('Jenis')->badge()->color('gray'),
+                TextColumn::make('overtimeType.name')->label('Jenis')->placeholder('Lembur Biasa')
+                    ->description(fn ($record): string => $record->timing->getLabel()),
                 TextColumn::make('requester.name')->label('Pemohon')->searchable()
                     ->description(fn (OvertimeRequest $record): string => $record->department?->name ?? ''),
                 TextColumn::make('participants_count')->label('Peserta')->suffix(' orang'),
@@ -32,7 +33,8 @@ class OvertimeRequestsTable
             ])
             ->filters([
                 SelectFilter::make('status')->label('Status')->options(RequestStatus::class),
-                SelectFilter::make('timing')->label('Jenis')->options(OvertimeTiming::class),
+                SelectFilter::make('overtime_type_id')->label('Jenis lembur')->relationship('overtimeType', 'name'),
+                SelectFilter::make('timing')->label('Waktu')->options(OvertimeTiming::class),
                 Filter::make('period')
                     ->schema([
                         DatePicker::make('from')->label('Dari tanggal'),

@@ -8,7 +8,7 @@
         ['4', 'Honorarium dan imbalan lain sejenisnya', 0],
         ['5', 'Premi asuransi yang dibayar pemberi kerja', $row['line_5_insurance']],
         ['6', 'Penerimaan dalam bentuk natura dan kenikmatan lainnya', 0],
-        ['7', 'Tantiem, bonus, gratifikasi, jasa produksi, dan THR', 0],
+        ['7', 'Tantiem, bonus, gratifikasi, jasa produksi, dan THR', $row['line_7_bonus']],
         ['8', 'Jumlah penghasilan bruto (1 s.d. 7)', $row['line_8_gross'], true],
         ['9', 'Biaya jabatan / biaya pensiun', $row['line_9_position_cost']],
         ['10', 'Iuran pensiun atau iuran THT/JHT', $row['line_10_pension']],

@@ -56,6 +56,8 @@ class _PayslipDetail extends StatelessWidget {
         money('Tunjangan lain', 'extra_allowance', earnings, noteKey: 'extra_allowance_note'),
         money('Lembur (${earnings['overtime_hours']} jam)', 'overtime_pay', earnings),
         money('Uang makan lembur', 'meal_allowance', earnings),
+        money(earnings['holiday_name'] == null ? 'THR' : 'THR ${earnings['holiday_name']}', 'holiday_bonus', earnings),
+        money('Gaji susulan periode lalu', 'adjustment', earnings),
         InfoRow('Total pendapatan', rupiah(earnings['total'] as num), bold: true),
         const Divider(height: 32),
         Text('Potongan', style: title),

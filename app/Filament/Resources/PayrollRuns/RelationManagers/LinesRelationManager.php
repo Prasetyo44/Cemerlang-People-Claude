@@ -41,6 +41,8 @@ class LinesRelationManager extends RelationManager
                 TextColumn::make('overtime_pay')->label('Lembur')->numeric(locale: 'id')
                     ->description(fn (PayrollLine $record): string => $record->overtime_hours > 0 ? rtrim(rtrim(number_format($record->overtime_hours, 2, ',', '.'), '0'), ',').' jam' : ''),
                 $money('meal_allowance', 'Uang makan'),
+                $money('holiday_bonus', 'THR')
+                    ->visible(fn (): bool => $this->getOwnerRecord()->holiday_date !== null),
                 TextColumn::make('adjustments')->label('Koreksi lalu')->numeric(locale: 'id')
                     ->state(fn (PayrollLine $record): int => $record->adjustment_addition - $record->adjustment_deduction)
                     ->color(fn (int $state): ?string => $state < 0 ? 'danger' : ($state > 0 ? 'success' : null))

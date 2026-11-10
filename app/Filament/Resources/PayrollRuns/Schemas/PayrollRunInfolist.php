@@ -31,6 +31,10 @@ class PayrollRunInfolist
                         TextEntry::make('without_account')->label('Slip tanpa rekening')
                             ->state(fn (PayrollRun $record): int => $record->lines()->whereNull('bank_account_number')->where('net_pay', '>', 0)->count())
                             ->color(fn (int $state): string => $state > 0 ? 'danger' : 'success'),
+                        TextEntry::make('holiday_name')->label('THR')
+                            ->state(fn (PayrollRun $record): ?string => $record->holiday_date === null ? null
+                                : "{$record->holiday_name} {$record->holiday_date->translatedFormat('j F Y')} · total Rp".number_format((int) $record->lines()->sum('holiday_bonus'), 0, ',', '.'))
+                            ->placeholder('Tidak ada THR di periode ini'),
                         TextEntry::make('confirmed_at')->label('Dikonfirmasi')
                             ->formatStateUsing(fn (PayrollRun $record): string => $record->confirmed_at->translatedFormat('d M Y H:i').' oleh '.$record->confirmedBy?->name)
                             ->placeholder('-'),

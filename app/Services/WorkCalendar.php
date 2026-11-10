@@ -4,11 +4,13 @@ namespace App\Services;
 
 use App\Models\Employee;
 use App\Models\Holiday;
+use App\Models\Setting;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonPeriod;
 
 /**
  * Menentukan hari kerja karyawan dari jadwal shift dan hari libur nasional.
+ * Hari yang ditandai "selalu lembur" (bawaan Sabtu dan Minggu, menu Pengaturan Umum) tidak pernah dihitung hari kerja: masuk di hari itu dihitung lembur lewat SPL.
  */
 class WorkCalendar
 {
@@ -26,11 +28,12 @@ class WorkCalendar
             ->all();
 
         $days = [];
+        $overtimeOnlyWeekdays = array_map('intval', (array) Setting::get('attendance.overtime_only_weekdays'));
 
         foreach (CarbonPeriod::create($start, $end) as $date) {
             $day = CarbonImmutable::instance($date);
 
-            if (in_array($day->toDateString(), $holidays, true)) {
+            if (in_array($day->toDateString(), $holidays, true) || in_array($day->dayOfWeek, $overtimeOnlyWeekdays, true)) {
                 continue;
             }
 

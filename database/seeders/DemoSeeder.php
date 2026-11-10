@@ -6,6 +6,7 @@ use App\Enums\ApproverType;
 use App\Enums\AttendanceMode;
 use App\Enums\BiodataStatus;
 use App\Enums\EmploymentType;
+use App\Enums\OvertimePayMethod;
 use App\Enums\PositionLevel;
 use App\Enums\RequestKind;
 use App\Models\ApprovalRule;
@@ -15,6 +16,7 @@ use App\Models\Employee;
 use App\Models\EmployeeBiodata;
 use App\Models\EmployeePayrollProfile;
 use App\Models\LeaveBalance;
+use App\Models\OvertimeType;
 use App\Models\Position;
 use App\Models\Setting;
 use App\Models\Shift;
@@ -129,6 +131,26 @@ class DemoSeeder extends Seeder
             LeaveBalance::query()->firstOrCreate(['employee_id' => $employee->id, 'year' => now()->year], ['entitled_days' => 12]);
         }
 
+        // Karyawan Harian Lepas (HL): upah per hari masuk, dibayar mingguan Kamis–Rabu (menu Payroll > Rekap Harian Lepas).
+        // Ujang punya data gaji lengkap, Asep upahnya kosong (memakai tarif bawaan Rp150.000), Wawan belum punya data gaji sama sekali.
+        $helper = $position('Helper Produksi', PositionLevel::Staff);
+        foreach ([['DEMO017', 'Ujang Suherman', 150_000, 20_000], ['DEMO018', 'Asep Saepudin', 0, 0], ['DEMO019', 'Wawan Setiawan', null, null]] as [$nik, $name, $wage, $overtimeRate]) {
+            $email = strtolower(strtok($name, ' ')).'@demo.cemerlang.test';
+            $user = User::query()->firstOrCreate(['email' => $email], ['name' => $name, 'password' => 'password']);
+            $user->syncRoles([User::ROLE_EMPLOYEE]);
+            $employee = Employee::query()->updateOrCreate(['nik' => $nik], [
+                'user_id' => $user->id, 'name' => $name, 'email' => $email, 'branch_id' => $branch->id, 'department_id' => $tinta->id, 'position_id' => $helper->id,
+                'supervisor_id' => Employee::query()->where('nik', 'DEMO003')->value('id'), 'shift_id' => $shift->id, 'employment_type' => EmploymentType::DailyWorker,
+                'attendance_mode' => AttendanceMode::Machine, 'machine_pin' => (string) (int) substr($nik, 4), 'join_date' => now()->subMonths(4)->toDateString(),
+            ]);
+
+            if ($wage !== null) {
+                EmployeePayrollProfile::query()->firstOrCreate(['employee_id' => $employee->id], [
+                    'daily_wage' => $wage, 'overtime_hourly_rate' => $overtimeRate, 'bank_account_number' => '00000000'.substr($nik, 5), 'bank_account_name' => $name,
+                ]);
+            }
+        }
+
         // Contoh biodata menunggu verifikasi HRD (menu Karyawan > Biodata & Pendaftaran).
         EmployeeBiodata::query()->firstOrCreate(['employee_id' => Employee::query()->where('nik', 'DEMO005')->value('id')], [
             'status' => BiodataStatus::Submitted, 'submitted_at' => now()->subHours(3), 'ktp_number' => '3603011508940003', 'birth_place' => 'Tangerang',
@@ -155,9 +177,17 @@ class DemoSeeder extends Seeder
             ]);
         }
 
+        // Contoh cara hitung jenis lembur (angka contoh, HRD menyesuaikan di menu Jenis Lembur).
+        OvertimeType::query()->where('name', 'Lembur Cuci Jerigen')->update(['pay_method' => OvertimePayMethod::PerUnit, 'rate' => 1_000, 'unit_label' => 'jerigen', 'description' => 'Contoh: Rp1.000 per jerigen yang selesai dicuci.']);
+        OvertimeType::query()->where('name', 'Lembur Spray')->update(['pay_method' => OvertimePayMethod::FixedHourly, 'rate' => 25_000, 'description' => 'Contoh: Rp25.000 per jam, dikali pengali hari.']);
+
         foreach (['payroll.bca_debit_account' => '1234567890', 'payroll.bca_corporate_id' => 'DEMOCORP01', 'payroll.bca_company_code' => 'DEMO1'] as $key => $value) {
             Setting::query()->firstOrCreate(['key' => $key], ['value' => $value]);
         }
+
+        // Departemen lain sesuai struktur organisasi perusahaan (SO-TGR Rev 04). Teknisi Cat masuk divisi Cat.
+        $this->call(OrganizationStructureSeeder::class);
+        $paintTechnicians->update(['parent_id' => Department::query()->where('code', 'CAT')->value('id')]);
 
         $this->call(DemoActivitySeeder::class);
     }

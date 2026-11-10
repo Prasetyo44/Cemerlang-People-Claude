@@ -108,12 +108,20 @@ class OvertimeCalculator
             return (float) Setting::get('overtime.sunday_multiplier');
         }
 
+        if ($workDate->isSaturday()) {
+            return (float) Setting::get('overtime.saturday_multiplier');
+        }
+
         return $this->calendar->isNationalHoliday($workDate) ? (float) Setting::get('overtime.holiday_multiplier') : 1.0;
     }
 
     private function mealAllowance(OvertimeParticipant $participant, int $minutes): int
     {
-        if ($minutes < (int) Setting::get('overtime.meal_min_minutes')) {
+        if ($minutes < (int) Setting::get('overtime.meal_min_minutes') || $participant->overtimeRequest->effectiveType()?->gets_meal_allowance === false) {
+            return 0;
+        }
+
+        if (in_array($participant->employee->department_id, array_map('intval', (array) Setting::get('overtime.meal_excluded_department_ids')), true)) {
             return 0;
         }
 

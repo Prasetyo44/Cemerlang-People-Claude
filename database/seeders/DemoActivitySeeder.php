@@ -8,7 +8,9 @@ use App\Enums\GuestVisitStatus;
 use App\Enums\InventoryCategory;
 use App\Enums\InventoryCondition;
 use App\Enums\InventoryStatus;
+use App\Enums\KpiDirection;
 use App\Enums\KpiPeriodType;
+use App\Enums\OvertimeResult;
 use App\Enums\OvertimeTiming;
 use App\Enums\PayFrequency;
 use App\Enums\PayrollAdjustmentKind;
@@ -25,13 +27,21 @@ use App\Enums\VisitOutcome;
 use App\Models\Announcement;
 use App\Models\AttendanceMachine;
 use App\Models\Branch;
+use App\Models\Department;
+use App\Models\DepartmentKpi;
+use App\Models\DepartmentKpiValue;
 use App\Models\Employee;
 use App\Models\EmployeeRequest;
 use App\Models\GuestVisit;
+use App\Models\Holiday;
 use App\Models\InventoryItem;
+use App\Models\JobVacancy;
 use App\Models\KpiTemplate;
 use App\Models\LeaveType;
+use App\Models\OvertimeRequest;
+use App\Models\OvertimeType;
 use App\Models\PayrollRun;
+use App\Models\Reimbursement;
 use App\Models\RepairTicket;
 use App\Models\SecurityGuard;
 use App\Models\SecurityHandover;
@@ -39,11 +49,16 @@ use App\Models\SecurityPostItem;
 use App\Models\Shift;
 use App\Models\SupplierVehicleCheck;
 use App\Models\User;
+use App\Services\ApprovalWorkflow;
 use App\Services\CollectiveLeaveService;
 use App\Services\CustomerVisitService;
+use App\Services\DailyWorkerPay;
+use App\Services\DepartmentKpiLibrary;
 use App\Services\DocumentNumbering;
+use App\Services\EmployeeExitService;
 use App\Services\EmployeeLoanService;
 use App\Services\EmployeeRequestService;
+use App\Services\EmploymentContractService;
 use App\Services\GatePassService;
 use App\Services\GpsAttendanceService;
 use App\Services\GuestVisitService;
@@ -115,13 +130,21 @@ class DemoActivitySeeder extends Seeder
             'is_active' => true,
         ]);
 
+        $dailyWorkerWeek = app(DailyWorkerPay::class)->lastClosedPeriodStart($now);
+        // Hari tidak masuk karyawan Harian Lepas di minggu terakhir yang dilaporkan HRD (lihat dailyWorkers()).
+        $dailyWorkerAbsences = [
+            'DEMO017' => $dailyWorkerWeek->addDays(4)->toDateString(),
+            'DEMO018' => $dailyWorkerWeek->addDays(5)->toDateString(),
+            'DEMO019' => $dailyWorkerWeek->addDay()->toDateString(),
+        ];
+
         try {
             foreach (range(14, 1) as $daysAgo) {
                 $date = $now->subDays($daysAgo)->startOfDay();
                 $events = [];
 
                 foreach (Employee::query()->where('nik', '!=', 'DEMO008')->with('shift')->get() as $index => $employee) {
-                    if (! $calendar->isWorkDay($employee, $date) || ($daysAgo + $index) % 11 === 0) {
+                    if (! $calendar->isWorkDay($employee, $date) || ($daysAgo + $index) % 11 === 0 || ($dailyWorkerAbsences[$employee->nik] ?? null) === $date->toDateString()) {
                         continue;
                     }
 
@@ -155,6 +178,9 @@ class DemoActivitySeeder extends Seeder
             $this->purchases($purchases, $person, $now);
             $this->performance($reviews, $person, $now);
             $this->recruitment($recruitment, $person('DEMO006')->user, $now);
+            $this->contracts(app(EmploymentContractService::class), $person, $now);
+            $this->exits(app(EmployeeExitService::class), $person, $now);
+            $this->departmentKpis($person('DEMO001')->user, $now);
             $this->security($security, $machineLogs, $machine, $person('DEMO006')->user, $now);
             $this->gatePasses(app(GatePassService::class), $person, $now);
             CarbonImmutable::setTestNow($now);
@@ -166,9 +192,23 @@ class DemoActivitySeeder extends Seeder
             $this->technicianReports(app(TechnicianReportService::class), $person, $now);
 
             $lastMonth = $now->subMonthNoOverflow()->startOfMonth();
+            $this->overtimeExamples($person, $calendar, $overtime, $machineLogs, $machine, $lastMonth);
+            CarbonImmutable::setTestNow($now);
+            $this->dailyWorkers($person, $requests, $dailyWorkerWeek, $dailyWorkerAbsences);
+            $this->overtimeExample($person('DEMO003'), $person('DEMO017'), $overtime, $machineLogs, $machine, $dailyWorkerWeek->addDays(6), OvertimeTiming::AfterShift, '17:00', '20:00', 'Bongkar muat bahan baku tinta');
+            // Sabtu dihitung lembur, bukan hari masuk HL: contoh jenis lembur dengan hitungan sendiri (menu Jenis Lembur).
+            $saturday = $dailyWorkerWeek->addDays(2);
+            $this->overtimeExample($person('DEMO003'), $person('DEMO019'), $overtime, $machineLogs, $machine, $saturday, OvertimeTiming::DayOff, '08:00', '15:00', 'Cuci jerigen bekas tinta', OvertimeType::query()->where('name', 'Lembur Cuci Jerigen')->first(), 120);
+            $this->overtimeExample($person('DEMO003'), $person('DEMO018'), $overtime, $machineLogs, $machine, $saturday, OvertimeTiming::DayOff, '08:00', '15:00', 'Spray ulang drum pesanan', OvertimeType::query()->where('name', 'Lembur Spray')->first());
+            CarbonImmutable::setTestNow($now);
 
             if (! PayrollRun::query()->exists()) {
-                $payroll->create(PayFrequency::Monthly, $lastMonth, $lastMonth->endOfMonth()->startOfDay(), $lastMonth->endOfMonth()->startOfDay(), $person('DEMO002')->user);
+                $this->paidPayrolls($payroll, $person, $now, $dailyWorkerWeek);
+                $draft = $payroll->create(PayFrequency::Monthly, $lastMonth, $lastMonth->endOfMonth()->startOfDay(), $lastMonth->endOfMonth()->startOfDay(), $person('DEMO002')->user);
+                $this->holidayBonusExample($payroll, $draft, $person('DEMO002')->user);
+                // Upah HL minggu lalu dibuat HRD (draft): Wawan masih menunggu keputusan HRD, jadi belum bisa dilaporkan ke Finance.
+                $hlDays = app(DailyWorkerPay::class);
+                $payroll->create(PayFrequency::Weekly, $dailyWorkerWeek, $hlDays->periodEnd($dailyWorkerWeek), $hlDays->payDateFor($hlDays->periodEnd($dailyWorkerWeek)), $person('DEMO006')->user);
             }
 
             $adjustments->create($person('DEMO005'), null, PayrollAdjustmentKind::Underpaid, 120_000, 'Lembur 2 jam stok opname bulan sebelumnya belum terbayar (BA/HRD/2026/014)', $person('DEMO002')->user);
@@ -178,6 +218,10 @@ class DemoActivitySeeder extends Seeder
             $letters = app(HrLetterService::class);
             $letters->issue(['type' => 'keterangan_kerja', 'employee_id' => $person('DEMO005')->id, 'issued_on' => $now->toDateString(), 'subject' => 'pengajuan KPR di Bank BCA', 'signer_employee_id' => $person('DEMO006')->id], $person('DEMO006')->user);
             $letters->issue(['type' => 'sp1', 'employee_id' => $person('DEMO010')->id, 'issued_on' => $now->subDays(10)->toDateString(), 'subject' => 'Terlambat masuk kerja 6 kali dalam satu bulan tanpa alasan yang dapat diterima.', 'reference' => 'Peraturan Perusahaan Pasal 12', 'signer_employee_id' => $person('DEMO006')->id], $person('DEMO006')->user);
+            $this->paidReimbursement($reimbursements, $person, $now);
+            foreach (['2026-12-25' => 'Hari Raya Natal', '2027-01-01' => 'Tahun Baru 2027 Masehi'] as $date => $name) {
+                Holiday::query()->firstOrCreate(['date' => $date], ['name' => $name]);
+            }
             $periodLocks->close($now->subMonthsNoOverflow(2)->startOfMonth(), 'Rekap absensi sudah dicek dan gaji sudah dibayar.', $person('DEMO006')->user);
         } finally {
             CarbonImmutable::setTestNow();
@@ -224,8 +268,12 @@ class DemoActivitySeeder extends Seeder
             'Acara keluarga di kampung', $staffQc->user,
         );
         $staffHrd = $person('DEMO007');
+        $sickDay = $now->startOfDay();
+        while (! $calendar->isWorkDay($staffHrd, $sickDay)) {
+            $sickDay = $sickDay->subDay();
+        }
         $requests->submitAbsence(
-            $staffHrd, LeaveType::query()->where('code', 'SK')->sole(), $now->startOfDay(), $now->startOfDay(),
+            $staffHrd, LeaveType::query()->where('code', 'SK')->sole(), $sickDay, $sickDay,
             'Demam, istirahat sesuai surat dokter', $staffHrd->user, [UploadedFile::fake()->image('surat-dokter.jpg', 600, 800)],
         );
         $requests->submitCorrection(
@@ -247,6 +295,159 @@ class DemoActivitySeeder extends Seeder
             ['expense_date' => $now->subDays(2)->toDateString(), 'description' => 'Bensin Pertalite', 'amount' => 150000, 'receipts' => [UploadedFile::fake()->image('nota-bensin.jpg', 600, 800)]],
             ['expense_date' => $now->subDay()->toDateString(), 'description' => 'Parkir Toko Sinar Jaya', 'amount' => 5000, 'receipts' => [UploadedFile::fake()->image('nota-parkir.jpg', 600, 800)]],
         ]);
+    }
+
+    /**
+     * Contoh lembur dan uang makan di bulan lalu untuk Joko (masuk slip gaji bulanan contoh):
+     * lembur hari kerja 17.00–20.00 (3 jam, dapat uang makan karena ≥ 3 jam) dan lembur hari Minggu 08.00–13.00 (dikali 2).
+     *
+     * @param  callable(string): Employee  $person
+     */
+    private function overtimeExamples(callable $person, WorkCalendar $calendar, OvertimeService $overtime, MachineLogIngestor $machineLogs, AttendanceMachine $machine, CarbonImmutable $lastMonth): void
+    {
+        $head = $person('DEMO004');
+        $staff = $person('DEMO005');
+
+        $weekday = $lastMonth->endOfMonth()->startOfDay();
+        while (! $calendar->isWorkDay($staff, $weekday)) {
+            $weekday = $weekday->subDay();
+        }
+
+        $sunday = $lastMonth->endOfMonth()->startOfDay();
+        while (! $sunday->isSunday() || $calendar->isNationalHoliday($sunday)) {
+            $sunday = $sunday->subDay();
+        }
+
+        $this->overtimeExample($head, $staff, $overtime, $machineLogs, $machine, $weekday, OvertimeTiming::AfterShift, '17:00', '20:00', 'Stok opname gudang bahan akhir bulan');
+        $this->overtimeExample($head, $staff, $overtime, $machineLogs, $machine, $sunday, OvertimeTiming::DayOff, '08:00', '13:00', 'Uji warna batch tinta pesanan ekspor');
+    }
+
+    /**
+     * SPL diajukan sehari sebelumnya, disetujui berjenjang, lalu absen mesin hari itu dicatat supaya lembur dan uang makan terhitung.
+     */
+    private function overtimeExample(Employee $requester, Employee $participant, OvertimeService $overtime, MachineLogIngestor $machineLogs, AttendanceMachine $machine, CarbonImmutable $date, OvertimeTiming $timing, string $from, string $until, string $work, ?OvertimeType $type = null, ?float $quantity = null): void
+    {
+        CarbonImmutable::setTestNow($date->subDay()->setTime(9, 0));
+        $request = $overtime->submit($requester, $requester->user, $date, $timing, $from, $until, 0, $work, 'Pabrik Tangerang', [$participant->id], $type);
+        $this->approveAll($request);
+
+        CarbonImmutable::setTestNow($date->setTime(22, 0));
+        [$fromHour] = explode(':', $from);
+        [$untilHour] = explode(':', $until);
+        $machineLogs->ingest($machine, [
+            ['userId' => $participant->machine_pin, 'timestamp' => $date->setTime($timing === OvertimeTiming::DayOff ? (int) $fromHour - 1 : 7, 55)->toIso8601String(), 'punch' => 0],
+            ['userId' => $participant->machine_pin, 'timestamp' => $date->setTime((int) $untilHour, 5)->toIso8601String(), 'punch' => 1],
+        ]);
+
+        if ($quantity !== null) {
+            $overtime->recordResult($request->participants()->sole(), $requester->user, OvertimeResult::Done, "Selesai {$quantity} {$type?->unit_label}", null, $quantity);
+        }
+    }
+
+    /**
+     * Contoh minggu Harian Lepas: Ujang sakit dengan surat dokter (dibayar), Asep cuti duka (HRD putuskan dibayar),
+     * Wawan izin pribadi (menunggu keputusan HRD di menu Rekap Harian Lepas).
+     *
+     * @param  callable(string): Employee  $person
+     * @param  array<string, string>  $absences
+     */
+    private function dailyWorkers(callable $person, EmployeeRequestService $requests, CarbonImmutable $week, array $absences): void
+    {
+        $hrd = $person('DEMO006')->user;
+        $date = fn (string $nik): CarbonImmutable => CarbonImmutable::parse($absences[$nik]);
+        CarbonImmutable::setTestNow($week->addDays(6)->setTime(16, 0));
+
+        $ujang = $person('DEMO017');
+        $requests->submitAbsence($ujang, LeaveType::query()->where('code', 'SK')->sole(), $date('DEMO017'), $date('DEMO017'),
+            'Demam dan batuk, ada surat dokter klinik', $ujang->user, [UploadedFile::fake()->image('surat-dokter-ujang.jpg', 600, 800)]);
+
+        $asep = $person('DEMO018');
+        $mourning = $requests->submitAbsence($asep, LeaveType::query()->where('code', 'CD')->sole(), $date('DEMO018'), $date('DEMO018'),
+            'Ayah kandung meninggal dunia di Garut', $asep->user);
+        $this->approveAll($mourning);
+        app(DailyWorkerPay::class)->decide($mourning->refresh(), true, 'Duka orang tua kandung, dibayar sesuai kebijakan HRD', $hrd);
+
+        $wawan = $person('DEMO019');
+        $this->approveAll($requests->submitAbsence($wawan, LeaveType::query()->where('code', 'IZ')->sole(), $date('DEMO019'), $date('DEMO019'),
+            'Mengurus KTP dan KK di kelurahan', $wawan->user));
+    }
+
+    /**
+     * Contoh gaji yang sudah selesai: gaji bulanan dua bulan lalu dan upah HL dua minggu lalu sudah dikonfirmasi lalu ditransfer Finance,
+     * supaya menu Slip Gaji Saya, slip di HP, file transfer BCA, dan 1721-A1 langsung berisi.
+     *
+     * @param  callable(string): Employee  $person
+     */
+    /**
+     * Contoh THR: bila ada hari raya dalam 3 bulan setelah periode draft (dan masih 7 hari setelah tanggal bayar), THR ikut dihitung di slip.
+     */
+    private function holidayBonusExample(PayrollService $payroll, PayrollRun $run, User $director): void
+    {
+        $holidays = ['2026-12-25' => 'Natal', '2027-03-10' => 'Idul Fitri', '2027-12-25' => 'Natal', '2028-02-27' => 'Idul Fitri'];
+
+        foreach ($holidays as $date => $name) {
+            $holiday = CarbonImmutable::parse($date);
+
+            if ($holiday->greaterThanOrEqualTo($run->pay_date->addDays(7)) && $holiday->lessThanOrEqualTo($run->period_start->addMonths(3))) {
+                $payroll->setHoliday($run, $name, $holiday, $director);
+
+                return;
+            }
+        }
+    }
+
+    private function paidPayrolls(PayrollService $payroll, callable $person, CarbonImmutable $now, CarbonImmutable $dailyWorkerWeek): void
+    {
+        $director = $person('DEMO002')->user;
+        $finance = $person('DEMO009')->user;
+        $month = $now->subMonthsNoOverflow(2)->startOfMonth();
+        $monthly = $payroll->create(PayFrequency::Monthly, $month, $month->endOfMonth()->startOfDay(), $month->endOfMonth()->startOfDay(), $director);
+        $payroll->finalize($monthly, $director);
+        $payroll->markPaid($monthly, $finance, $month->endOfMonth()->startOfDay(), 'KlikBCA Bisnis '.$month->format('m/Y'));
+
+        $hlDays = app(DailyWorkerPay::class);
+        $week = $dailyWorkerWeek->subWeek();
+        $weekly = $payroll->create(PayFrequency::Weekly, $week, $hlDays->periodEnd($week), $hlDays->payDateFor($hlDays->periodEnd($week)), $person('DEMO006')->user);
+        $payroll->finalize($weekly, $person('DEMO006')->user);
+        $payroll->markPaid($weekly, $finance, $hlDays->payDateFor($hlDays->periodEnd($week)), 'Transfer upah HL '.$week->format('d/m'));
+    }
+
+    /**
+     * Contoh reimbursement yang sudah disetujui lengkap dan sudah dicairkan Finance.
+     *
+     * @param  callable(string): Employee  $person
+     */
+    private function paidReimbursement(ReimbursementService $reimbursements, callable $person, CarbonImmutable $now): void
+    {
+        $technician = $person('DEMO015');
+        $claim = $reimbursements->submit($technician, $technician->user, 'Tol dan parkir kunjungan servis mesin di Bekasi', [
+            ['expense_date' => $now->subDays(9)->toDateString(), 'description' => 'Tol Tangerang–Bekasi PP', 'amount' => 86_000, 'receipts' => [UploadedFile::fake()->image('struk-tol.jpg', 600, 800)]],
+            ['expense_date' => $now->subDays(9)->toDateString(), 'description' => 'Parkir pabrik pelanggan', 'amount' => 10_000, 'receipts' => [UploadedFile::fake()->image('karcis-parkir.jpg', 600, 800)]],
+        ]);
+        $this->approveAll($claim);
+
+        if ($claim->refresh()->status === RequestStatus::Approved) {
+            $reimbursements->markPaid(collect([$claim]), $person('DEMO009')->user, $now->subDays(2)->startOfDay(), 'transfer', 'BCA-REIMB-0007');
+        }
+    }
+
+    /**
+     * Menyetujui semua tahap approval dengan siapa pun yang berhak di tiap tahap.
+     */
+    private function approveAll(EmployeeRequest|OvertimeRequest|Reimbursement $subject): void
+    {
+        $workflow = app(ApprovalWorkflow::class);
+        $users = User::query()->where('is_active', true)->with('employee')->get();
+
+        while (($step = $subject->refresh()->load('approvalSteps')->currentStep()) !== null) {
+            $approver = $users->first(fn (User $user): bool => $workflow->canAct($step, $user));
+
+            if ($approver === null) {
+                return;
+            }
+
+            $workflow->approve($step, $approver, 'Disetujui (data contoh)');
+        }
     }
 
     private function announcements(Employee $hrd, CarbonImmutable $now): void
@@ -450,28 +651,114 @@ class DemoActivitySeeder extends Seeder
     }
 
     /**
-     * Beberapa pelamar di tahap berbeda: baru masuk, dijadwalkan interview, dan diterima (siap dibuatkan data karyawan).
+     * Karyawan keluar: kontrak Agus habis bulan ini (sedang diproses HRD), dan Maya (Finance) mengajukan resign dari HP.
+     */
+    private function exits(EmployeeExitService $exits, callable $person, CarbonImmutable $now): void
+    {
+        $hrd = $person('DEMO006')->user;
+        $agus = $person('DEMO008');
+        $ended = $exits->record([
+            'employee_id' => $agus->id, 'type' => 'kontrak_habis', 'last_working_day' => $agus->contract_end_date->toDateString(),
+            'reason' => 'Kontrak tidak diperpanjang sesuai keputusan atasan.',
+        ], $hrd);
+        $exits->saveChecklist($ended, $hrd, [true, true], 'ID card dan seragam sudah diterima.');
+
+        $exits->submitResignation($person('DEMO009')->user, $now->addDays(35)->toDateString(), 'Melanjutkan kuliah di luar kota.');
+    }
+
+    /**
+     * Kontrak kerja digital: Rina sudah lengkap ditandatangani, Joko tinggal tanda tangan dari HP,
+     * dan perpanjangan kontrak Hendra menunggu tanda tangan Direksi.
+     */
+    private function contracts(EmploymentContractService $contracts, callable $person, CarbonImmutable $now): void
+    {
+        $hrd = $person('DEMO006')->user;
+        $director = $person('DEMO001')->user;
+        $signature = function (int $seed): string {
+            $image = imagecreatetruecolor(360, 120);
+            imagesavealpha($image, true);
+            imagefill($image, 0, 0, imagecolorallocatealpha($image, 0, 0, 0, 127));
+            $ink = imagecolorallocate($image, 17, 24, 39);
+            imagesetthickness($image, 3);
+            $previous = [20, 70];
+
+            for ($x = 30; $x <= 340; $x += 10) {
+                $point = [$x, (int) (60 + 35 * sin(($x + $seed * 17) / (18 + $seed)) * cos($x / 53))];
+                imageline($image, $previous[0], $previous[1], $point[0], $point[1], $ink);
+                $previous = $point;
+            }
+
+            ob_start();
+            imagepng($image);
+
+            return 'data:image/png;base64,'.base64_encode((string) ob_get_clean());
+        };
+
+        $signed = $contracts->create(['employee_id' => $person('DEMO004')->id, 'type' => 'pkwtt', 'start_date' => '2020-01-06', 'work_location' => 'Pabrik Tangerang'], $hrd);
+        $contracts->submit($signed, $hrd);
+        $contracts->signAsCompany($signed, $director, 9_500_000, 'bulan', $signature(1), '127.0.0.1', 'President Director');
+        $contracts->signAsEmployee($signed->refresh(), $person('DEMO004')->user, true, $signature(2), '127.0.0.1', 'Aplikasi HP · Demo');
+
+        $waiting = $contracts->create([
+            'employee_id' => $person('DEMO005')->id, 'type' => 'pkwtt', 'start_date' => $now->startOfMonth()->toDateString(),
+            'work_location' => 'Pabrik Tangerang', 'extra_terms' => 'Pengangkatan sebagai karyawan tetap setelah masa kontrak berakhir dengan penilaian baik.',
+        ], $hrd);
+        $contracts->submit($waiting, $hrd);
+        $contracts->signAsCompany($waiting, $director, 8_500_000, 'bulan', $signature(3), '127.0.0.1', 'President Director');
+
+        $renewalStart = $person('DEMO010')->contract_end_date->addDay();
+        $renewal = $contracts->create([
+            'employee_id' => $person('DEMO010')->id, 'type' => 'pkwt', 'start_date' => $renewalStart->toDateString(),
+            'end_date' => $renewalStart->addYear()->subDay()->toDateString(),
+        ], $hrd);
+        $contracts->submit($renewal, $hrd);
+    }
+
+    /**
+     * Dua lowongan di halaman karir dan pelamar di tiap tahap: lamaran online baru, tes (psikotes sudah dinilai),
+     * wawancara terjadwal, diterima (siap dibuatkan data karyawan), dan ditolak.
      */
     private function recruitment(RecruitmentService $recruitment, User $hrd, CarbonImmutable $now): void
     {
-        $qcDepartment = Employee::query()->where('nik', 'DEMO005')->value('department_id');
-        $candidate = fn (string $name, string $position, string $source, int $daysAgo): array => [
+        $qcEmployee = Employee::query()->where('nik', 'DEMO005')->sole();
+        $qcVacancy = JobVacancy::query()->create([
+            'title' => 'Staf QC Tinta', 'department_id' => $qcEmployee->department_id, 'position_id' => $qcEmployee->position_id,
+            'branch_id' => $qcEmployee->branch_id, 'employment_type' => 'kontrak', 'location' => 'Pabrik Tangerang', 'quota' => 2,
+            'description' => "Memeriksa warna dan kekentalan tinta hasil produksi.\nMencatat hasil uji di form QC.",
+            'requirements' => "Pendidikan minimal SMK/D3 Kimia\nTeliti dan tidak buta warna\nBersedia kerja shift",
+            'closes_on' => $now->addWeeks(3)->toDateString(), 'created_by_user_id' => $hrd->id,
+        ]);
+        $warehouseVacancy = JobVacancy::query()->create([
+            'title' => 'Operator Gudang', 'department_id' => $qcEmployee->department_id, 'employment_type' => 'harian_lepas',
+            'location' => 'Gudang Tangerang', 'quota' => 3, 'description' => 'Bongkar muat dan menyusun barang di gudang.',
+            'requirements' => "Pendidikan minimal SMA/SMK\nSehat jasmani", 'created_by_user_id' => $hrd->id,
+        ]);
+        $candidate = fn (string $name, JobVacancy $vacancy, string $source, int $daysAgo): array => [
             'name' => $name, 'email' => str($name)->before(' ')->lower().'@contoh.test', 'phone' => sprintf('0812%08d', crc32($name) % 100_000_000),
-            'position_applied' => $position, 'department_id' => $qcDepartment, 'source' => $source, 'applied_on' => $now->subDays($daysAgo)->toDateString(),
+            'job_vacancy_id' => $vacancy->id, 'source' => $source, 'applied_on' => $now->subDays($daysAgo)->toDateString(),
+            'birth_date' => $now->subYears(22 + $daysAgo % 7)->toDateString(), 'last_education' => 'smk', 'school_major' => 'Kimia Analis',
+            'address' => 'Jl. Raya Serang KM 12, Tangerang',
         ];
 
-        $recruitment->register($candidate('Lestari Putri', 'Staf QC Tinta', 'JobStreet', 2), [], $hrd);
+        $new = $recruitment->register([...$candidate('Lestari Putri', $qcVacancy, RecruitmentService::WEB_SOURCE, 2), 'experience' => 'Analis lab 1 tahun di pabrik cat'], [], $hrd);
+        $new->events()->update(['action' => 'Melamar lewat website', 'actor_name' => 'Pelamar (website)', 'user_id' => null]);
 
-        $interview = $recruitment->register($candidate('Rizky Pratama', 'Staf QC Tinta', 'Referensi karyawan', 9), [], $hrd);
+        $interview = $recruitment->register($candidate('Rizky Pratama', $qcVacancy, 'Referensi karyawan', 9), [], $hrd);
         $recruitment->move($interview, $hrd, ['stage' => 'screening', 'note' => 'CV sesuai, pengalaman lab 2 tahun.']);
-        $recruitment->move($interview, $hrd, ['stage' => 'interview', 'interview_at' => $now->addDays(2)->setTime(10, 0)->toDateTimeString(), 'interviewer' => 'Rina (Kepala QC)']);
+        $recruitment->move($interview, $hrd, ['stage' => 'tes', 'title' => 'Psikotes', 'scheduled_at' => $now->subDays(3)->setTime(9, 0)->toDateTimeString(), 'assessor' => 'Dewi (HRD)']);
+        $recruitment->recordResult($interview->assessments()->sole(), $hrd, ['score' => 82, 'notes' => 'Logika dan ketelitian baik.']);
+        $recruitment->move($interview->refresh(), $hrd, ['stage' => 'interview', 'title' => 'Wawancara user', 'scheduled_at' => $now->addDays(2)->setTime(10, 0)->toDateTimeString(), 'assessor' => 'Rina (Kepala QC)']);
 
-        $hired = $recruitment->register($candidate('Bayu Saputra', 'Operator Gudang', 'Walk-in', 21), [], $hrd);
-        $recruitment->move($hired, $hrd, ['stage' => 'interview', 'interview_at' => $now->subDays(10)->setTime(9, 0)->toDateTimeString(), 'interviewer' => 'Dewi (HRD)']);
-        $recruitment->move($hired, $hrd, ['stage' => 'offering', 'note' => 'Gaji sesuai UMK + uang makan.']);
+        $testing = $recruitment->register($candidate('Nanda Saputri', $qcVacancy, 'JobStreet', 6), [], $hrd);
+        $recruitment->move($testing, $hrd, ['stage' => 'tes', 'title' => 'Tes praktik warna', 'scheduled_at' => $now->addDay()->setTime(13, 0)->toDateTimeString(), 'assessor' => 'Rina (Kepala QC)']);
+
+        $hired = $recruitment->register($candidate('Bayu Saputra', $warehouseVacancy, 'Walk-in', 21), [], $hrd);
+        $recruitment->move($hired, $hrd, ['stage' => 'interview', 'title' => 'Wawancara HRD', 'scheduled_at' => $now->subDays(10)->setTime(9, 0)->toDateTimeString(), 'assessor' => 'Dewi (HRD)']);
+        $recruitment->recordResult($hired->assessments()->sole(), $hrd, ['result' => 'lulus', 'notes' => 'Siap kerja shift.']);
+        $recruitment->move($hired->refresh(), $hrd, ['stage' => 'offering', 'note' => 'Upah harian sesuai ketentuan HL.']);
         $recruitment->move($hired, $hrd, ['stage' => 'diterima', 'planned_join_date' => $now->addWeek()->toDateString()]);
 
-        $rejected = $recruitment->register($candidate('Doni Kurniawan', 'Staf QC Tinta', 'JobStreet', 15), [], $hrd);
+        $rejected = $recruitment->register($candidate('Doni Kurniawan', $qcVacancy, 'JobStreet', 15), [], $hrd);
         $recruitment->move($rejected, $hrd, ['stage' => 'ditolak', 'rejection_reason' => 'Belum memenuhi syarat pendidikan']);
     }
 
@@ -808,5 +1095,68 @@ class DemoActivitySeeder extends Seeder
             'is_mock' => false,
             'captured_at' => $now->subMinute()->toIso8601String(),
         ], UploadedFile::fake()->image('foto-toko.jpg', 800, 600), self::DEVICE_ID);
+    }
+
+    /**
+     * Contoh KPI di setiap departemen dengan target dan realisasi 6 bulan terakhir, supaya Laporan Departemen langsung berisi grafik.
+     * Realisasi bulan berjalan sengaja baru diisi sebagian departemen (seperti kenyataan: Kepala mengisi di akhir bulan).
+     */
+    private function departmentKpis(User $director, CarbonImmutable $now): void
+    {
+        $library = app(DepartmentKpiLibrary::class);
+        $departments = Department::query()->where('is_active', true)->orderBy('id')->get();
+        $special = [
+            'Omzet penjualan' => 450_000_000, 'Omzet perusahaan' => 2_500_000_000, 'Hasil produksi' => 42_000, 'Produk reject' => 2.5,
+            'Karyawan keluar (turnover)' => 2, 'Piutang lewat 60 hari' => 40_000_000, 'Downtime mesin' => 16, 'Rata-rata waktu uji' => 24,
+            'Rata-rata waktu respon' => 8, 'Komplain mutu dari customer' => 3, 'Laporan bulanan selesai' => 7, 'Customer baru' => 6,
+            'Pelatihan terlaksana' => 2, 'Margin laba kotor' => 28, 'Karyawan hadir tepat waktu' => 90, 'Hari alpa' => 2,
+            'Jam lembur' => 40, 'Kunjungan customer' => 6, 'Kunjungan dapat order' => 2, 'Laporan kunjungan teknisi' => 2,
+        ];
+
+        foreach ($departments as $index => $department) {
+            $library->apply($department);
+            // Tiap departemen punya "watak" sendiri: ada yang konsisten di atas target, ada yang tertinggal.
+            $level = [1.06, 0.97, 0.86, 1.02, 0.74, 1.1, 0.92, 0.99, 0.81, 1.04][$index % 10];
+            $filledThisMonth = $index % 3 !== 2;
+
+            foreach (DepartmentKpi::query()->where('department_id', $department->id)->get() as $kpi) {
+                $higher = $kpi->direction === KpiDirection::Higher;
+                $base = $special[$kpi->name] ?? match (true) {
+                    $kpi->unit === '%' => $higher ? 95 : 3,
+                    $kpi->unit === 'Rp' => $higher ? 150_000_000 : 20_000_000,
+                    default => $higher ? 20 : 5,
+                };
+
+                foreach (range(5, 0) as $back) {
+                    $period = $now->startOfMonth()->subMonthsNoOverflow($back);
+                    $wave = sin(($back + $kpi->id) * 1.3) * 0.06 + (5 - $back) * 0.008;
+                    $factor = max(0.5, $level + $wave);
+                    $target = $kpi->unit === '%' && $higher ? min(100, $base) : $base * (1 + (5 - $back) * 0.01);
+                    $actual = $higher ? $target * $factor : $target / $factor;
+
+                    if ($kpi->unit === '%' && $higher) {
+                        $actual = min(100, $actual);
+                    }
+
+                    $round = fn (float $value): float => match (true) {
+                        $kpi->unit === 'Rp' => round($value, -6),
+                        $kpi->unit === '%' => round($value, 1),
+                        default => max(1, round($value)),
+                    };
+
+                    DepartmentKpiValue::query()->updateOrCreate(
+                        ['department_kpi_id' => $kpi->id, 'period' => $period->toDateString()],
+                        [
+                            'target' => $round($target),
+                            'target_set_by_user_id' => $director->id,
+                            'actual' => $kpi->source->isAutomatic() || ($back === 0 && ! $filledThisMonth) ? null : $round($actual),
+                            'note' => ! $kpi->source->isAutomatic() && $back === 0 && $filledThisMonth && $factor < 0.8 ? 'Bahan baku datang terlambat dari supplier, sudah dijadwalkan ulang.' : null,
+                            'actual_filled_by_user_id' => $kpi->source->isAutomatic() ? null : $director->id,
+                            'actual_filled_at' => $kpi->source->isAutomatic() ? null : $period->endOfMonth(),
+                        ],
+                    );
+                }
+            }
+        }
     }
 }

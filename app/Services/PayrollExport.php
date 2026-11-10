@@ -180,14 +180,14 @@ class PayrollExport
     {
         $summary = [[
             'NIK', 'Nama', 'Departemen', 'Jabatan', 'Hari', 'Gaji pokok/upah', 'Tunjangan tetap', 'Tunjangan lain', 'Jam lembur', 'Uang lembur',
-            'Uang makan', 'Gaji susulan', 'Total pendapatan', 'BPJS Kes (karyawan)', 'JHT (karyawan)', 'JP (karyawan)', 'PPh 21', 'Potongan', 'Koperasi', 'Kelebihan bayar', 'Kasbon',
+            'Uang makan', 'THR', 'Gaji susulan', 'Total pendapatan', 'BPJS Kes (karyawan)', 'JHT (karyawan)', 'JP (karyawan)', 'PPh 21', 'Potongan', 'Koperasi', 'Kelebihan bayar', 'Kasbon',
             'Gaji bersih', 'BPJS Kes (perusahaan)', 'JHT (perusahaan)', 'JP (perusahaan)', 'JKK', 'JKM', 'Bruto pajak', 'PTKP', 'Catatan',
         ]];
 
         foreach ($lines as $line) {
             $summary[] = [
                 $line->employee_nik, $line->employee_name, $line->department_name, $line->position_name, $line->days_worked, $line->base_pay,
-                $line->fixed_allowance, $line->extra_allowance, $line->overtime_hours, $line->overtime_pay, $line->meal_allowance, $line->adjustment_addition, $line->gross_pay,
+                $line->fixed_allowance, $line->extra_allowance, $line->overtime_hours, $line->overtime_pay, $line->meal_allowance, $line->holiday_bonus, $line->adjustment_addition, $line->gross_pay,
                 $line->bpjs_health_employee, $line->bpjs_jht_employee, $line->bpjs_jp_employee, $line->pph21, $line->deduction,
                 $line->cooperative_deduction, $line->adjustment_deduction, $line->loan_deduction, $line->net_pay, $line->bpjs_health_company, $line->bpjs_jht_company, $line->bpjs_jp_company,
                 $line->bpjs_jkk_company, $line->bpjs_jkm_company, $line->taxable_gross, $line->ptkp_status->value, $line->calculation_note,

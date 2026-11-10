@@ -1,7 +1,11 @@
 <x-filament-panels::page>
-    @if (filled(config('services.google_maps.key')))
+    @php
+        $googleMapsKey = \App\Models\Setting::googleMapsKey();
+    @endphp
+
+    @if (filled($googleMapsKey))
         @assets
-            <script src="https://maps.googleapis.com/maps/api/js?key={{ urlencode(config('services.google_maps.key')) }}&loading=async" async></script>
+            <script src="https://maps.googleapis.com/maps/api/js?key={{ urlencode($googleMapsKey) }}&loading=async" async></script>
         @endassets
     @else
         @assets
@@ -15,7 +19,6 @@
         $summary = $this->getSummary();
         $date = $this->selectedDate();
         $isToday = $date->isToday();
-        $googleMapsKey = config('services.google_maps.key');
     @endphp
 
     @if ($teams->isEmpty())
@@ -140,7 +143,7 @@
                             };
                             const drawLeaflet = () => {
                                 const map = L.map($el);
-                                L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', { subdomains: 'abcd', maxZoom: 19, attribution: '&copy; OpenStreetMap &copy; CARTO' }).addTo(map);
+                                L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap' }).addTo(map);
                                 const bounds = [];
                                 points.forEach(point => {
                                     L.marker([point.lat, point.lng]).addTo(map).bindPopup(label(point));

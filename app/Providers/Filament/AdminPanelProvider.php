@@ -12,8 +12,10 @@ use App\Filament\Resources\GatePasses\GatePassResource;
 use App\Filament\Resources\SecurityHandovers\SecurityHandoverResource;
 use App\Filament\Resources\SecurityPostItems\SecurityPostItemResource;
 use App\Filament\Resources\SupplierVehicleChecks\SupplierVehicleCheckResource;
+use App\Http\Middleware\RequireTwoFactorSetup;
 use App\Http\Middleware\RestrictSecurityGuardAccess;
 use App\Http\Middleware\RestrictUnapprovedRegistration;
+use Filament\Auth\MultiFactor\App\AppAuthentication;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -59,6 +61,7 @@ class AdminPanelProvider extends PanelProvider
             ->registration(Register::class)
             ->passwordReset()
             ->profile(isSimple: false)
+            ->multiFactorAuthentication([AppAuthentication::make()->recoverable()->brandName('Cemerlang People')])
             ->brandName('Cemerlang People')
             ->brandLogo(fn (): View => view('filament.brand-logo'))
             ->brandLogoHeight('2.25rem')
@@ -120,6 +123,7 @@ class AdminPanelProvider extends PanelProvider
                 Authenticate::class,
                 RestrictSecurityGuardAccess::class,
                 RestrictUnapprovedRegistration::class,
+                RequireTwoFactorSetup::class,
             ]);
     }
 }

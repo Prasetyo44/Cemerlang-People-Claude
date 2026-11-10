@@ -6,18 +6,24 @@ use App\Enums\PositionLevel;
 use App\Models\Announcement;
 use App\Models\Candidate;
 use App\Models\CustomerVisit;
+use App\Models\DepartmentKpi;
+use App\Models\EmployeeExit;
 use App\Models\EmployeePayrollProfile;
 use App\Models\EmployeeRequest;
+use App\Models\EmploymentContract;
 use App\Models\GatePass;
 use App\Models\GuestVisit;
 use App\Models\InventoryItem;
 use App\Models\InventoryLoan;
+use App\Models\JobVacancy;
 use App\Models\KpiTemplate;
 use App\Models\OvertimeParticipant;
 use App\Models\OvertimeRequest;
+use App\Models\OvertimeType;
 use App\Models\PayrollAdjustment;
 use App\Models\PayrollRun;
 use App\Models\PerformanceReview;
+use App\Models\Position;
 use App\Models\PurchaseRequest;
 use App\Models\Reimbursement;
 use App\Models\ReimbursementItem;
@@ -46,7 +52,7 @@ class MenuAccess
      */
     public const FEATURES = [
         'requests' => ['label' => 'Cuti, izin & koreksi absen', 'models' => [EmployeeRequest::class]],
-        'overtime' => ['label' => 'Lembur (SPL)', 'models' => [OvertimeRequest::class, OvertimeParticipant::class]],
+        'overtime' => ['label' => 'Lembur (SPL)', 'models' => [OvertimeRequest::class, OvertimeParticipant::class, OvertimeType::class]],
         'reimbursement' => ['label' => 'Reimbursement', 'models' => [Reimbursement::class, ReimbursementItem::class]],
         'visits' => ['label' => 'Kunjungan', 'models' => [CustomerVisit::class]],
         'technician_reports' => ['label' => 'Laporan kunjungan teknisi cat & tinta', 'models' => [TechnicianReport::class]],
@@ -58,8 +64,12 @@ class MenuAccess
         'repairs' => ['label' => 'e-Tiket perbaikan', 'models' => [RepairTicket::class]],
         'purchase' => ['label' => 'Purchase', 'models' => [PurchaseRequest::class]],
         'performance' => ['label' => 'Penilaian kinerja', 'models' => [PerformanceReview::class, KpiTemplate::class]],
-        'recruitment' => ['label' => 'Rekrutmen', 'models' => [Candidate::class]],
+        'contracts' => ['label' => 'Kontrak kerja digital', 'models' => [EmploymentContract::class]],
+        'department_reports' => ['label' => 'Laporan & target departemen', 'models' => [DepartmentKpi::class]],
+        'exits' => ['label' => 'Karyawan keluar & pengajuan resign', 'models' => [EmployeeExit::class]],
+        'recruitment' => ['label' => 'Rekrutmen', 'models' => [Candidate::class, JobVacancy::class]],
         'security' => ['label' => 'Security: petugas, absen jaga, keluar-masuk, serah terima & kendaraan supplier', 'models' => [SecurityGuard::class, SecurityAttendance::class, GatePass::class, SecurityHandover::class, SecurityPostItem::class, SupplierVehicleCheck::class]],
+        'daily_workers' => ['label' => 'Rekap upah Harian Lepas (HL)', 'models' => []],
         'payroll' => ['label' => 'Penggajian & koreksi gaji', 'models' => [PayrollRun::class, PayrollAdjustment::class, EmployeePayrollProfile::class]],
         'payslips' => ['label' => 'Slip gaji saya', 'models' => []],
     ];
@@ -106,19 +116,30 @@ class MenuAccess
             return false;
         }
 
-        $level = $user->employee?->positionLevel();
+        $employee = $user->employee;
 
-        return $level === null || ($rules['levels'][$level->value][$feature] ?? true) !== false;
+        if ($employee === null) {
+            return true;
+        }
+
+        // Aturan per jabatan (menu Jabatan) didahulukan; jabatan yang belum pernah diatur mengikuti aturan level lama.
+        $positionRules = $employee->position_id !== null ? ($rules['positions'][$employee->position_id] ?? null) : null;
+
+        if ($positionRules !== null) {
+            return ($positionRules[$feature] ?? true) !== false;
+        }
+
+        return ($rules['levels'][$employee->positionLevel()->value][$feature] ?? true) !== false;
     }
 
     /**
-     * @return array{roles: array<string, array<string, bool>>, levels: array<int|string, array<string, bool>>}
+     * @return array{roles: array<string, array<string, bool>>, levels: array<int|string, array<string, bool>>, positions: array<int|string, array<string, bool>>}
      */
     public static function rules(): array
     {
         $stored = Setting::get(self::SETTING_KEY);
 
-        return ['roles' => (array) ($stored['roles'] ?? []), 'levels' => (array) ($stored['levels'] ?? [])];
+        return ['roles' => (array) ($stored['roles'] ?? []), 'levels' => (array) ($stored['levels'] ?? []), 'positions' => (array) ($stored['positions'] ?? [])];
     }
 
     /**
@@ -126,9 +147,11 @@ class MenuAccess
      *
      * @param  array<string, list<string>>  $enabledByRole
      * @param  array<int|string, list<string>>  $enabledByLevel
+     * @param  array<int|string, list<string>>|null  $enabledByPosition  menu aktif per ID jabatan; null = aturan jabatan tidak diubah
      */
-    public static function save(array $enabledByRole, array $enabledByLevel): void
+    public static function save(array $enabledByRole, array $enabledByLevel, ?array $enabledByPosition = null): void
     {
+        $current = self::rules();
         $toRules = fn (array $enabled): array => collect(array_keys(self::FEATURES))
             ->reject(fn (string $feature): bool => in_array($feature, $enabled, true))
             ->mapWithKeys(fn (string $feature): array => [$feature => false])
@@ -137,7 +160,21 @@ class MenuAccess
         Setting::put(self::SETTING_KEY, [
             'roles' => collect(self::ROLES)->mapWithKeys(fn (string $role): array => [$role => $toRules($enabledByRole[$role] ?? array_keys(self::FEATURES))])->filter()->all(),
             'levels' => collect(PositionLevel::cases())->mapWithKeys(fn (PositionLevel $level): array => [$level->value => $toRules($enabledByLevel[$level->value] ?? array_keys(self::FEATURES))])->filter()->all(),
+            // Disimpan untuk setiap jabatan yang dikirim (juga bila semua menu aktif), supaya jelas jabatan itu sudah diatur sendiri.
+            'positions' => $enabledByPosition === null
+                ? $current['positions']
+                : collect($enabledByPosition)->mapWithKeys(fn (array $enabled, int|string $positionId): array => [(int) $positionId => $toRules($enabled)])->all(),
         ]);
+    }
+
+    /**
+     * @return list<string>
+     */
+    public static function enabledForPosition(Position $position): array
+    {
+        return array_key_exists($position->id, self::rules()['positions'])
+            ? self::enabledFor('positions', $position->id)
+            : self::enabledFor('levels', ($position->level ?? PositionLevel::Staff)->value);
     }
 
     /**

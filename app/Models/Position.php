@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\PositionLevel;
+use App\Models\Concerns\RecordsChanges;
 use Database\Factories\PositionFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -14,7 +15,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 class Position extends Model
 {
     /** @use HasFactory<PositionFactory> */
-    use HasFactory, SoftDeletes;
+    use HasFactory, RecordsChanges, SoftDeletes;
 
     protected function casts(): array
     {

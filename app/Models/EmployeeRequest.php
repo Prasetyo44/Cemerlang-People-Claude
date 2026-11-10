@@ -22,7 +22,10 @@ use Spatie\Activitylog\Traits\LogsActivity;
 /**
  * Satu pengajuan karyawan (cuti, izin, sakit, dinas luar, koreksi absensi) beserta tahapan approval-nya.
  */
-#[Fillable(['code', 'employee_id', 'kind', 'leave_type_id', 'collective_leave_id', 'start_date', 'end_date', 'days', 'reason', 'status', 'created_by_user_id', 'decided_at'])]
+#[Fillable([
+    'code', 'employee_id', 'kind', 'leave_type_id', 'collective_leave_id', 'start_date', 'end_date', 'days', 'reason', 'status', 'created_by_user_id', 'decided_at',
+    'daily_worker_paid', 'daily_worker_pay_note', 'daily_worker_pay_decided_by_user_id', 'daily_worker_pay_decided_at',
+])]
 class EmployeeRequest extends Model implements Approvable
 {
     /** @use HasFactory<EmployeeRequestFactory> */
@@ -37,6 +40,8 @@ class EmployeeRequest extends Model implements Approvable
             'end_date' => 'immutable_date',
             'days' => 'float',
             'decided_at' => 'immutable_datetime',
+            'daily_worker_paid' => 'boolean',
+            'daily_worker_pay_decided_at' => 'immutable_datetime',
         ];
     }
 

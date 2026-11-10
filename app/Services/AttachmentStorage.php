@@ -15,7 +15,7 @@ class AttachmentStorage
     /**
      * @param  string|null  $name  Nama yang ditampilkan, misalnya "Keluar - Surat jalan". Kosong = nama file dari HP.
      */
-    public function store(Model $attachable, UploadedFile $file, User $actor, ?string $name = null): Attachment
+    public function store(Model $attachable, UploadedFile $file, ?User $actor, ?string $name = null): Attachment
     {
         /** @var Attachment */
         return $attachable->attachments()->create([
@@ -24,7 +24,7 @@ class AttachmentStorage
             'original_name' => $name === null ? $file->getClientOriginalName() : $name.'.'.($file->guessExtension() ?? 'jpg'),
             'mime_type' => (string) $file->getMimeType(),
             'size_bytes' => (int) $file->getSize(),
-            'uploaded_by_user_id' => $actor->id,
+            'uploaded_by_user_id' => $actor?->id,
         ]);
     }
 }

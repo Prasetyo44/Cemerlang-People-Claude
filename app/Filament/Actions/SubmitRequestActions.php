@@ -43,11 +43,13 @@ class SubmitRequestActions
                 DatePicker::make('start_date')->label('Tanggal mulai')->required()->default(now()),
                 DatePicker::make('end_date')->label('Tanggal selesai')->required()->afterOrEqual('start_date')->default(now()),
                 Textarea::make('reason')->label('Alasan')->required()->maxLength(2000),
-                FileUpload::make('attachments')->label('Lampiran (foto SKD / bukti)')
+                // Lampiran hanya untuk jenis yang mewajibkannya (Sakit dengan SKD); cuti, izin, dinas luar, dan training cukup alasan.
+                FileUpload::make('attachments')->label('Foto Surat Keterangan Dokter (SKD)')
                     ->multiple()->maxFiles(3)->maxSize(2048)->acceptedFileTypes(['image/jpeg', 'image/png', 'application/pdf'])
                     ->storeFiles(false)
-                    ->required(fn (Get $get): bool => (bool) LeaveType::find($get('leave_type_id'))?->requires_attachment)
-                    ->helperText(fn (Get $get): ?string => LeaveType::find($get('leave_type_id'))?->category === LeaveCategory::Sick ? 'Sakit wajib melampirkan foto Surat Keterangan Dokter.' : null),
+                    ->visible(fn (Get $get): bool => self::needsAttachment($get('leave_type_id')))
+                    ->required()
+                    ->helperText('Wajib dilampirkan untuk sakit. Maksimal 3 foto/PDF, masing-masing 2 MB.'),
             ])
             ->action(function (array $data, EmployeeRequestService $service): void {
                 $request = $service->submitAbsence(
@@ -57,7 +59,7 @@ class SubmitRequestActions
                     CarbonImmutable::parse($data['end_date']),
                     $data['reason'],
                     auth()->user(),
-                    self::uploadedFiles($data['attachments'] ?? []),
+                    self::needsAttachment($data['leave_type_id']) ? self::uploadedFiles($data['attachments'] ?? []) : [],
                 );
 
                 Notification::make()->title("Pengajuan {$request->code} terkirim ({$request->status->getLabel()})")->success()->send();
@@ -92,6 +94,20 @@ class SubmitRequestActions
 
                 Notification::make()->title("Koreksi {$request->code} terkirim")->success()->send();
             });
+    }
+
+    /**
+     * Jenis yang wajib lampiran: yang dicentang "Wajib lampiran" di Jenis Cuti & Izin, atau kategori Sakit.
+     */
+    public static function needsAttachment(mixed $leaveTypeId): bool
+    {
+        if (blank($leaveTypeId)) {
+            return false;
+        }
+
+        $type = LeaveType::query()->find($leaveTypeId);
+
+        return $type !== null && ($type->requires_attachment || $type->category === LeaveCategory::Sick);
     }
 
     private static function employeeField(): Select

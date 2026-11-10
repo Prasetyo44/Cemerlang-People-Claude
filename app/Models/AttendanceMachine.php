@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\RecordsChanges;
 use Database\Factories\AttendanceMachineFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -17,7 +18,7 @@ use Illuminate\Support\Str;
 class AttendanceMachine extends Model
 {
     /** @use HasFactory<AttendanceMachineFactory> */
-    use HasFactory;
+    use HasFactory, RecordsChanges;
 
     protected static function booted(): void
     {

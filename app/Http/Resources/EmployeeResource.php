@@ -2,10 +2,12 @@
 
 namespace App\Http\Resources;
 
+use App\Enums\ContractStatus;
 use App\Enums\PositionLevel;
 use App\Enums\TechnicianReportForm;
 use App\Http\Controllers\Api\V1\ManagerOverviewController;
 use App\Models\Employee;
+use App\Models\EmploymentContract;
 use App\Models\TechnicianReport;
 use App\Services\OvertimeService;
 use App\Services\PurchaseService;
@@ -43,6 +45,7 @@ class EmployeeResource extends JsonResource
             ],
             'biodata_status' => $this->biodataStatus()->value,
             'biodata_status_label' => $this->biodataStatus()->getLabel(),
+            'contracts_to_sign' => EmploymentContract::query()->where('employee_id', $this->id)->where('status', ContractStatus::AwaitingEmployee)->count(),
             'registration_pending' => $this->user?->awaitsRegistrationApproval() ?? false,
             'can_submit_overtime' => $this->user?->isHrd() || OvertimeService::employeeCanSubmit($this->resource),
             'can_view_team' => $this->user !== null && ManagerOverviewController::canSeeTeam($this->user),

@@ -17,6 +17,7 @@ use App\Models\EmployeeRequest;
 use App\Models\Holiday;
 use App\Models\LeaveBalance;
 use App\Models\LeaveType;
+use App\Models\Setting;
 use App\Models\Shift;
 use App\Models\User;
 use App\Services\CollectiveLeaveService;
@@ -72,6 +73,8 @@ class CollectiveLeaveTest extends TestCase
 
     public function test_balance_is_deducted_per_work_day_and_the_leave_is_recorded(): void
     {
+        // Sabtu bawaannya selalu lembur; di sini perusahaan mengizinkan shift 6 hari (hanya Minggu yang selalu lembur).
+        Setting::put('attendance.overtime_only_weekdays', [0]);
         $plan = $this->service->create('Natal 2026', ['2026-12-26', '2026-12-24'], $this->hrd);
 
         $this->assertSame(['2026-12-24', '2026-12-26'], $plan->dates);
