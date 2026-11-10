@@ -272,7 +272,7 @@ class DepartmentReport extends Page
             return null;
         }
 
-        return number_format($value, fmod($value, 1.0) === 0.0 ? 0 : 2, ',', '.');
+        return fmod($value, 1.0) === 0.0 ? number_format($value, 0, ',', '.') : rtrim(number_format($value, 2, ',', '.'), '0');
     }
 
     private function loadInputs(): void
