@@ -439,10 +439,17 @@ class DepartmentPerformance
         $sum = fn (string $fact): float => (float) collect($this->withDescendants($kpi->department_id, $this->tree()))
             ->sum(fn (int $departmentId): float => $facts[$departmentId][$fact] ?? 0.0);
 
+        $hasAttendance = $sum('present') + $sum('absent') > 0;
+
         if ($kpi->source === KpiSource::OnTimeRate) {
             $present = $sum('present');
 
             return $present > 0 ? round(($present - $sum('late')) / $present * 100, 1) : null;
+        }
+
+        // Tanpa data absensi sama sekali (misal departemen belum ada karyawannya), angka 0 bukan prestasi: dianggap belum ada data.
+        if (! $hasAttendance && in_array($kpi->source, [KpiSource::LateCount, KpiSource::AbsentDays, KpiSource::OvertimeHours], true) && $sum('overtime_hours') == 0) {
+            return null;
         }
 
         return match ($kpi->source) {

@@ -149,6 +149,10 @@ class DepartmentReportTest extends TestCase
         $this->assertSame(1.0, $row['actual']);
         $this->assertSame(50.0, $row['achievement']);
         $this->assertTrue($row['automatic']);
+
+        $empty = Department::factory()->create(['name' => 'Departemen Baru']);
+        DepartmentKpi::factory()->automatic(KpiSource::AbsentDays)->create(['department_id' => $empty->id, 'name' => 'Hari alpa']);
+        $this->assertNull(app(DepartmentPerformance::class)->report($empty, CarbonImmutable::parse('2026-10-01'))['rows'][0]['actual'], 'Tanpa absensi, 0 alpa bukan prestasi.');
     }
 
     public function test_examples_follow_the_department_name_and_are_not_installed_twice(): void
