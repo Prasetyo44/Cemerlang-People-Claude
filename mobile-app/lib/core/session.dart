@@ -49,6 +49,51 @@ class Session extends ChangeNotifier {
 
   bool get canUsePurchases => employee?['can_use_purchases'] == true;
 
+  /// Foto profil yang sudah diunduh, disimpan selama aplikasi terbuka dan dimuat ulang hanya bila fotonya diganti.
+  Uint8List? photoBytes;
+  String? _loadedPhotoVersion;
+  bool _loadingPhoto = false;
+
+  String? get photoVersion => employee?['photo_version'] as String?;
+
+  /// Mengunduh foto profil bila ada dan belum dimuat. Gagal unduh tidak mengganggu: avatar tetap menampilkan inisial.
+  Future<void> ensurePhoto() async {
+    final version = photoVersion;
+    if (version == null) {
+      if (photoBytes != null) {
+        photoBytes = null;
+        _loadedPhotoVersion = null;
+        notifyListeners();
+      }
+      return;
+    }
+    if (_loadingPhoto || version == _loadedPhotoVersion) {
+      return;
+    }
+    _loadingPhoto = true;
+    try {
+      photoBytes = await api.getBytes('me/photo');
+      _loadedPhotoVersion = version;
+      notifyListeners();
+    } on ApiException {
+      // Tetap pakai inisial nama.
+    } finally {
+      _loadingPhoto = false;
+    }
+  }
+
+  Future<void> uploadPhoto(String path) async {
+    await api.multipart('me/photo', {}, [UploadFile('photo', path)]);
+    await refreshProfile();
+    await ensurePhoto();
+  }
+
+  Future<void> removePhoto() async {
+    await api.delete('me/photo');
+    await refreshProfile();
+    await ensurePhoto();
+  }
+
   /// Akun hasil daftar sendiri yang biodatanya belum diverifikasi HRD: hanya layar Biodata yang terbuka.
   bool get registrationPending => employee?['registration_pending'] == true;
 
@@ -143,6 +188,8 @@ class Session extends ChangeNotifier {
     api.token = null;
     employee = null;
     guard = null;
+    photoBytes = null;
+    _loadedPhotoVersion = null;
     await _storage.delete(key: 'token');
     notifyListeners();
   }

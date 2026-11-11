@@ -21,6 +21,8 @@ Semua menu di bawah ada di panel web (sidebar kiri). Kolom "Siapa" adalah peran 
 | Data karyawan, karyawan baru/keluar | Karyawan → **Data Karyawan** | HRD |
 | Buat akun login karyawan | Data Karyawan → buka karyawan → **Buat akun login** | HRD |
 | Karyawan ganti HP / HP hilang | Data Karyawan → buka karyawan → **Reset HP terdaftar** | HRD |
+| Foto profil karyawan (karyawan juga bisa memasang sendiri lewat **Profil** di web atau menu **Akun** di HP) | Data Karyawan → buka karyawan → **Foto profil** | HRD |
+| Ukuran foto profil paling besar (bawaan 5 MB) | Pengaturan → **Pengaturan Umum** → Foto profil | Tim IT |
 | Lupa kata sandi, ubah peran (HRD, Direksi, Finance, dll.) | Sistem → **Akun Pengguna** | Tim IT |
 | Mewajibkan verifikasi 2 langkah (kode dari Google/Microsoft Authenticator) untuk peran tertentu | Pengaturan → **Pengaturan Umum** → Keamanan login (bawaan: tidak diwajibkan) | Tim IT |
 | API Key Google Maps untuk peta Pantauan Sales (kosong = OpenStreetMap) | Pengaturan → **Pengaturan Umum** → Peta Google Maps | Tim IT |

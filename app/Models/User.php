@@ -4,10 +4,12 @@ namespace App\Models;
 
 use App\Enums\BiodataStatus;
 use App\Models\Concerns\RecordsChanges;
+use App\Services\ProfilePhotoService;
 use Database\Factories\UserFactory;
 use Filament\Auth\MultiFactor\App\Contracts\HasAppAuthentication;
 use Filament\Auth\MultiFactor\App\Contracts\HasAppAuthenticationRecovery;
 use Filament\Models\Contracts\FilamentUser;
+use Filament\Models\Contracts\HasAvatar;
 use Filament\Panel;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -20,7 +22,7 @@ use Spatie\Permission\Traits\HasRoles;
 
 #[Fillable(['name', 'email', 'password', 'is_active', 'self_registered_at'])]
 #[Hidden(['password', 'remember_token', 'app_authentication_secret', 'app_authentication_recovery_codes'])]
-class User extends Authenticatable implements FilamentUser, HasAppAuthentication, HasAppAuthenticationRecovery
+class User extends Authenticatable implements FilamentUser, HasAppAuthentication, HasAppAuthenticationRecovery, HasAvatar
 {
     /** @use HasFactory<UserFactory> */
     use HasApiTokens, HasFactory, HasRoles, Notifiable, RecordsChanges;
@@ -176,6 +178,16 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
     public function device(): HasOne
     {
         return $this->hasOne(UserDevice::class);
+    }
+
+    /**
+     * Foto profil karyawan untuk avatar di panel; kosong = inisial nama.
+     */
+    public function getFilamentAvatarUrl(): ?string
+    {
+        $employee = $this->employee;
+
+        return $employee?->photo_path === null ? null : route('profile-photo.show', ['employee' => $employee, 'v' => ProfilePhotoService::version($employee)]);
     }
 
     public function canAccessPanel(Panel $panel): bool

@@ -13,6 +13,8 @@ class PhotoPicker {
         maxHeight: 1600,
       );
 
+  static Future<XFile?> gallery() => _picker.pickImage(source: ImageSource.gallery, imageQuality: 70, maxWidth: 1600, maxHeight: 1600);
+
   static Future<XFile?> cameraOrGallery(BuildContext context) async {
     final source = await showModalBottomSheet<ImageSource>(
       context: context,

@@ -20,6 +20,7 @@ use App\Http\Controllers\Api\V1\OvertimeController;
 use App\Http\Controllers\Api\V1\PayslipController;
 use App\Http\Controllers\Api\V1\PerformanceReviewController;
 use App\Http\Controllers\Api\V1\ProfileController;
+use App\Http\Controllers\Api\V1\ProfilePhotoController;
 use App\Http\Controllers\Api\V1\PurchaseRequestController;
 use App\Http\Controllers\Api\V1\ReimbursementController;
 use App\Http\Controllers\Api\V1\RepairTicketController;
@@ -78,6 +79,9 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
     Route::middleware(['auth:sanctum', EnsureDeviceIsBound::class, EnsureEmployeeAccount::class])->group(function () {
         Route::get('my/biodata', [BiodataController::class, 'show'])->name('my.biodata');
         Route::post('my/biodata', [BiodataController::class, 'update'])->name('my.biodata.update');
+        Route::get('me/photo', [ProfilePhotoController::class, 'show'])->name('me.photo');
+        Route::post('me/photo', [ProfilePhotoController::class, 'store'])->name('me.photo.store');
+        Route::delete('me/photo', [ProfilePhotoController::class, 'destroy'])->name('me.photo.destroy');
     });
 
     Route::middleware(['auth:sanctum', EnsureDeviceIsBound::class, EnsureEmployeeAccount::class, RestrictUnapprovedRegistration::class])->group(function () {

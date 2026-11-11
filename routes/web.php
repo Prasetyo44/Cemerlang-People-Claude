@@ -12,6 +12,7 @@ use App\Http\Controllers\HrLetterPrintController;
 use App\Http\Controllers\OvertimePrintController;
 use App\Http\Controllers\OvertimeRecapPrintController;
 use App\Http\Controllers\PayslipPrintController;
+use App\Http\Controllers\ProfilePhotoController;
 use App\Http\Controllers\ReimbursementPrintController;
 use App\Http\Controllers\TechnicianReportPrintController;
 use Illuminate\Support\Facades\Route;
@@ -21,6 +22,10 @@ use Illuminate\Support\Facades\Route;
 Route::get('lampiran/{attachment}', [AttachmentController::class, 'show'])
     ->middleware('auth')
     ->name('attachments.show');
+
+Route::get('foto-profil/{employee}', [ProfilePhotoController::class, 'show'])
+    ->middleware('auth')
+    ->name('profile-photo.show');
 
 Route::get('reimbursement/{reimbursement}/cetak', ReimbursementPrintController::class)
     ->middleware('auth')

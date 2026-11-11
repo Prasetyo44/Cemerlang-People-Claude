@@ -47,6 +47,7 @@ class GeneralSettings extends Page
         'contracts.max_pkwt_months' => ['Lama satu kontrak PKWT paling lama', 'bulan', 'Bawaan 60 bulan (5 tahun, PP 35/2021). Kontrak digital yang lebih lama dari ini ditolak.', 1, 60],
         'offboarding.resign_notice_days' => ['Pengajuan resign paling lambat', 'hari sebelum hari terakhir', 'Bawaan 30 hari. Isi 0 bila karyawan boleh resign kapan saja.', 0, 90],
         'department_kpi.near_percent' => ['Batas warna kuning laporan departemen', '% pencapaian', 'Bawaan 80%. Pencapaian 100% ke atas hijau, dari angka ini sampai di bawah 100% kuning, di bawahnya merah.', 1, 99],
+        'profile.photo_max_mb' => ['Ukuran foto profil paling besar', 'MB', 'Bawaan 5 MB. Foto otomatis dipotong persegi dan dikecilkan saat disimpan, jadi tidak memberatkan server.', 1, 20],
         'security.duplicate_scan_minutes' => ['Jeda scan ganda security', 'menit', 'Scan mesin kedua dalam rentang ini setelah absen masuk diabaikan, bukan dianggap absen pulang.', 1, 240],
     ];
 
@@ -133,6 +134,10 @@ class GeneralSettings extends Page
                 Section::make('Laporan departemen')
                     ->columns(2)
                     ->schema([$number('department_kpi.near_percent')]),
+                Section::make('Foto profil')
+                    ->description('Karyawan bisa memasang foto sendiri dari Profil di web atau menu Akun di HP. HRD juga bisa memasangnya di data karyawan.')
+                    ->columns(2)
+                    ->schema([$number('profile.photo_max_mb')]),
                 Section::make('Karyawan keluar')
                     ->columns(2)
                     ->schema([

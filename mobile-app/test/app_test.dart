@@ -68,6 +68,44 @@ void main() {
     expect(find.text('Absen dengan GPS'), findsOneWidget);
   });
 
+  testWidgets('profile photo replaces the initials and can be changed from the account tab', (tester) async {
+    usePhoneScreen(tester);
+    FlutterSecureStorage.setMockInitialValues({});
+    final photoRequests = <String>[];
+    final png = base64Decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=');
+    final session = Session(
+      api: ApiClient(client: MockClient((request) async {
+        if (request.url.path.endsWith('me/photo')) {
+          photoRequests.add(request.method);
+          return http.Response.bytes(png, 200, headers: {'content-type': 'image/png'});
+        }
+        return http.Response(jsonEncode({'token': '1|token', 'employee': {...employee(), 'photo_version': 'abc123'}}), 200);
+      })),
+    );
+    await session.init();
+
+    await tester.pumpWidget(CemerlangPeopleApp(session: session));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField).at(0), 'TGR-0012');
+    await tester.enterText(find.byType(TextFormField).at(1), 'rahasia123');
+    await tester.tap(find.text('Masuk'));
+    await tester.pumpAndSettle();
+
+    expect(photoRequests, ['GET']);
+    expect(session.photoBytes, isNotNull);
+    expect(find.text('AS'), findsNothing);
+
+    await tester.tap(find.text('Akun'));
+    await tester.pumpAndSettle();
+    expect(find.text('Ganti foto profil'), findsOneWidget);
+    expect(photoRequests, ['GET'], reason: 'Foto yang sama tidak diunduh ulang.');
+
+    await tester.tap(find.text('Ganti foto profil'));
+    await tester.pumpAndSettle();
+    expect(find.text('Ambil foto'), findsOneWidget);
+    expect(find.text('Hapus foto'), findsOneWidget);
+  });
+
   testWidgets('wrong password shows the server message', (tester) async {
     usePhoneScreen(tester);
     FlutterSecureStorage.setMockInitialValues({});

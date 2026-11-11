@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import '../core/config.dart';
 import '../core/format.dart';
 import '../core/motion.dart';
+import '../core/photo_picker.dart';
 import '../core/push.dart';
 import '../core/theme.dart';
 import '../core/widgets.dart';
@@ -364,13 +365,7 @@ class _Header extends StatelessWidget {
     return Padding(
       padding: EdgeInsets.fromLTRB(20, MediaQuery.paddingOf(context).top + 14, 12, 16),
       child: Row(children: [
-        Container(
-          width: 48,
-          height: 48,
-          alignment: Alignment.center,
-          decoration: const BoxDecoration(color: AppTheme.gold, shape: BoxShape.circle),
-          child: Text(initials(name), style: const TextStyle(color: AppTheme.ink, fontWeight: FontWeight.w600, fontSize: 16)),
-        ),
+        ProfileAvatar(name: name),
         const SizedBox(width: 14),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -722,6 +717,43 @@ class AccountScreen extends StatelessWidget {
     }
   }
 
+  Future<void> _changePhoto(BuildContext context) async {
+    final session = SessionScope.of(context);
+    final choice = await showModalBottomSheet<String>(
+      context: context,
+      builder: (context) => SafeArea(
+        child: Wrap(children: [
+          ListTile(leading: const Icon(Icons.photo_camera), title: const Text('Ambil foto'), onTap: () => Navigator.pop(context, 'camera')),
+          ListTile(leading: const Icon(Icons.photo_library), title: const Text('Pilih dari galeri'), onTap: () => Navigator.pop(context, 'gallery')),
+          if (session.photoVersion != null)
+            ListTile(
+              leading: Icon(Icons.delete_outline, color: Theme.of(context).colorScheme.error),
+              title: Text('Hapus foto', style: TextStyle(color: Theme.of(context).colorScheme.error)),
+              onTap: () => Navigator.pop(context, 'remove'),
+            ),
+        ]),
+      ),
+    );
+    if (choice == null || !context.mounted) {
+      return;
+    }
+    try {
+      if (choice == 'remove') {
+        await session.removePhoto();
+        if (context.mounted) showMessage(context, 'Foto profil dihapus.');
+        return;
+      }
+      final file = choice == 'camera' ? await PhotoPicker.camera(front: true) : await PhotoPicker.gallery();
+      if (file == null) {
+        return;
+      }
+      await session.uploadPhoto(file.path);
+      if (context.mounted) showMessage(context, 'Foto profil diperbarui.');
+    } catch (error) {
+      if (context.mounted) showError(context, error);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final session = SessionScope.of(context);
@@ -737,16 +769,36 @@ class AccountScreen extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.all(20),
             child: Row(children: [
-              CircleAvatar(
-                radius: 30,
-                backgroundColor: AppTheme.gold,
-                child: Text(initials(name), style: const TextStyle(color: AppTheme.ink, fontSize: 20, fontWeight: FontWeight.w600)),
+              Semantics(
+                button: true,
+                label: 'Ganti foto profil',
+                child: InkWell(
+                  customBorder: const CircleBorder(),
+                  onTap: () => _changePhoto(context),
+                  child: Stack(clipBehavior: Clip.none, children: [
+                    ProfileAvatar(name: name, size: 64),
+                    Positioned(
+                      right: -2,
+                      bottom: -2,
+                      child: Container(
+                        padding: const EdgeInsets.all(5),
+                        decoration: BoxDecoration(color: AppTheme.ink, shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 2)),
+                        child: const Icon(Icons.photo_camera, size: 13, color: Colors.white),
+                      ),
+                    ),
+                  ]),
+                ),
               ),
               const SizedBox(width: 16),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(name, style: theme.textTheme.titleLarge),
                   Text('NIK ${employee['nik']}', style: TextStyle(color: Colors.grey.shade600)),
+                  TextButton(
+                    onPressed: () => _changePhoto(context),
+                    style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(0, 32), tapTargetSize: MaterialTapTargetSize.shrinkWrap),
+                    child: Text(session.photoVersion == null ? 'Pasang foto profil' : 'Ganti foto profil'),
+                  ),
                 ]),
               ),
             ]),

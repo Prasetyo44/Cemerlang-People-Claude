@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'api_client.dart';
+import '../main.dart';
 import 'motion.dart';
 import 'theme.dart';
 
@@ -244,3 +245,49 @@ class InfoRow extends StatelessWidget {
 List<dynamic> dataOf(dynamic body) => body is Map ? (body['data'] as List<dynamic>? ?? const []) : (body as List<dynamic>? ?? const []);
 
 String? requiredText(String? value) => value == null || value.trim().isEmpty ? 'Wajib diisi' : null;
+
+
+/// Avatar karyawan: foto profil bila sudah dipasang, selain itu inisial nama di lingkaran emas.
+class ProfileAvatar extends StatefulWidget {
+  const ProfileAvatar({super.key, required this.name, this.size = 48});
+
+  final String name;
+  final double size;
+
+  @override
+  State<ProfileAvatar> createState() => _ProfileAvatarState();
+}
+
+class _ProfileAvatarState extends State<ProfileAvatar> {
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    SessionScope.of(context).ensurePhoto();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bytes = SessionScope.of(context).photoBytes;
+    final initials = widget.name.trim().split(RegExp(r'\s+')).where((part) => part.isNotEmpty).take(2).map((part) => part[0].toUpperCase()).join();
+
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 250),
+      child: Container(
+        key: ValueKey(bytes?.length),
+        width: widget.size,
+        height: widget.size,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: AppTheme.gold,
+          shape: BoxShape.circle,
+          border: Border.all(color: Colors.white, width: 2),
+          boxShadow: [BoxShadow(color: AppTheme.ink.withValues(alpha: 0.12), blurRadius: 10, offset: const Offset(0, 3))],
+          image: bytes == null ? null : DecorationImage(image: MemoryImage(bytes), fit: BoxFit.cover),
+        ),
+        child: bytes != null
+            ? null
+            : Text(initials, style: TextStyle(color: AppTheme.ink, fontWeight: FontWeight.w600, fontSize: widget.size * 0.34)),
+      ),
+    );
+  }
+}

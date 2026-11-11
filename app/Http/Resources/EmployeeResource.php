@@ -10,6 +10,7 @@ use App\Models\Employee;
 use App\Models\EmploymentContract;
 use App\Models\TechnicianReport;
 use App\Services\OvertimeService;
+use App\Services\ProfilePhotoService;
 use App\Services\PurchaseService;
 use App\Services\RepairTicketService;
 use Illuminate\Http\Request;
@@ -32,6 +33,7 @@ class EmployeeResource extends JsonResource
             'nik' => $this->nik,
             'name' => $this->name,
             'email' => $this->email,
+            'photo_version' => ProfilePhotoService::version($this->resource),
             'branch' => $this->branch?->name,
             'department' => $this->department?->name,
             'position' => $this->position?->name,
