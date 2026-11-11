@@ -70,7 +70,9 @@
             </div>
         </x-filament::section>
 
-        <div class="cp-kpi-cards">
+        {{-- Di HP hanya 6 kartu pertama yang tampil supaya halaman tidak terlalu panjang; sisanya lewat tombol "Tampilkan semua". --}}
+        <div x-data="{ showAll: false }">
+        <div class="cp-kpi-cards" x-bind:class="{ 'is-collapsed': ! showAll }">
             @foreach ($overview as $row)
                 @php
                     $trend = $row['trend'];
@@ -95,6 +97,15 @@
                     </span>
                 </button>
             @endforeach
+        </div>
+        @if (count($overview) > 6)
+            <div class="cp-kpi-more">
+                <x-filament::button color="gray" x-on:click="showAll = ! showAll">
+                    <span x-show="! showAll">Tampilkan semua {{ count($overview) }} departemen</span>
+                    <span x-show="showAll" x-cloak>Tampilkan lebih sedikit</span>
+                </x-filament::button>
+            </div>
+        @endif
         </div>
 
         @if ($overview === [])

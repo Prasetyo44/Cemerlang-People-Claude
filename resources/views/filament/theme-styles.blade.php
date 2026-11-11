@@ -253,6 +253,8 @@
     .cp-kpi-rank-goal { position: absolute; top: -.2rem; bottom: -.2rem; left: 83.33%; width: 2px; background: var(--cp-ink, #24221f); opacity: .35; }
     .cp-kpi-rank-value { text-align: right; font-variant-numeric: tabular-nums; }
     .cp-kpi-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 1rem; }
+    .cp-kpi-more { display: none; justify-content: center; margin-top: 1rem; }
+    @media (max-width: 639px) { .cp-kpi-more { display: flex; } }
     .cp-kpi-card { display: grid; gap: .3rem; padding: 1.1rem 1.25rem; border-radius: 1.5rem; background: var(--cp-card, #FFFDF8); border: 1px solid var(--cp-line); text-align: left; transition: transform .2s ease, box-shadow .2s ease; }
     .cp-kpi-card:hover { transform: translateY(-2px); box-shadow: 0 10px 30px -18px rgb(36 34 31 / .45); }
     .cp-kpi-card-head { display: flex; justify-content: space-between; align-items: center; gap: .5rem; }
@@ -301,6 +303,7 @@
         .cp-kpi-rank-track { grid-area: track; }
         .cp-kpi-rank-value { grid-area: value; }
         .cp-kpi-cards { grid-template-columns: minmax(0, 1fr); }
+        .cp-kpi-cards.is-collapsed > :nth-child(n+7) { display: none; }
         .cp-thr-field { min-width: 0; }
         .fi-grid-col:has(.cp-stat-dark) { grid-column: 1 / -1 !important; }
         .fi-wi-stats-overview-stat.cp-stat-dark .fi-wi-stats-overview-stat-value { font-size: 2.1rem; line-height: 2.4rem; }
