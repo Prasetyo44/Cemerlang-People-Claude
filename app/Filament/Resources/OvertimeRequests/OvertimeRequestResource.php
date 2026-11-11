@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\OvertimeRequests;
 
+use App\Filament\Resources\OvertimeRequests\Pages\CreateOvertimeRequest;
 use App\Filament\Resources\OvertimeRequests\Pages\ListOvertimeRequests;
 use App\Filament\Resources\OvertimeRequests\Pages\ViewOvertimeRequest;
 use App\Filament\Resources\OvertimeRequests\Schemas\OvertimeRequestInfolist;
@@ -47,6 +48,7 @@ class OvertimeRequestResource extends Resource
     {
         return [
             'index' => ListOvertimeRequests::route('/'),
+            'create' => CreateOvertimeRequest::route('/ajukan'),
             'view' => ViewOvertimeRequest::route('/{record}'),
         ];
     }

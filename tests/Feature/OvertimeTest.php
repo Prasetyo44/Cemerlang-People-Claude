@@ -11,6 +11,7 @@ use App\Exceptions\BusinessRuleException;
 use App\Filament\Pages\ApprovalInbox;
 use App\Filament\Pages\OvertimeSettings;
 use App\Filament\Resources\OvertimeRequests\OvertimeRequestResource;
+use App\Filament\Resources\OvertimeRequests\Pages\CreateOvertimeRequest;
 use App\Filament\Resources\OvertimeRequests\Pages\ListOvertimeRequests;
 use App\Models\Attendance;
 use App\Models\Department;
@@ -235,12 +236,25 @@ class OvertimeTest extends TestCase
         $this->assertSame(OvertimeResult::Unfinished, $participant->refresh()->result);
     }
 
+    public function test_overtime_form_page_summarises_duration_and_participants(): void
+    {
+        $this->actingAs($this->head->user);
+        $this->get(OvertimeRequestResource::getUrl('create'))->assertOk()->assertSee('Ajukan SPL lembur');
+
+        Livewire::test(CreateOvertimeRequest::class)
+            ->fillForm(['start_time' => '22:00', 'end_time' => '01:30', 'break_minutes' => 30, 'participant_ids' => [$this->operatorA->id, $this->operatorB->id]])
+            ->assertSee('3 jam')
+            ->assertSee('2 orang');
+
+        $this->actingAs($this->operatorA->user)->get(OvertimeRequestResource::getUrl('create'))->assertForbidden();
+    }
+
     public function test_head_submits_from_the_panel_and_business_errors_show_as_a_notification(): void
     {
         $this->actingAs($this->head->user);
 
-        Livewire::test(ListOvertimeRequests::class)
-            ->callAction('submitOvertime', [
+        Livewire::test(CreateOvertimeRequest::class)
+            ->fillForm([
                 'work_date' => '2026-11-04',
                 'timing' => OvertimeTiming::AfterShift->value,
                 'start_time' => '17:00',
@@ -250,11 +264,12 @@ class OvertimeTest extends TestCase
                 'work_description' => 'Stock opname',
                 'participant_ids' => [$this->operatorA->id],
             ])
-            ->assertHasNoActionErrors()
+            ->call('submit')
+            ->assertHasNoFormErrors()
             ->assertNotified('SPL SPL/202611/0001 terkirim untuk 1 karyawan');
 
-        Livewire::test(ListOvertimeRequests::class)
-            ->callAction('submitOvertime', [
+        Livewire::test(CreateOvertimeRequest::class)
+            ->fillForm([
                 'work_date' => '2026-11-04',
                 'timing' => OvertimeTiming::AfterShift->value,
                 'start_time' => '18:00',
@@ -264,6 +279,7 @@ class OvertimeTest extends TestCase
                 'work_description' => 'Stock opname',
                 'participant_ids' => [$this->operatorA->id],
             ])
+            ->call('submit')
             ->assertNotified("{$this->operatorA->name} sudah ada di SPL/202611/0001 pada jam yang bertabrakan.");
 
         $request = OvertimeRequest::firstOrFail();

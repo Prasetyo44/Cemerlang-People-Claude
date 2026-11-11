@@ -6,6 +6,7 @@ use App\Enums\PaymentStatus;
 use App\Enums\PositionLevel;
 use App\Enums\RequestStatus;
 use App\Exceptions\BusinessRuleException;
+use App\Filament\Resources\Reimbursements\Pages\CreateReimbursement;
 use App\Filament\Resources\Reimbursements\Pages\ListReimbursements;
 use App\Models\Department;
 use App\Models\Employee;
@@ -150,14 +151,14 @@ class ReimbursementTest extends TestCase
         $this->actingAs($this->salesman->user);
         $undoRepeaterFake = Repeater::fake();
 
-        Livewire::test(ListReimbursements::class)
-            ->mountAction('submitReimbursement')
+        Livewire::test(CreateReimbursement::class)
             ->fillForm([
                 'purpose' => 'Parkir kunjungan',
                 'items' => [['expense_date' => today()->toDateString(), 'description' => 'Parkir mall', 'amount' => 15000, 'receipts' => [UploadedFile::fake()->image('parkir.jpg')]]],
             ])
-            ->callMountedAction()
-            ->assertHasNoActionErrors()
+            ->assertSee('Rp 15.000')
+            ->call('submit')
+            ->assertHasNoFormErrors()
             ->assertNotified('Reimbursement RB/'.now()->format('Ym').'/0001 terkirim');
 
         $undoRepeaterFake();

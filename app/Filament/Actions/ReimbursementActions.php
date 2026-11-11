@@ -4,6 +4,7 @@ namespace App\Filament\Actions;
 
 use App\Enums\PaymentStatus;
 use App\Enums\RequestStatus;
+use App\Filament\Resources\Reimbursements\ReimbursementResource;
 use App\Models\Employee;
 use App\Models\Reimbursement;
 use App\Models\User;
@@ -19,7 +20,7 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
-use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Component;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\UploadedFile;
@@ -29,56 +30,81 @@ use Illuminate\Http\UploadedFile;
  */
 class ReimbursementActions
 {
+    /**
+     * Tombol yang membuka halaman pengajuan reimbursement (dulu jendela kecil).
+     */
     public static function submit(): Action
     {
         return Action::make('submitReimbursement')
             ->label('Ajukan reimbursement')
             ->icon(Heroicon::OutlinedPlus)
             ->visible(fn (): bool => auth()->user()->employee !== null || auth()->user()->isHrd())
-            ->modalWidth('4xl')
-            ->schema([
-                Select::make('employee_id')->label('Karyawan')
-                    ->visible(fn (): bool => auth()->user()->isHrd())
-                    ->options(fn (): array => Employee::query()->where('is_active', true)->orderBy('name')->get()
-                        ->mapWithKeys(fn (Employee $employee): array => [$employee->id => "{$employee->name} ({$employee->nik})"])->all())
-                    ->default(fn (): ?int => auth()->user()->employee?->id)
-                    ->searchable()
-                    ->required(fn (): bool => auth()->user()->employee === null),
-                TextInput::make('purpose')->label('Kebutuhan')->placeholder('Contoh: Bensin & tol kunjungan customer Bekasi')->required()->maxLength(255),
-                Repeater::make('items')->label('Nota')
-                    ->addActionLabel('Tambah nota')
-                    ->minItems(1)
-                    ->maxItems(ReimbursementService::MAX_ITEMS)
-                    ->defaultItems(1)
-                    ->columns(3)
-                    ->schema([
-                        DatePicker::make('expense_date')->label('Tanggal nota')->maxDate(today())->required(),
-                        TextInput::make('description')->label('Keterangan')->required()->maxLength(255),
-                        TextInput::make('amount')->label('Nominal')->numeric()->minValue(1)->maxValue(ReimbursementService::MAX_ITEM_AMOUNT)->prefix('Rp')->required()->live(onBlur: true),
-                        FileUpload::make('receipts')->label('Foto nota / bukti')->columnSpanFull()
-                            ->multiple()->maxFiles(3)->maxSize(2048)->acceptedFileTypes(['image/jpeg', 'image/png', 'application/pdf'])
-                            ->storeFiles(false)
-                            ->required(),
-                    ]),
-                TextInput::make('total')->label('Total')->prefix('Rp')->disabled()->dehydrated(false)
-                    ->placeholder(fn (Get $get): string => number_format(collect($get('items') ?? [])->sum(fn ($item): int => (int) ($item['amount'] ?? 0)), 0, ',', '.')),
-            ])
-            ->action(function (array $data, ReimbursementService $service): void {
-                /** @var User $user */
-                $user = auth()->user();
-                $employee = $user->isHrd() && filled($data['employee_id'] ?? null) ? Employee::findOrFail($data['employee_id']) : ($user->employee ?? abort(403));
+            ->url(fn (): string => ReimbursementResource::getUrl('create'));
+    }
 
-                $items = collect($data['items'])->values()->map(fn (array $item): array => [
-                    'expense_date' => $item['expense_date'],
-                    'description' => $item['description'],
-                    'amount' => (int) $item['amount'],
-                    'receipts' => array_values(array_filter((array) ($item['receipts'] ?? []), fn ($file): bool => $file instanceof UploadedFile)),
-                ])->all();
+    /**
+     * @return array<int, Component>
+     */
+    public static function submitFields(): array
+    {
+        return [
+            Select::make('employee_id')->label('Karyawan')
+                ->visible(fn (): bool => auth()->user()->isHrd())
+                ->options(fn (): array => Employee::query()->where('is_active', true)->orderBy('name')->get()
+                    ->mapWithKeys(fn (Employee $employee): array => [$employee->id => "{$employee->name} ({$employee->nik})"])->all())
+                ->default(fn (): ?int => auth()->user()->employee?->id)
+                ->searchable()
+                ->required(fn (): bool => auth()->user()->employee === null),
+            TextInput::make('purpose')->label('Kebutuhan')->placeholder('Contoh: Bensin & tol kunjungan customer Bekasi')->required()->maxLength(255),
+            Repeater::make('items')->label('Nota')
+                ->addActionLabel('Tambah nota')
+                ->reorderable(false)
+                ->minItems(1)
+                ->maxItems(ReimbursementService::MAX_ITEMS)
+                ->defaultItems(1)
+                ->columns(3)
+                ->live()
+                ->schema([
+                    DatePicker::make('expense_date')->label('Tanggal nota')->native(false)->displayFormat('d M Y')->maxDate(today())->required(),
+                    TextInput::make('description')->label('Keterangan')->required()->maxLength(255),
+                    TextInput::make('amount')->label('Nominal')->numeric()->minValue(1)->maxValue(ReimbursementService::MAX_ITEM_AMOUNT)->prefix('Rp')->required()->live(onBlur: true),
+                    FileUpload::make('receipts')->label('Foto nota / bukti')->columnSpanFull()
+                        ->multiple()->maxFiles(3)->maxSize(2048)->acceptedFileTypes(['image/jpeg', 'image/png', 'application/pdf'])
+                        ->storeFiles(false)
+                        ->required(),
+                ]),
+        ];
+    }
 
-                $reimbursement = $service->submit($employee, $user, $data['purpose'], $items);
+    /**
+     * @param  array<array-key, array<string, mixed>>|null  $items
+     */
+    public static function itemsTotal(?array $items): int
+    {
+        return (int) collect($items ?? [])->sum(fn (array $item): int => (int) ($item['amount'] ?? 0));
+    }
 
-                Notification::make()->title("Reimbursement {$reimbursement->code} terkirim")->success()->send();
-            });
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    public static function submitFromData(array $data, ReimbursementService $service): Reimbursement
+    {
+        /** @var User $user */
+        $user = auth()->user();
+        $employee = $user->isHrd() && filled($data['employee_id'] ?? null) ? Employee::findOrFail($data['employee_id']) : ($user->employee ?? abort(403));
+
+        $items = collect($data['items'])->values()->map(fn (array $item): array => [
+            'expense_date' => $item['expense_date'],
+            'description' => $item['description'],
+            'amount' => (int) $item['amount'],
+            'receipts' => array_values(array_filter((array) ($item['receipts'] ?? []), fn ($file): bool => $file instanceof UploadedFile)),
+        ])->all();
+
+        $reimbursement = $service->submit($employee, $user, $data['purpose'], $items);
+
+        Notification::make()->title("Reimbursement {$reimbursement->code} terkirim")->success()->send();
+
+        return $reimbursement;
     }
 
     public static function cancel(): Action

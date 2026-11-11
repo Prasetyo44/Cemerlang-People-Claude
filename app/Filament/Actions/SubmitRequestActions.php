@@ -3,7 +3,9 @@
 namespace App\Filament\Actions;
 
 use App\Enums\LeaveCategory;
+use App\Filament\Resources\EmployeeRequests\EmployeeRequestResource;
 use App\Models\Employee;
+use App\Models\EmployeeRequest;
 use App\Models\LeaveType;
 use App\Models\User;
 use App\Services\EmployeeRequestService;
@@ -16,6 +18,7 @@ use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TimePicker;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
+use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Http\UploadedFile;
@@ -25,45 +28,66 @@ use Illuminate\Http\UploadedFile;
  */
 class SubmitRequestActions
 {
+    /**
+     * Tombol yang membuka halaman pengajuan cuti / izin / sakit (dulu jendela kecil).
+     */
     public static function absence(): Action
     {
         return Action::make('submitAbsence')
             ->label('Ajukan cuti / izin / sakit')
             ->icon(Heroicon::OutlinedPlus)
             ->visible(fn (): bool => auth()->user()->employee !== null || auth()->user()->isHrd())
-            ->schema([
-                self::employeeField(),
-                Select::make('leave_type_id')->label('Jenis')
-                    ->options(fn (): array => LeaveType::query()->where('is_active', true)->orderBy('category')->orderBy('name')->get()
-                        ->groupBy(fn (LeaveType $type): string => $type->category->getLabel())
-                        ->map(fn ($types): array => $types->pluck('name', 'id')->all())
-                        ->all())
-                    ->live()
-                    ->required(),
-                DatePicker::make('start_date')->label('Tanggal mulai')->required()->default(now()),
-                DatePicker::make('end_date')->label('Tanggal selesai')->required()->afterOrEqual('start_date')->default(now()),
-                Textarea::make('reason')->label('Alasan')->required()->maxLength(2000),
-                // Lampiran hanya untuk jenis yang mewajibkannya (Sakit dengan SKD); cuti, izin, dinas luar, dan training cukup alasan.
-                FileUpload::make('attachments')->label('Foto Surat Keterangan Dokter (SKD)')
-                    ->multiple()->maxFiles(3)->maxSize(2048)->acceptedFileTypes(['image/jpeg', 'image/png', 'application/pdf'])
-                    ->storeFiles(false)
-                    ->visible(fn (Get $get): bool => self::needsAttachment($get('leave_type_id')))
-                    ->required()
-                    ->helperText('Wajib dilampirkan untuk sakit. Maksimal 3 foto/PDF, masing-masing 2 MB.'),
-            ])
-            ->action(function (array $data, EmployeeRequestService $service): void {
-                $request = $service->submitAbsence(
-                    self::targetEmployee($data),
-                    LeaveType::findOrFail($data['leave_type_id']),
-                    CarbonImmutable::parse($data['start_date']),
-                    CarbonImmutable::parse($data['end_date']),
-                    $data['reason'],
-                    auth()->user(),
-                    self::needsAttachment($data['leave_type_id']) ? self::uploadedFiles($data['attachments'] ?? []) : [],
-                );
+            ->url(fn (): string => EmployeeRequestResource::getUrl('create'));
+    }
 
-                Notification::make()->title("Pengajuan {$request->code} terkirim ({$request->status->getLabel()})")->success()->send();
-            });
+    /**
+     * Isian pengajuan cuti / izin / sakit. Lampiran hanya untuk jenis yang mewajibkannya (Sakit dengan SKD); cuti, izin, dinas luar, dan training cukup alasan.
+     *
+     * @return array<int, Component>
+     */
+    public static function absenceFields(): array
+    {
+        return [
+            self::employeeField()->live(),
+            Select::make('leave_type_id')->label('Jenis')
+                ->options(fn (): array => LeaveType::query()->where('is_active', true)->orderBy('category')->orderBy('name')->get()
+                    ->groupBy(fn (LeaveType $type): string => $type->category->getLabel())
+                    ->map(fn ($types): array => $types->pluck('name', 'id')->all())
+                    ->all())
+                ->live()
+                ->required(),
+            DatePicker::make('start_date')->label('Tanggal mulai')->native(false)->displayFormat('d M Y')->required()->default(now())->live(),
+            DatePicker::make('end_date')->label('Tanggal selesai')->native(false)->displayFormat('d M Y')->required()->afterOrEqual('start_date')->default(now())->live(),
+            Textarea::make('reason')->label('Alasan')->required()->maxLength(2000)->rows(4)->columnSpanFull()
+                ->placeholder('Tuliskan alasan singkat, misalnya: acara keluarga di Solo'),
+            FileUpload::make('attachments')->label('Foto Surat Keterangan Dokter (SKD)')
+                ->multiple()->maxFiles(3)->maxSize(2048)->acceptedFileTypes(['image/jpeg', 'image/png', 'application/pdf'])
+                ->storeFiles(false)
+                ->columnSpanFull()
+                ->visible(fn (Get $get): bool => self::needsAttachment($get('leave_type_id')))
+                ->required()
+                ->helperText('Wajib dilampirkan untuk sakit. Maksimal 3 foto/PDF, masing-masing 2 MB.'),
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    public static function submitAbsence(array $data, EmployeeRequestService $service): EmployeeRequest
+    {
+        $request = $service->submitAbsence(
+            self::targetEmployee($data),
+            LeaveType::findOrFail($data['leave_type_id']),
+            CarbonImmutable::parse($data['start_date']),
+            CarbonImmutable::parse($data['end_date']),
+            $data['reason'],
+            auth()->user(),
+            self::needsAttachment($data['leave_type_id']) ? self::uploadedFiles($data['attachments'] ?? []) : [],
+        );
+
+        Notification::make()->title("Pengajuan {$request->code} terkirim ({$request->status->getLabel()})")->success()->send();
+
+        return $request;
     }
 
     public static function correction(): Action
@@ -110,7 +134,7 @@ class SubmitRequestActions
         return $type !== null && ($type->requires_attachment || $type->category === LeaveCategory::Sick);
     }
 
-    private static function employeeField(): Select
+    public static function employeeField(): Select
     {
         return Select::make('employee_id')
             ->label('Karyawan')
@@ -125,7 +149,7 @@ class SubmitRequestActions
     /**
      * @param  array<string, mixed>  $data
      */
-    private static function targetEmployee(array $data): Employee
+    public static function targetEmployee(array $data): Employee
     {
         /** @var User $user */
         $user = auth()->user();

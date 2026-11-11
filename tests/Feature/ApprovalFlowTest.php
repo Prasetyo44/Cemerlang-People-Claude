@@ -10,7 +10,8 @@ use App\Enums\PositionLevel;
 use App\Enums\RequestKind;
 use App\Enums\RequestStatus;
 use App\Exceptions\BusinessRuleException;
-use App\Filament\Resources\EmployeeRequests\Pages\ListEmployeeRequests;
+use App\Filament\Resources\EmployeeRequests\EmployeeRequestResource;
+use App\Filament\Resources\EmployeeRequests\Pages\CreateEmployeeRequest;
 use App\Models\ApprovalRule;
 use App\Models\Attendance;
 use App\Models\Department;
@@ -159,26 +160,39 @@ class ApprovalFlowTest extends TestCase
         $fieldDuty = LeaveType::factory()->create(['name' => 'Dinas Luar Kantor', 'category' => LeaveCategory::FieldDuty, 'deducts_balance' => false]);
         $sick = LeaveType::factory()->sick()->create();
 
-        Livewire::actingAs($this->staff->user)->test(ListEmployeeRequests::class)
-            ->mountAction('submitAbsence')
-            ->setActionData(['leave_type_id' => $fieldDuty->id])
+        Livewire::actingAs($this->staff->user)->test(CreateEmployeeRequest::class)
+            ->fillForm(['leave_type_id' => $fieldDuty->id])
             ->assertFormFieldHidden('attachments')
-            ->setActionData(['leave_type_id' => $fieldDuty->id, 'start_date' => '2026-11-03', 'end_date' => '2026-11-03', 'reason' => ''])
-            ->callMountedAction()
-            ->assertHasActionErrors(['reason' => 'required']);
+            ->fillForm(['leave_type_id' => $fieldDuty->id, 'start_date' => '2026-11-03', 'end_date' => '2026-11-03', 'reason' => ''])
+            ->call('submit')
+            ->assertHasFormErrors(['reason' => 'required']);
 
-        Livewire::actingAs($this->staff->user)->test(ListEmployeeRequests::class)
-            ->callAction('submitAbsence', ['leave_type_id' => $fieldDuty->id, 'start_date' => '2026-11-03', 'end_date' => '2026-11-03', 'reason' => 'Kunjungan pabrik pelanggan di Cikarang'])
-            ->assertHasNoActionErrors();
+        Livewire::actingAs($this->staff->user)->test(CreateEmployeeRequest::class)
+            ->fillForm(['leave_type_id' => $fieldDuty->id, 'start_date' => '2026-11-03', 'end_date' => '2026-11-03', 'reason' => 'Kunjungan pabrik pelanggan di Cikarang'])
+            ->call('submit')
+            ->assertHasNoFormErrors()
+            ->assertRedirect();
         $this->assertSame(0, $this->staff->requests()->sole()->attachments()->count(), 'Dinas luar tidak perlu lampiran.');
 
-        Livewire::actingAs($this->staff->user)->test(ListEmployeeRequests::class)
-            ->mountAction('submitAbsence')
-            ->setActionData(['leave_type_id' => $sick->id])
+        Livewire::actingAs($this->staff->user)->test(CreateEmployeeRequest::class)
+            ->fillForm(['leave_type_id' => $sick->id])
             ->assertFormFieldVisible('attachments')
-            ->setActionData(['leave_type_id' => $sick->id, 'start_date' => '2026-11-04', 'end_date' => '2026-11-04', 'reason' => 'Demam'])
-            ->callMountedAction()
-            ->assertHasActionErrors(['attachments' => 'required']);
+            ->fillForm(['leave_type_id' => $sick->id, 'start_date' => '2026-11-04', 'end_date' => '2026-11-04', 'reason' => 'Demam'])
+            ->call('submit')
+            ->assertHasFormErrors(['attachments' => 'required']);
+    }
+
+    public function test_leave_form_is_a_full_page_that_shows_the_remaining_balance(): void
+    {
+        $leave = LeaveType::factory()->create();
+        $this->service->submitAbsence($this->staff, $leave, $this->date('2026-11-09'), $this->date('2026-11-10'), 'Acara keluarga', $this->staff->user);
+
+        $this->actingAs($this->staff->user)->get(EmployeeRequestResource::getUrl('index'))
+            ->assertOk()->assertSee(EmployeeRequestResource::getUrl('create'), false);
+        $this->get(EmployeeRequestResource::getUrl('create'))
+            ->assertOk()->assertSee('Ajukan cuti / izin / sakit')->assertSee('Sisa cuti tahunan 2026')->assertSee('10 hari');
+
+        $this->assertSame(1, LeaveBalance::query()->count(), 'Membuka halaman tidak boleh membuat saldo baru.');
     }
 
     public function test_rejection_stops_the_flow_and_requires_a_reason(): void
