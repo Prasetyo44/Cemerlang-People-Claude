@@ -65,8 +65,7 @@ class _RequestsScreenState extends State<RequestsScreen> {
         emptyMessage: 'Belum ada pengajuan.',
         itemBuilder: (context, item) => ListTile(
           title: Text(item['leave_type'] as String? ?? item['kind_label'] as String),
-          subtitle: Text('${item['code']} · ${dateLabel(item['start_date'] as String)}'
-              '${item['start_date'] != item['end_date'] ? ' – ${dateLabel(item['end_date'] as String)}' : ''}'),
+          subtitle: Text('${item['code']} · ${dateRangeLabel(item['start_date'] as String?, item['end_date'] as String?)}'),
           trailing: StatusChip(item['status'] as String?, item['status_label'] as String?),
           onTap: () async {
             final changed = await Navigator.push<bool>(

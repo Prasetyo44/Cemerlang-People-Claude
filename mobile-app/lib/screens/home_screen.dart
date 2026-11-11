@@ -227,28 +227,38 @@ class _HomeScreenState extends State<HomeScreen> {
     final shift = employee['shift'] as Map<String, dynamic>?;
     final balance = employee['leave_balance'] as Map<String, dynamic>?;
 
-    final menus = <_Menu>[
-      if (session.canViewTeam) _Menu(Icons.groups_outlined, 'Ringkasan Tim', () => _push(const TeamOverviewScreen())),
-      if (session.canViewSales) _Menu(Icons.map_outlined, 'Pantauan Sales', () => _push(const SalesMonitorScreen())),
-      _Menu(Icons.fingerprint, session.isFieldEmployee ? 'Absen GPS' : 'Absensi Saya', widget.onOpenAttendance ?? () => _push(const AttendanceScreen())),
-      _Menu(Icons.event_note_outlined, 'Cuti / Izin / Sakit', () => _push(const RequestsScreen())),
-      _Menu(Icons.task_alt, 'Persetujuan', () => _push(const ApprovalsScreen()), badge: _pendingApprovals),
-      _Menu(Icons.more_time, 'Lembur (SPL)', () => _push(const OvertimeScreen())),
-      _Menu(Icons.receipt_long_outlined, 'Reimburse', () => _push(const ReimbursementScreen())),
-      _Menu(Icons.storefront_outlined, 'Kunjungan', () => _push(const VisitScreen())),
-      if (session.canUseTechnicianReports) _Menu(Icons.engineering_outlined, 'Laporan Teknisi', () => _push(const TechnicianReportScreen())),
-      _Menu(Icons.payments_outlined, 'Slip Gaji', () => _push(const PayslipScreen())),
-      _Menu(Icons.campaign_outlined, 'Pengumuman', () => _push(const AnnouncementsScreen())),
-      _Menu(Icons.badge_outlined, 'Biodata Saya', () => _push(const BiodataScreen()), badge: const {'belum_diisi', 'perlu_perbaikan'}.contains(employee['biodata_status']) ? 1 : 0),
-      _Menu(Icons.draw_outlined, 'Kontrak Kerja', () => _push(const ContractScreen()), badge: (employee['contracts_to_sign'] as num?)?.toInt() ?? 0),
-      _Menu(Icons.folder_shared_outlined, 'Dokumen & Surat', () => _push(const RecordsScreen())),
-      _Menu(Icons.insights_outlined, 'Penilaian Kinerja', () => _push(const ReviewScreen())),
-      _Menu(Icons.account_balance_wallet_outlined, 'Kasbon', () => _push(const LoanScreen())),
-      _Menu(Icons.edit_note_outlined, 'Bon ATK', () => _push(const StationeryScreen())),
-      _Menu(Icons.inventory_2_outlined, 'Pinjam Inventaris', () => _push(const InventoryLoanScreen())),
-      if (session.canUsePurchases) _Menu(Icons.shopping_cart_outlined, 'Purchase', () => _push(const PurchaseScreen())),
-      if (session.canUseRepairs) _Menu(Icons.build_outlined, 'Tiket Perbaikan', () => _push(const RepairScreen())),
-      _Menu(Icons.logout, 'Pengunduran Diri', () => _push(const ResignationScreen())),
+    final biodataBadge = const {'belum_diisi', 'perlu_perbaikan'}.contains(employee['biodata_status']) ? 1 : 0;
+    // Layanan dikelompokkan supaya mudah dicari; yang paling sering dipakai ada di kelompok pertama.
+    final groups = <(String, List<_Menu>)>[
+      ('Kerja harian', [
+        _Menu(Icons.fingerprint, session.isFieldEmployee ? 'Absen GPS' : 'Absensi Saya', widget.onOpenAttendance ?? () => _push(const AttendanceScreen())),
+        _Menu(Icons.event_note_outlined, 'Cuti / Izin / Sakit', () => _push(const RequestsScreen())),
+        _Menu(Icons.task_alt, 'Persetujuan', () => _push(const ApprovalsScreen()), badge: _pendingApprovals),
+        _Menu(Icons.more_time, 'Lembur (SPL)', () => _push(const OvertimeScreen())),
+        _Menu(Icons.storefront_outlined, 'Kunjungan', () => _push(const VisitScreen())),
+        if (session.canUseTechnicianReports) _Menu(Icons.engineering_outlined, 'Laporan Teknisi', () => _push(const TechnicianReportScreen())),
+        if (session.canViewTeam) _Menu(Icons.groups_outlined, 'Ringkasan Tim', () => _push(const TeamOverviewScreen())),
+        if (session.canViewSales) _Menu(Icons.map_outlined, 'Pantauan Sales', () => _push(const SalesMonitorScreen())),
+      ]),
+      ('Gaji & keuangan', [
+        _Menu(Icons.payments_outlined, 'Slip Gaji', () => _push(const PayslipScreen())),
+        _Menu(Icons.receipt_long_outlined, 'Reimburse', () => _push(const ReimbursementScreen())),
+        _Menu(Icons.account_balance_wallet_outlined, 'Kasbon', () => _push(const LoanScreen())),
+      ]),
+      ('Kantor & barang', [
+        _Menu(Icons.edit_note_outlined, 'Bon ATK', () => _push(const StationeryScreen())),
+        _Menu(Icons.inventory_2_outlined, 'Pinjam Inventaris', () => _push(const InventoryLoanScreen())),
+        if (session.canUsePurchases) _Menu(Icons.shopping_cart_outlined, 'Purchase', () => _push(const PurchaseScreen())),
+        if (session.canUseRepairs) _Menu(Icons.build_outlined, 'Tiket Perbaikan', () => _push(const RepairScreen())),
+      ]),
+      ('Data & dokumen saya', [
+        _Menu(Icons.badge_outlined, 'Biodata Saya', () => _push(const BiodataScreen()), badge: biodataBadge),
+        _Menu(Icons.draw_outlined, 'Kontrak Kerja', () => _push(const ContractScreen()), badge: (employee['contracts_to_sign'] as num?)?.toInt() ?? 0),
+        _Menu(Icons.folder_shared_outlined, 'Dokumen & Surat', () => _push(const RecordsScreen())),
+        _Menu(Icons.insights_outlined, 'Penilaian Kinerja', () => _push(const ReviewScreen())),
+        _Menu(Icons.campaign_outlined, 'Pengumuman', () => _push(const AnnouncementsScreen())),
+        _Menu(Icons.logout, 'Pengunduran Diri', () => _push(const ResignationScreen())),
+      ]),
     ];
     final onClock = widget.onOpenAttendance ?? () => _push(const AttendanceScreen());
 
@@ -306,16 +316,12 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ]),
           ),
-        const FadeSlideIn(index: 4, child: SectionTitle('Layanan')),
-        GridView.count(
-          crossAxisCount: 4,
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          mainAxisSpacing: 4,
-          childAspectRatio: 0.78,
-          children: [for (final (index, menu) in menus.indexed) FadeSlideIn(index: 4 + index ~/ 4, child: _MenuButton(menu))],
-        ),
+        for (final (groupIndex, (title, menus)) in groups.indexed)
+          if (menus.isNotEmpty)
+            FadeSlideIn(
+              index: 4 + groupIndex,
+              child: _MenuGroup(title: title, menus: menus),
+            ),
       ]),
     );
   }
@@ -518,6 +524,35 @@ class _Menu {
   final int badge;
 }
 
+/// Satu kelompok layanan: judul kecil lalu kotak ikon empat kolom di dalam kartu.
+class _MenuGroup extends StatelessWidget {
+  const _MenuGroup({required this.title, required this.menus});
+
+  final String title;
+  final List<_Menu> menus;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(20, 18, 20, 8),
+        child: Text(title, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
+      ),
+      Container(
+        margin: const EdgeInsets.symmetric(horizontal: 16),
+        padding: const EdgeInsets.fromLTRB(4, 10, 4, 6),
+        decoration: BoxDecoration(color: AppTheme.card, borderRadius: BorderRadius.circular(24), boxShadow: AppTheme.softShadow),
+        // Lebar tiap ikon = seperempat kartu; tinggi mengikuti isi, jadi label dua baris atau huruf besar tidak terpotong.
+        child: LayoutBuilder(
+          builder: (context, constraints) => Wrap(children: [
+            for (final menu in menus) SizedBox(width: constraints.maxWidth / 4, child: _MenuButton(menu)),
+          ]),
+        ),
+      ),
+    ]);
+  }
+}
+
 class _MenuButton extends StatelessWidget {
   const _MenuButton(this.menu);
 
@@ -534,9 +569,9 @@ class _MenuButton extends StatelessWidget {
             isLabelVisible: menu.badge > 0,
             label: Text('${menu.badge}'),
             child: Container(
-              width: 58,
-              height: 58,
-              decoration: BoxDecoration(color: AppTheme.card, borderRadius: BorderRadius.circular(20), boxShadow: AppTheme.softShadow),
+              width: 54,
+              height: 54,
+              decoration: BoxDecoration(color: AppTheme.background, borderRadius: BorderRadius.circular(18)),
               child: Icon(menu.icon, color: AppTheme.ink, size: 25),
             ),
           ),

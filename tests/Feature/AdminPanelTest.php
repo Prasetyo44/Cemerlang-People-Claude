@@ -157,6 +157,23 @@ class AdminPanelTest extends TestCase
         $this->assertSame('BRM9174960808', $config['expected_serial']);
     }
 
+    public function test_tables_stack_into_cards_on_phone_screens(): void
+    {
+        $this->actingAs($this->userWithRole(User::ROLE_SUPER_ADMIN));
+
+        $this->get(AttendanceResource::getUrl('index'))->assertOk()->assertSee('fi-ta-table-stacked-on-mobile', false);
+        $this->get(EmployeeRequestResource::getUrl('index'))->assertOk()->assertSee('fi-ta-table-stacked-on-mobile', false);
+    }
+
+    public function test_empty_approval_inbox_shows_a_friendly_message(): void
+    {
+        $this->actingAs($this->userWithRole(User::ROLE_SUPER_ADMIN));
+
+        Livewire::test(ApprovalInbox::class)
+            ->assertSee('Tidak ada yang menunggu persetujuan Anda')
+            ->assertSee('Semua pengajuan sudah diproses.');
+    }
+
     private function userWithRole(string $role): User
     {
         $user = User::factory()->create();

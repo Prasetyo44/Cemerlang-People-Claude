@@ -130,7 +130,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
           ),
         ]),
         itemBuilder: (context, item) => ListTile(
-          title: Text(dateLabel(item['work_date'] as String)),
+          title: Text(dayDateLabel(item['work_date'] as String)),
           subtitle: Text('Masuk ${timeLabel(item['check_in_at'] as String?)}${_sourceLabel(item['check_in_source'])}'
               ' · Pulang ${timeLabel(item['check_out_at'] as String?)}${_sourceLabel(item['check_out_source'])}'
               '${(item['late_minutes'] as int? ?? 0) > 0 ? ' · terlambat ${item['late_minutes']} menit' : ''}'),

@@ -141,6 +141,20 @@
         .fi-wi-stats-overview-stat-label, .fi-wi-stats-overview-stat-description { font-size: .75rem; }
     }
 
+    /* HP: tabel tampil sebagai kartu ringkas dua kolom (label kecil di atas nilai), kolom kosong disembunyikan */
+    @media (max-width: 639px) {
+        .fi-ta-header-toolbar > .fi-ta-actions:not(:has(*)) { display: none; }
+        .fi-ta-table-stacked-on-mobile > tbody > tr.fi-ta-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: .75rem; row-gap: .1rem; padding: .85rem 1rem .6rem; }
+        .fi-ta-table-stacked-on-mobile > tbody > tr.fi-ta-row > .fi-ta-cell:not(.fi-ta-selection-cell) { padding-inline: 0; min-width: 0; }
+        .fi-ta-table-stacked-on-mobile > tbody > tr.fi-ta-row > .fi-ta-cell:not(.fi-ta-selection-cell):first-of-type,
+        .fi-ta-table-stacked-on-mobile > tbody > tr.fi-ta-row > .fi-ta-cell:has(.fi-ta-actions) { grid-column: 1 / -1; }
+        .fi-ta-table-stacked-on-mobile > tbody > tr.fi-ta-row > .fi-ta-cell:not(:has(.fi-ta-actions)):has(.fi-ta-placeholder) { display: none; }
+        .fi-ta-table-stacked-on-mobile .fi-ta-cell-label { padding: .35rem 0 0; font-size: .7rem; line-height: 1rem; font-weight: 400; color: rgb(36 34 31 / .5); }
+        .fi-ta-table-stacked-on-mobile .fi-ta-row .fi-ta-text { padding: .1rem 0 .3rem; white-space: normal; }
+        .fi-ta-table-stacked-on-mobile .fi-ta-row .fi-ta-actions { justify-content: flex-start; padding-top: .35rem; }
+        .fi-ta-table-stacked-on-mobile .fi-ta-row .fi-ta-col { padding: 0; }
+    }
+
     /* Halaman login dua kolom: panel gelap bercahaya emas di kiri, form di kanan */
     .fi-simple-layout:has(.cp-login-hero) { background: radial-gradient(900px 600px at 100% 100%, rgb(242 194 48 / .25), transparent 60%), var(--cp-cream); }
     .cp-login-hero { display: none; }
@@ -258,4 +272,16 @@
     .cp-guard-row { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding-block: .75rem; }
     .cp-guard-row + .cp-guard-row { border-top: 1px solid var(--gray-100); }
     .dark .cp-guard-row + .cp-guard-row { border-top-color: rgb(255 255 255 / .1); }
+    /* HP: kotak ringkasan angka dua kolom, dan bilah peringkat KPI turun ke baris sendiri supaya tetap terlihat panjangnya */
+    @media (max-width: 639px) {
+        .cp-tax-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
+        .cp-tax-stat { padding: .9rem 1rem; border-radius: 1.25rem; }
+        .cp-tax-stat strong { font-size: 1.35rem; }
+        .cp-kpi-rank-row { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name value" "track track"; row-gap: .35rem; padding: .5rem .25rem; }
+        .cp-kpi-rank-name { grid-area: name; }
+        .cp-kpi-rank-track { grid-area: track; }
+        .cp-kpi-rank-value { grid-area: value; }
+        .cp-kpi-cards { grid-template-columns: minmax(0, 1fr); }
+        .cp-thr-field { min-width: 0; }
+    }
 </style>

@@ -26,6 +26,8 @@ use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
 use Filament\Support\Enums\Width;
+use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Table;
 use Filament\View\PanelsRenderHook;
 use Illuminate\Contracts\View\View;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
@@ -49,6 +51,18 @@ class AdminPanelProvider extends PanelProvider
             600 => [0.25, 0.009], 700 => [0.21, 0.008], 800 => [0.18, 0.007], 900 => [0.15, 0.006], 950 => [0.11, 0.005]];
 
         return array_map(fn (array $shade): string => "oklch({$shade[0]} {$shade[1]} 75)", $shades);
+    }
+
+    /**
+     * Di layar HP semua tabel tampil bertumpuk (satu kartu per baris, kolom ke bawah),
+     * supaya status, jam, dan tombol tidak tersembunyi di sisi kanan yang harus digeser.
+     * Tabel kosong memakai ikon kotak masuk (bukan tanda silang yang terkesan error).
+     */
+    public function boot(): void
+    {
+        Table::configureUsing(fn (Table $table): Table => $table
+            ->stackedOnMobile()
+            ->emptyStateIcon(Heroicon::OutlinedInbox));
     }
 
     public function panel(Panel $panel): Panel
