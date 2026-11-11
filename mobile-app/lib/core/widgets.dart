@@ -82,7 +82,7 @@ class RemoteListState extends State<RemoteList> {
           final children = <Widget>[if (widget.header != null) widget.header!];
 
           if (snapshot.connectionState != ConnectionState.done) {
-            children.add(const Padding(padding: EdgeInsets.all(32), child: Center(child: CircularProgressIndicator())));
+            children.add(const SkeletonList());
           } else if (snapshot.hasError) {
             final error = snapshot.error;
             children.add(_Notice(icon: Icons.cloud_off, text: error is ApiException ? error.message : 'Gagal memuat data.', action: reload));
@@ -125,6 +125,61 @@ class _Notice extends StatelessWidget {
         Text(text, textAlign: TextAlign.center, style: const TextStyle(color: AppTheme.muted)),
         if (action != null) TextButton(onPressed: action, child: const Text('Coba lagi')),
       ]),
+    );
+  }
+}
+
+/// Kotak abu-abu berdenyut pelan selagi data dimuat (seperti aplikasi bank), menggantikan lingkaran berputar.
+/// Hanya mengubah opacity, ringan untuk HP murah, dan diam bila pengguna mematikan animasi.
+class SkeletonList extends StatefulWidget {
+  const SkeletonList({super.key, this.count = 4});
+
+  final int count;
+
+  @override
+  State<SkeletonList> createState() => _SkeletonListState();
+}
+
+class _SkeletonListState extends State<SkeletonList> with SingleTickerProviderStateMixin {
+  late final AnimationController _pulse = AnimationController(vsync: this, duration: const Duration(milliseconds: 900))..repeat(reverse: true);
+
+  @override
+  void dispose() {
+    _pulse.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final still = MediaQuery.disableAnimationsOf(context);
+    Widget bar(double widthFactor, double height) => FractionallySizedBox(
+          widthFactor: widthFactor,
+          alignment: Alignment.centerLeft,
+          child: Container(height: height, decoration: BoxDecoration(color: const Color(0xFFEDE7DA), borderRadius: BorderRadius.circular(8))),
+        );
+    final cards = Column(children: [
+      for (var i = 0; i < widget.count; i++)
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
+            child: Row(children: [
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  bar(i.isEven ? 0.55 : 0.4, 14),
+                  const SizedBox(height: 10),
+                  bar(i.isEven ? 0.8 : 0.7, 11),
+                ]),
+              ),
+              const SizedBox(width: 16),
+              Container(width: 72, height: 26, decoration: BoxDecoration(color: const Color(0xFFEDE7DA), borderRadius: BorderRadius.circular(99))),
+            ]),
+          ),
+        ),
+    ]);
+
+    return Semantics(
+      label: 'Memuat data',
+      child: still ? cards : FadeTransition(opacity: Tween<double>(begin: 0.45, end: 1).animate(_pulse), child: cards),
     );
   }
 }
