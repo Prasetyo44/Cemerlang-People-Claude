@@ -109,6 +109,8 @@ void main() {
 
     await tester.pumpWidget(CemerlangPeopleApp(session: session));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Absensi Saya'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Absensi Saya'));
     await tester.pumpAndSettle();
 
@@ -147,6 +149,8 @@ void main() {
     final session = await sessionCheckedInToday(mode: 'lapangan', source: 'gps');
 
     await tester.pumpWidget(CemerlangPeopleApp(session: session));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Absen GPS').last);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Absen GPS').last);
     await tester.pumpAndSettle();

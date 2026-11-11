@@ -155,6 +155,25 @@
         .fi-ta-table-stacked-on-mobile .fi-ta-row .fi-ta-col { padding: 0; }
     }
 
+    /* Beranda lebih hidup: kartu "Absen hari ini" gelap bercahaya emas (sama dengan aplikasi HP), kartu sisa cuti kuning emas */
+    .fi-wi-stats-overview-stat-label-ctn > .fi-icon { box-sizing: content-box; padding: .4rem; border-radius: 9999px; background: rgb(242 194 48 / .18); color: #8a6a00; }
+    .fi-wi-stats-overview-stat.cp-stat-dark { position: relative; overflow: hidden; color: #fff;
+        background: radial-gradient(260px 180px at 100% 0%, rgb(242 194 48 / .28), transparent 70%), linear-gradient(160deg, #3a352e 0%, var(--cp-ink) 55%, #141311 100%);
+        box-shadow: 0 22px 40px -22px rgb(36 34 31 / .7); }
+    .cp-stat-dark .fi-wi-stats-overview-stat-label, .cp-stat-dark .fi-wi-stats-overview-stat-value { color: #fff; }
+    .cp-stat-dark .fi-wi-stats-overview-stat-description { color: rgb(255 255 255 / .7); }
+    .cp-stat-dark .fi-wi-stats-overview-stat-description .fi-icon { color: var(--cp-gold); }
+    .cp-stat-dark .fi-wi-stats-overview-stat-label-ctn > .fi-icon { background: rgb(242 194 48 / .2); color: var(--cp-gold); }
+    .fi-wi-stats-overview-stat.cp-stat-gold { background: linear-gradient(150deg, #f6cf4a 0%, var(--cp-gold) 60%, #e5b21c 100%); box-shadow: 0 22px 40px -24px rgb(181 138 12 / .8); }
+    .cp-stat-gold .fi-wi-stats-overview-stat-label, .cp-stat-gold .fi-wi-stats-overview-stat-description { color: rgb(36 34 31 / .72); }
+    .cp-stat-gold .fi-wi-stats-overview-stat-label-ctn > .fi-icon { background: rgb(255 255 255 / .45); color: var(--cp-ink); }
+
+    /* Judul bagian dengan titik emas kecil, menu aktif dengan ikon emas, avatar berbingkai emas */
+    .fi-section-header-heading, .fi-ta-header-heading, .fi-wi-stats-overview > .fi-section-header .fi-section-header-heading { display: inline-flex; align-items: center; gap: .55rem; }
+    .fi-section-header-heading::before, .fi-ta-header-heading::before { content: ''; width: .45rem; height: .45rem; border-radius: 9999px; background: var(--cp-gold); flex-shrink: 0; }
+    .fi-sidebar-item.fi-active > .fi-sidebar-item-btn .fi-icon { color: var(--cp-gold); }
+    .fi-topbar .fi-user-avatar, .fi-topbar .fi-avatar { box-shadow: 0 0 0 2px #fff, 0 0 0 4px rgb(242 194 48 / .55); }
+
     /* Halaman login dua kolom: panel gelap bercahaya emas di kiri, form di kanan */
     .fi-simple-layout:has(.cp-login-hero) { background: radial-gradient(900px 600px at 100% 100%, rgb(242 194 48 / .25), transparent 60%), var(--cp-cream); }
     .cp-login-hero { display: none; }
@@ -283,5 +302,8 @@
         .cp-kpi-rank-value { grid-area: value; }
         .cp-kpi-cards { grid-template-columns: minmax(0, 1fr); }
         .cp-thr-field { min-width: 0; }
+        .fi-grid-col:has(.cp-stat-dark) { grid-column: 1 / -1 !important; }
+        .fi-wi-stats-overview-stat.cp-stat-dark .fi-wi-stats-overview-stat-value { font-size: 2.1rem; line-height: 2.4rem; }
+        .fi-grid-col:has(.cp-stat-dark) ~ .fi-grid-col:last-child:nth-child(4) { grid-column: 1 / -1 !important; }
     }
 </style>

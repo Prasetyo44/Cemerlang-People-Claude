@@ -101,15 +101,25 @@ class _MainShellState extends State<MainShell> {
           index: _index,
           children: [for (var i = 0; i < pages.length; i++) _opened.contains(i) ? pages[i] : const SizedBox.shrink()],
         ),
-        bottomNavigationBar: NavigationBar(
-          selectedIndex: _index,
-          onDestinationSelected: _open,
-          destinations: const [
-            NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home_rounded), label: 'Beranda'),
-            NavigationDestination(icon: Icon(Icons.fingerprint), label: 'Absensi'),
-            NavigationDestination(icon: Icon(Icons.event_note_outlined), selectedIcon: Icon(Icons.event_note), label: 'Pengajuan'),
-            NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: 'Akun'),
-          ],
+        // Menu bawah bersudut membulat dengan bayangan halus, terlihat "mengapung" di atas isi.
+        bottomNavigationBar: DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+            boxShadow: [BoxShadow(color: AppTheme.ink.withValues(alpha: 0.08), blurRadius: 24, offset: const Offset(0, -6))],
+          ),
+          child: ClipRRect(
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+            child: NavigationBar(
+              selectedIndex: _index,
+              onDestinationSelected: _open,
+              destinations: const [
+                NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home_rounded), label: 'Beranda'),
+                NavigationDestination(icon: Icon(Icons.fingerprint), label: 'Absensi'),
+                NavigationDestination(icon: Icon(Icons.event_note_outlined), selectedIcon: Icon(Icons.event_note), label: 'Pengajuan'),
+                NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: 'Akun'),
+              ],
+            ),
+          ),
         ),
       ),
     );
@@ -136,6 +146,7 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   Map<String, dynamic>? _today;
+  List<Map<String, dynamic>> _monthRows = const [];
   int _pendingApprovals = 0;
   int _unreadNotifications = 0;
   List<Map<String, dynamic>> _announcements = const [];
@@ -180,9 +191,13 @@ class _HomeScreenState extends State<HomeScreen> {
     final todayKey = apiDate(DateTime.now());
     try {
       final rows = dataOf(await api.get('attendances', query: {'month': DateFormat('yyyy-MM').format(DateTime.now())}));
-      final today = rows.cast<Map<String, dynamic>>().where((row) => row['work_date'] == todayKey).firstOrNull;
+      final monthRows = rows.cast<Map<String, dynamic>>().toList();
+      final today = monthRows.where((row) => row['work_date'] == todayKey).firstOrNull;
       if (mounted) {
-        setState(() => _today = today ?? const {});
+        setState(() {
+          _today = today ?? const {};
+          _monthRows = monthRows;
+        });
       }
     } on Object {
       if (mounted) {
@@ -229,8 +244,8 @@ class _HomeScreenState extends State<HomeScreen> {
 
     final biodataBadge = const {'belum_diisi', 'perlu_perbaikan'}.contains(employee['biodata_status']) ? 1 : 0;
     // Layanan dikelompokkan supaya mudah dicari; yang paling sering dipakai ada di kelompok pertama.
-    final groups = <(String, List<_Menu>)>[
-      ('Kerja harian', [
+    final groups = <(String, _Accent, List<_Menu>)>[
+      ('Kerja harian', _Accent.gold, [
         _Menu(Icons.fingerprint, session.isFieldEmployee ? 'Absen GPS' : 'Absensi Saya', widget.onOpenAttendance ?? () => _push(const AttendanceScreen())),
         _Menu(Icons.event_note_outlined, 'Cuti / Izin / Sakit', () => _push(const RequestsScreen())),
         _Menu(Icons.task_alt, 'Persetujuan', () => _push(const ApprovalsScreen()), badge: _pendingApprovals),
@@ -240,18 +255,18 @@ class _HomeScreenState extends State<HomeScreen> {
         if (session.canViewTeam) _Menu(Icons.groups_outlined, 'Ringkasan Tim', () => _push(const TeamOverviewScreen())),
         if (session.canViewSales) _Menu(Icons.map_outlined, 'Pantauan Sales', () => _push(const SalesMonitorScreen())),
       ]),
-      ('Gaji & keuangan', [
+      ('Gaji & keuangan', _Accent.green, [
         _Menu(Icons.payments_outlined, 'Slip Gaji', () => _push(const PayslipScreen())),
         _Menu(Icons.receipt_long_outlined, 'Reimburse', () => _push(const ReimbursementScreen())),
         _Menu(Icons.account_balance_wallet_outlined, 'Kasbon', () => _push(const LoanScreen())),
       ]),
-      ('Kantor & barang', [
+      ('Kantor & barang', _Accent.blue, [
         _Menu(Icons.edit_note_outlined, 'Bon ATK', () => _push(const StationeryScreen())),
         _Menu(Icons.inventory_2_outlined, 'Pinjam Inventaris', () => _push(const InventoryLoanScreen())),
         if (session.canUsePurchases) _Menu(Icons.shopping_cart_outlined, 'Purchase', () => _push(const PurchaseScreen())),
         if (session.canUseRepairs) _Menu(Icons.build_outlined, 'Tiket Perbaikan', () => _push(const RepairScreen())),
       ]),
-      ('Data & dokumen saya', [
+      ('Data & dokumen saya', _Accent.rose, [
         _Menu(Icons.badge_outlined, 'Biodata Saya', () => _push(const BiodataScreen()), badge: biodataBadge),
         _Menu(Icons.draw_outlined, 'Kontrak Kerja', () => _push(const ContractScreen()), badge: (employee['contracts_to_sign'] as num?)?.toInt() ?? 0),
         _Menu(Icons.folder_shared_outlined, 'Dokumen & Surat', () => _push(const RecordsScreen())),
@@ -265,8 +280,14 @@ class _HomeScreenState extends State<HomeScreen> {
     return RefreshIndicator(
       onRefresh: _refresh,
       color: AppTheme.ink,
-      child: ListView(padding: const EdgeInsets.only(bottom: 24), children: [
-        FadeSlideIn(child: _Header(employee: employee, unread: _unreadNotifications, onOpenNotifications: () => _push(const NotificationsScreen()))),
+      child: ListView(padding: const EdgeInsets.only(bottom: 28), children: [
+        // Cahaya emas lembut di pojok atas, seperti latar website, supaya Beranda terasa hangat dan tidak datar.
+        DecoratedBox(
+          decoration: const BoxDecoration(
+            gradient: RadialGradient(center: Alignment(1.1, -1.2), radius: 1.3, colors: [Color(0x40F2C230), Color(0x00F2C230)]),
+          ),
+          child: FadeSlideIn(child: _Header(employee: employee, unread: _unreadNotifications, onOpenNotifications: () => _push(const NotificationsScreen()))),
+        ),
         FadeSlideIn(index: 1, child: _TodayCard(today: _today, isFieldEmployee: session.isFieldEmployee, onClock: onClock)),
         FadeSlideIn(
           index: 2,
@@ -294,6 +315,7 @@ class _HomeScreenState extends State<HomeScreen> {
             ]),
           ),
         ),
+        if (_monthRows.isNotEmpty) FadeSlideIn(index: 3, child: _MonthSummary(rows: _monthRows)),
         if (_announcements.isNotEmpty)
           FadeSlideIn(
             index: 3,
@@ -316,11 +338,11 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ]),
           ),
-        for (final (groupIndex, (title, menus)) in groups.indexed)
+        for (final (groupIndex, (title, accent, menus)) in groups.indexed)
           if (menus.isNotEmpty)
             FadeSlideIn(
               index: 4 + groupIndex,
-              child: _MenuGroup(title: title, menus: menus),
+              child: _MenuGroup(title: title, accent: accent, menus: menus),
             ),
       ]),
     );
@@ -406,6 +428,11 @@ class _TodayCard extends StatelessWidget {
         gradient: AppTheme.brandGradient,
         borderRadius: BorderRadius.circular(28),
         boxShadow: [BoxShadow(color: AppTheme.ink.withValues(alpha: 0.22), blurRadius: 30, spreadRadius: -10, offset: const Offset(0, 16))],
+      ),
+      // Cahaya emas tipis di pojok kanan atas, sama seperti panel gelap di halaman login website.
+      foregroundDecoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(28),
+        gradient: const RadialGradient(center: Alignment(1, -1), radius: 0.9, colors: [Color(0x2EF2C230), Color(0x00F2C230)]),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
@@ -515,6 +542,85 @@ class _InfoTile extends StatelessWidget {
   }
 }
 
+/// Warna lembut per kelompok layanan, selaras dengan krem & emas: memudahkan mata menemukan menu.
+class _Accent {
+  const _Accent(this.soft, this.softer, this.icon);
+
+  final Color soft;
+  final Color softer;
+  final Color icon;
+
+  static const gold = _Accent(Color(0xFFFBEBB5), Color(0xFFFDF5DA), Color(0xFF8A6A00));
+  static const green = _Accent(Color(0xFFDDEFD9), Color(0xFFEEF7EC), Color(0xFF2F6B2A));
+  static const blue = _Accent(Color(0xFFDCE6F5), Color(0xFFEEF3FA), Color(0xFF2D4E86));
+  static const rose = _Accent(Color(0xFFF6DED6), Color(0xFFFBEFEB), Color(0xFF9B3B22));
+}
+
+/// Ringkasan absensi bulan berjalan: hadir, terlambat, dan tidak masuk, dengan bilah tipis berwarna.
+class _MonthSummary extends StatelessWidget {
+  const _MonthSummary({required this.rows});
+
+  final List<Map<String, dynamic>> rows;
+
+  @override
+  Widget build(BuildContext context) {
+    int count(Set<String> statuses) => rows.where((row) => statuses.contains(row['status'])).length;
+    final present = count({'hadir', 'terlambat', 'dinas_luar'});
+    final late = count({'terlambat'});
+    final away = count({'alpa', 'cuti', 'izin', 'sakit'});
+    final total = present + away;
+
+    return Container(
+      margin: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+      padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+      decoration: BoxDecoration(color: AppTheme.card, borderRadius: BorderRadius.circular(24), boxShadow: AppTheme.softShadow),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          const Icon(Icons.insights_rounded, size: 18, color: AppTheme.muted),
+          const SizedBox(width: 8),
+          Text('Absensi ${DateFormat('MMMM', 'id_ID').format(DateTime.now())}', style: const TextStyle(fontSize: 13, color: AppTheme.muted)),
+        ]),
+        const SizedBox(height: 10),
+        Row(children: [
+          Expanded(child: _SummaryNumber(value: present, label: 'hari hadir', color: const Color(0xFF2F6B2A))),
+          Expanded(child: _SummaryNumber(value: late, label: 'terlambat', color: AppTheme.goldDeep)),
+          Expanded(child: _SummaryNumber(value: away, label: 'tidak masuk', color: const Color(0xFF9B3B22))),
+        ]),
+        if (total > 0) ...[
+          const SizedBox(height: 12),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(99),
+            child: SizedBox(
+              height: 8,
+              child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                if (present - late > 0) Expanded(flex: present - late, child: const ColoredBox(color: Color(0xFF7BB672))),
+                if (late > 0) Expanded(flex: late, child: const ColoredBox(color: AppTheme.gold)),
+                if (away > 0) Expanded(flex: away, child: const ColoredBox(color: Color(0xFFE59A84))),
+              ]),
+            ),
+          ),
+        ],
+      ]),
+    );
+  }
+}
+
+class _SummaryNumber extends StatelessWidget {
+  const _SummaryNumber({required this.value, required this.label, required this.color});
+
+  final int value;
+  final String label;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text('$value', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w300, letterSpacing: -0.8, color: color, height: 1.1)),
+      Text(label, style: const TextStyle(fontSize: 12, color: AppTheme.muted)),
+    ]);
+  }
+}
+
 class _Menu {
   const _Menu(this.icon, this.label, this.onTap, {this.badge = 0});
 
@@ -526,9 +632,10 @@ class _Menu {
 
 /// Satu kelompok layanan: judul kecil lalu kotak ikon empat kolom di dalam kartu.
 class _MenuGroup extends StatelessWidget {
-  const _MenuGroup({required this.title, required this.menus});
+  const _MenuGroup({required this.title, required this.accent, required this.menus});
 
   final String title;
+  final _Accent accent;
   final List<_Menu> menus;
 
   @override
@@ -536,7 +643,13 @@ class _MenuGroup extends StatelessWidget {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Padding(
         padding: const EdgeInsets.fromLTRB(20, 18, 20, 8),
-        child: Text(title, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
+        child: Row(children: [
+          Container(width: 8, height: 8, decoration: BoxDecoration(color: accent.icon, shape: BoxShape.circle)),
+          const SizedBox(width: 8),
+          Flexible(
+            child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
+          ),
+        ]),
       ),
       Container(
         margin: const EdgeInsets.symmetric(horizontal: 16),
@@ -545,7 +658,7 @@ class _MenuGroup extends StatelessWidget {
         // Lebar tiap ikon = seperempat kartu; tinggi mengikuti isi, jadi label dua baris atau huruf besar tidak terpotong.
         child: LayoutBuilder(
           builder: (context, constraints) => Wrap(children: [
-            for (final menu in menus) SizedBox(width: constraints.maxWidth / 4, child: _MenuButton(menu)),
+            for (final menu in menus) SizedBox(width: constraints.maxWidth / 4, child: _MenuButton(menu, accent: accent)),
           ]),
         ),
       ),
@@ -554,9 +667,10 @@ class _MenuGroup extends StatelessWidget {
 }
 
 class _MenuButton extends StatelessWidget {
-  const _MenuButton(this.menu);
+  const _MenuButton(this.menu, {required this.accent});
 
   final _Menu menu;
+  final _Accent accent;
 
   @override
   Widget build(BuildContext context) {
@@ -571,8 +685,11 @@ class _MenuButton extends StatelessWidget {
             child: Container(
               width: 54,
               height: 54,
-              decoration: BoxDecoration(color: AppTheme.background, borderRadius: BorderRadius.circular(18)),
-              child: Icon(menu.icon, color: AppTheme.ink, size: 25),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [accent.soft, accent.softer]),
+                borderRadius: BorderRadius.circular(18),
+              ),
+              child: Icon(menu.icon, color: accent.icon, size: 25),
             ),
           ),
           const SizedBox(height: 8),
