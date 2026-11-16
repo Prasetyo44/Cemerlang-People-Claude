@@ -840,6 +840,14 @@ class AccountScreen extends StatelessWidget {
             label: const Text('Keluar'),
           ),
         ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 20, 16, 0),
+          child: Text(
+            '© ${DateTime.now().year} $copyrightHolder. Cemerlang People. Hak cipta dilindungi.',
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: AppTheme.muted, fontSize: 12),
+          ),
+        ),
       ]),
     );
   }

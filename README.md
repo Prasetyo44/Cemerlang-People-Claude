@@ -33,3 +33,7 @@ php artisan test --compact
 ```
 
 Angka dan aturan bisnis yang mungkin berubah disimpan di tabel `settings` (`App\Models\Setting`) dan diubah dari panel, bukan ditulis langsung di kode.
+
+## Hak cipta
+
+Hak cipta (c) 2026 Prasetyo Utomo. Seluruh hak dilindungi. Kode ini bukan kode terbuka: dilarang menyalin, mengubah, atau menyebarkan tanpa izin tertulis. Lihat [LICENSE](LICENSE).

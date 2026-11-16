@@ -7,3 +7,6 @@ const String appVersion = String.fromEnvironment('APP_VERSION', defaultValue: '1
 
 /// Boleh mengganti alamat server dari layar login. Hanya untuk APK uji coba; APK resmi dikunci ke [apiBaseUrl].
 const bool allowServerChange = bool.fromEnvironment('ALLOW_SERVER_CHANGE');
+
+/// Pemilik hak cipta aplikasi (lihat LICENSE di repository).
+const String copyrightHolder = 'Prasetyo Utomo';

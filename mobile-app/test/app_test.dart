@@ -104,6 +104,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Ambil foto'), findsOneWidget);
     expect(find.text('Hapus foto'), findsOneWidget);
+
+    await tester.tapAt(const Offset(20, 20));
+    await tester.pumpAndSettle();
+    final copyright = find.textContaining('Prasetyo Utomo. Cemerlang People. Hak cipta dilindungi.');
+    await tester.dragUntilVisible(copyright, find.byType(ListView).last, const Offset(0, -300));
+    expect(copyright, findsOneWidget);
   });
 
   testWidgets('wrong password shows the server message', (tester) async {

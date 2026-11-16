@@ -309,4 +309,14 @@
         .fi-wi-stats-overview-stat.cp-stat-dark .fi-wi-stats-overview-stat-value { font-size: 2.1rem; line-height: 2.4rem; }
         .fi-grid-col:has(.cp-stat-dark) ~ .fi-grid-col:last-child:nth-child(4) { grid-column: 1 / -1 !important; }
     }
+
+/* Catatan hak cipta di bawah halaman panel dan halaman login. */
+.cp-copyright {
+    margin: 0;
+    padding: 1.25rem 1rem 1.5rem;
+    text-align: center;
+    font-size: 0.75rem;
+    color: #8a8477;
+    letter-spacing: 0.01em;
+}
 </style>
