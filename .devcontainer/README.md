@@ -1,11 +1,11 @@
-# Server uji coba Cemerlang People (GitHub Codespaces)
+# Server uji coba Ichiban HRIS (GitHub Codespaces)
 
 Server ini hanya untuk mencoba. Isinya data contoh, bukan data karyawan asli. Jangan memasukkan data asli ke sini.
 
 ## Membuka web
 
 1. Tunggu sampai terminal di bawah selesai (sekitar 5 menit untuk pertama kali).
-2. Buka tab **PORTS** di bagian bawah, cari port **8000 (Cemerlang People)**, lalu klik ikon bola dunia untuk membuka web.
+2. Buka tab **PORTS** di bagian bawah, cari port **8000 (Ichiban HRIS)**, lalu klik ikon bola dunia untuk membuka web.
 3. Login memakai salah satu akun di bawah. Kata sandi semua akun: `password`.
 
 | Peran | Email | NIK (untuk aplikasi HP) |
@@ -76,4 +76,4 @@ Codespace berhenti sendiri bila tidak dipakai 30 menit. Buka lagi dari github.co
 
 ## Bila web tidak terbuka (error 502)
 
-Artinya server web belum menyala. Jalankan di terminal: `bash .devcontainer/jalankan.sh`, tunggu sampai muncul "Cemerlang People sudah berjalan di port 8000", lalu muat ulang halaman web.
+Artinya server web belum menyala. Jalankan di terminal: `bash .devcontainer/jalankan.sh`, tunggu sampai muncul "Ichiban HRIS sudah berjalan di port 8000", lalu muat ulang halaman web.

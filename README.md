@@ -1,4 +1,4 @@
-# Cemerlang People
+# Ichiban HRIS
 
 Aplikasi HRIS PT Ichiban: absensi (mesin kantor & GPS lapangan), cuti/izin, lembur, reimbursement, kunjungan customer, payroll + file KlikBCA, dan modul pendukung (inventaris, ATK, e-tiket, purchase, kinerja, rekrutmen, security pihak ketiga).
 
@@ -33,3 +33,7 @@ php artisan test --compact
 ```
 
 Angka dan aturan bisnis yang mungkin berubah disimpan di tabel `settings` (`App\Models\Setting`) dan diubah dari panel, bukan ditulis langsung di kode.
+
+## Hak cipta
+
+Hak cipta (c) 2026 Prasetyo Utomo. Seluruh hak dilindungi. Kode ini bukan kode terbuka: dilarang menyalin, mengubah, atau menyebarkan tanpa izin tertulis. Lihat [LICENSE](LICENSE).

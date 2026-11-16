@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
+import 'core/config.dart';
 import 'core/session.dart';
 import 'core/theme.dart';
 import 'screens/biodata_screen.dart';
@@ -34,7 +35,7 @@ class CemerlangPeopleApp extends StatelessWidget {
     return SessionScope(
       session: session,
       child: MaterialApp(
-        title: 'Cemerlang People',
+        title: brandName,
         debugShowCheckedModeBanner: false,
         theme: AppTheme.light(),
         locale: const Locale('id', 'ID'),

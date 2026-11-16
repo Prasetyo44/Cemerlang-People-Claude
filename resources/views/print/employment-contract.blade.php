@@ -63,7 +63,7 @@
 
     @if ($contract->company_signed_at)
         <div class="trail">
-            <strong>Jejak tanda tangan elektronik (Cemerlang People)</strong>
+            <strong>Jejak tanda tangan elektronik ({{ config('app.brand_name') }})</strong>
             <table>
                 <tr><td>Perusahaan</td><td>{{ $contract->company_signer_name }} · {{ $time($contract->company_signed_at) }} · IP {{ $contract->company_signed_ip ?? '-' }}</td></tr>
                 <tr><td>Karyawan</td><td>{{ $contract->employee_signed_at ? $contract->employee->name.' · '.$time($contract->employee_signed_at).' · IP '.($contract->employee_signed_ip ?? '-').' · '.($contract->employee_signed_device ?? '-') : 'Belum ditandatangani' }}</td></tr>

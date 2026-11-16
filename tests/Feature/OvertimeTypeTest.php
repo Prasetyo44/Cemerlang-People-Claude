@@ -10,7 +10,7 @@ use App\Enums\OvertimeTiming;
 use App\Enums\PositionLevel;
 use App\Exceptions\BusinessRuleException;
 use App\Filament\Pages\OvertimeSettings;
-use App\Filament\Resources\OvertimeRequests\Pages\ListOvertimeRequests;
+use App\Filament\Resources\OvertimeRequests\Pages\CreateOvertimeRequest;
 use App\Filament\Resources\OvertimeTypes\Pages\ManageOvertimeTypes;
 use App\Models\Attendance;
 use App\Models\Department;
@@ -144,12 +144,13 @@ class OvertimeTypeTest extends TestCase
 
         $this->actingAs($this->head->user)->get('/jenis-lembur')->assertForbidden();
 
-        Livewire::actingAs($this->head->user)->test(ListOvertimeRequests::class)
-            ->callAction('submitOvertime', [
+        Livewire::actingAs($this->head->user)->test(CreateOvertimeRequest::class)
+            ->fillForm([
                 'overtime_type_id' => $spray->id, 'work_date' => '2026-11-04', 'timing' => OvertimeTiming::AfterShift->value, 'break_minutes' => 0,
                 'start_time' => '17:00', 'end_time' => '20:00', 'location' => 'Ruang spray', 'work_description' => 'Spray drum', 'participant_ids' => [$this->operator->id],
             ])
-            ->assertHasNoActionErrors();
+            ->call('submit')
+            ->assertHasNoFormErrors();
 
         $this->assertSame($spray->id, OvertimeRequest::query()->sole()->overtime_type_id);
 

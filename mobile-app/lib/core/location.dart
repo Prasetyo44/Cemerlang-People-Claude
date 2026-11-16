@@ -31,7 +31,7 @@ class LocationService {
     }
     if (permission == LocationPermission.deniedForever) {
       await Geolocator.openAppSettings();
-      throw ApiException('Izin lokasi diblokir. Buka Pengaturan > Aplikasi > Cemerlang People > Izin > Lokasi.');
+      throw ApiException('Izin lokasi diblokir. Buka Pengaturan > Aplikasi > Ichiban HRIS > Izin > Lokasi.');
     }
 
     final settings = defaultTargetPlatform == TargetPlatform.android

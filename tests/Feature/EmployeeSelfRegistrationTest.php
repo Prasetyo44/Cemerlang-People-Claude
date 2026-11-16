@@ -92,6 +92,18 @@ class EmployeeSelfRegistrationTest extends TestCase
         $this->postJson(route('api.v1.auth.register'), [...$data, 'nik' => $taken->nik])->assertUnprocessable();
     }
 
+    public function test_login_and_register_pages_link_to_each_other_clearly(): void
+    {
+        $this->get(route('filament.admin.auth.login'))->assertOk()
+            ->assertSee('Daftar akun baru')
+            ->assertSee(route('filament.admin.auth.register'), false)
+            ->assertDontSee('buat akun baru');
+
+        $this->get(route('filament.admin.auth.register'))->assertOk()
+            ->assertSee('Sudah punya akun? Masuk')
+            ->assertSee(route('filament.admin.auth.login'), false);
+    }
+
     public function test_employee_registers_on_the_website_logs_in_with_nik_and_is_held_on_the_biodata_page(): void
     {
         Livewire::test(Register::class)

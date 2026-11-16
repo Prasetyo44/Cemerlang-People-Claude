@@ -2,7 +2,7 @@ CEMERLANG PEOPLE - PENGHUBUNG MESIN MAGIC FIFACE 2.0
 
 Program kecil ini dipasang di satu komputer Windows kantor yang satu jaringan
 LAN dengan mesin absensi. Setiap 3 menit ia membaca log scan dari mesin lalu
-mengirimnya ke Cemerlang People. Program HANYA MEMBACA: tidak menghapus log,
+mengirimnya ke Ichiban HRIS. Program HANYA MEMBACA: tidak menghapus log,
 tidak mengubah pengguna, jam, atau setelan mesin.
 
 PERSIAPAN (SEKALI SAJA)
@@ -10,7 +10,7 @@ PERSIAPAN (SEKALI SAJA)
    internet. Tidak perlu membuka port router.
 2. Pasang Python 3.10 atau lebih baru dari https://www.python.org/downloads/windows/
    Pilih "Customize installation" lalu centang "Install for all users".
-3. Masuk Cemerlang People sebagai Tim IT > Sistem > Mesin Absensi.
+3. Masuk Ichiban HRIS sebagai Tim IT > Sistem > Mesin Absensi.
    Daftarkan mesin: cabang, nama, nomor seri (lihat di menu info mesin) dan IP LAN.
 4. Klik "Unduh config.json" pada baris mesin. Letakkan file itu di folder ini,
    bersebelahan dengan Pasang.cmd. File ini berisi kunci rahasia: jangan kirim

@@ -76,6 +76,6 @@
             Kesehatan {{ $rupiah($line->bpjs_health_company) }} · JHT {{ $rupiah($line->bpjs_jht_company) }} · JP {{ $rupiah($line->bpjs_jp_company) }} · JKK {{ $rupiah($line->bpjs_jkk_company) }} · JKM {{ $rupiah($line->bpjs_jkm_company) }}</p>
     @endif
 
-    <p class="footer">Dicetak {{ now()->translatedFormat('d F Y H:i') }} oleh {{ $printedBy }} dari Cemerlang People. Rahasia, hanya untuk karyawan yang bersangkutan.</p>
+    <p class="footer">Dicetak {{ now()->translatedFormat('d F Y H:i') }} oleh {{ $printedBy }} dari {{ config('app.brand_name') }}. Rahasia, hanya untuk karyawan yang bersangkutan.</p>
 </body>
 </html>

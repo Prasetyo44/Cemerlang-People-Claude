@@ -81,6 +81,8 @@ class ApprovalInbox extends Page implements HasTable
             ->query(fn (): Builder => self::pendingStepsFor(auth()->user())->with(['approvable', 'requester.department']))
             ->defaultSort('created_at')
             ->emptyStateHeading('Tidak ada yang menunggu persetujuan Anda')
+            ->emptyStateDescription('Semua pengajuan sudah diproses. Pengajuan baru akan muncul di sini dan dikirim ke notifikasi.')
+            ->emptyStateIcon(Heroicon::OutlinedCheckBadge)
             ->columns([
                 TextColumn::make('approvable.code')->label('Nomor'),
                 TextColumn::make('requester.name')->label('Pemohon')

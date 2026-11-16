@@ -7,6 +7,7 @@ use App\Enums\OvertimeResult;
 use App\Enums\OvertimeTiming;
 use App\Enums\PositionLevel;
 use App\Enums\RequestStatus;
+use App\Filament\Resources\OvertimeRequests\OvertimeRequestResource;
 use App\Models\Employee;
 use App\Models\OvertimeParticipant;
 use App\Models\OvertimeRequest;
@@ -21,6 +22,7 @@ use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\TimePicker;
 use Filament\Notifications\Notification;
+use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Support\Icons\Heroicon;
@@ -30,68 +32,86 @@ use Filament\Support\Icons\Heroicon;
  */
 class OvertimeActions
 {
+    /**
+     * Tombol yang membuka halaman pengajuan SPL (dulu jendela kecil).
+     */
     public static function submit(): Action
     {
         return Action::make('submitOvertime')
             ->label('Ajukan SPL')
             ->icon(Heroicon::OutlinedPlus)
             ->visible(fn (): bool => self::canSubmit(auth()->user()))
-            ->modalWidth('3xl')
-            ->schema([
-                Select::make('requester_employee_id')->label('Pemohon (kepala bagian atau admin)')
-                    ->visible(fn (): bool => auth()->user()->isHrd())
-                    ->options(fn (): array => Employee::query()->where('is_active', true)
-                        ->whereHas('position', fn ($query) => $query->where(fn ($inner) => $inner->where('level', '>=', PositionLevel::Kepala->value)->orWhere('can_submit_overtime', true)))
-                        ->orderBy('name')->get()
-                        ->mapWithKeys(fn (Employee $employee): array => [$employee->id => "{$employee->name} ({$employee->nik})"])->all())
-                    ->default(fn (): ?int => auth()->user()->employee?->id)
-                    ->searchable()
-                    ->live()
-                    ->required(),
-                Grid::make(3)->schema([
-                    DatePicker::make('work_date')->label('Tanggal kerja')->required()->minDate(today())->default(today()),
-                    Select::make('overtime_type_id')->label('Jenis lembur')
-                        ->options(fn (): array => OvertimeType::query()->where('is_active', true)->orderByDesc('is_default')->orderBy('name')->pluck('name', 'id')->all())
-                        ->default(fn (): ?int => OvertimeType::default()?->id)
-                        ->helperText(fn (Get $get): ?string => OvertimeType::find($get('overtime_type_id'))?->summary())
-                        ->live()
-                        ->required(fn (): bool => OvertimeType::query()->where('is_active', true)->exists()),
-                    Select::make('timing')->label('Waktu lembur')->options(OvertimeTiming::class)->default(OvertimeTiming::AfterShift)->required()
-                        ->helperText('Sabtu, Minggu, dan libur nasional pilih "Hari libur".'),
-                    TextInput::make('break_minutes')->label('Istirahat (menit)')->numeric()->minValue(0)->default(0)->required(),
-                    TimePicker::make('start_time')->label('Jam mulai')->seconds(false)->required(),
-                    TimePicker::make('end_time')->label('Jam selesai')->seconds(false)->required()
-                        ->helperText('Lebih awal dari jam mulai berarti selesai besok.'),
-                    TextInput::make('location')->label('Lokasi')->required()->maxLength(255),
-                ]),
-                Textarea::make('work_description')->label('Pekerjaan yang dilemburkan')->required()->maxLength(2000),
-                Select::make('participant_ids')->label('Karyawan yang lembur')
-                    ->multiple()
-                    ->searchable()
-                    ->options(fn (Get $get, OvertimeService $service): array => ($requester = self::requester($get('requester_employee_id')))
-                        ? $service->eligibleParticipants($requester, auth()->user())
-                            ->mapWithKeys(fn (Employee $employee): array => [$employee->id => "{$employee->name} ({$employee->nik}) · {$employee->department?->name}"])->all()
-                        : [])
-                    ->helperText('Hanya karyawan aktif yang punya shift, satu departemen dengan pemohon, dan di bawah jenjang Manager.')
-                    ->required(),
-            ])
-            ->action(function (array $data, OvertimeService $service): void {
-                $request = $service->submit(
-                    self::requester($data['requester_employee_id'] ?? null) ?? abort(403, 'Akun ini belum terhubung ke data karyawan.'),
-                    auth()->user(),
-                    CarbonImmutable::parse($data['work_date']),
-                    OvertimeTiming::from($data['timing'] instanceof OvertimeTiming ? $data['timing']->value : $data['timing']),
-                    $data['start_time'],
-                    $data['end_time'],
-                    (int) $data['break_minutes'],
-                    $data['work_description'],
-                    $data['location'],
-                    array_map('intval', $data['participant_ids']),
-                    filled($data['overtime_type_id'] ?? null) ? OvertimeType::findOrFail($data['overtime_type_id']) : null,
-                );
+            ->url(fn (): string => OvertimeRequestResource::getUrl('create'));
+    }
 
-                Notification::make()->title("SPL {$request->code} terkirim untuk {$request->participants()->count()} karyawan")->success()->send();
-            });
+    /**
+     * @return array<int, Component>
+     */
+    public static function submitFields(): array
+    {
+        return [
+            Select::make('requester_employee_id')->label('Pemohon (kepala bagian atau admin)')
+                ->visible(fn (): bool => auth()->user()->isHrd())
+                ->options(fn (): array => Employee::query()->where('is_active', true)
+                    ->whereHas('position', fn ($query) => $query->where(fn ($inner) => $inner->where('level', '>=', PositionLevel::Kepala->value)->orWhere('can_submit_overtime', true)))
+                    ->orderBy('name')->get()
+                    ->mapWithKeys(fn (Employee $employee): array => [$employee->id => "{$employee->name} ({$employee->nik})"])->all())
+                ->default(fn (): ?int => auth()->user()->employee?->id)
+                ->searchable()
+                ->live()
+                ->required(),
+            Grid::make(3)->schema([
+                DatePicker::make('work_date')->label('Tanggal kerja')->native(false)->displayFormat('d M Y')->required()->minDate(today())->default(today()),
+                Select::make('overtime_type_id')->label('Jenis lembur')
+                    ->options(fn (): array => OvertimeType::query()->where('is_active', true)->orderByDesc('is_default')->orderBy('name')->pluck('name', 'id')->all())
+                    ->default(fn (): ?int => OvertimeType::default()?->id)
+                    ->helperText(fn (Get $get): ?string => OvertimeType::find($get('overtime_type_id'))?->summary())
+                    ->live()
+                    ->required(fn (): bool => OvertimeType::query()->where('is_active', true)->exists()),
+                Select::make('timing')->label('Waktu lembur')->options(OvertimeTiming::class)->default(OvertimeTiming::AfterShift)->required()
+                    ->helperText('Sabtu, Minggu, dan libur nasional pilih "Hari libur".'),
+                TextInput::make('break_minutes')->label('Istirahat (menit)')->numeric()->minValue(0)->default(0)->required()->live(onBlur: true),
+                TimePicker::make('start_time')->label('Jam mulai')->seconds(false)->required()->live(),
+                TimePicker::make('end_time')->label('Jam selesai')->seconds(false)->required()->live()
+                    ->helperText('Lebih awal dari jam mulai berarti selesai besok.'),
+                TextInput::make('location')->label('Lokasi')->placeholder('Misalnya: Gudang bahan baku')->required()->maxLength(255)->columnSpanFull(),
+            ]),
+            Textarea::make('work_description')->label('Pekerjaan yang dilemburkan')->required()->maxLength(2000)->rows(3),
+            Select::make('participant_ids')->label('Karyawan yang lembur')
+                ->multiple()
+                ->searchable()
+                ->options(fn (Get $get, OvertimeService $service): array => ($requester = self::requester($get('requester_employee_id')))
+                    ? $service->eligibleParticipants($requester, auth()->user())
+                        ->mapWithKeys(fn (Employee $employee): array => [$employee->id => "{$employee->name} ({$employee->nik}) · {$employee->department?->name}"])->all()
+                    : [])
+                ->helperText('Hanya karyawan aktif yang punya shift, satu departemen dengan pemohon, dan di bawah jenjang Manager.')
+                ->live()
+                ->required(),
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    public static function submitFromData(array $data, OvertimeService $service): OvertimeRequest
+    {
+        $request = $service->submit(
+            self::requester($data['requester_employee_id'] ?? null) ?? abort(403, 'Akun ini belum terhubung ke data karyawan.'),
+            auth()->user(),
+            CarbonImmutable::parse($data['work_date']),
+            OvertimeTiming::from($data['timing'] instanceof OvertimeTiming ? $data['timing']->value : $data['timing']),
+            $data['start_time'],
+            $data['end_time'],
+            (int) $data['break_minutes'],
+            $data['work_description'],
+            $data['location'],
+            array_map('intval', $data['participant_ids']),
+            filled($data['overtime_type_id'] ?? null) ? OvertimeType::findOrFail($data['overtime_type_id']) : null,
+        );
+
+        Notification::make()->title("SPL {$request->code} terkirim untuk {$request->participants()->count()} karyawan")->success()->send();
+
+        return $request;
     }
 
     public static function recordResult(): Action

@@ -153,7 +153,7 @@ class BackupService
     private function readme(string $databaseName): string
     {
         return implode("\n", [
-            'Cadangan data Cemerlang People, dibuat '.CarbonImmutable::now()->translatedFormat('j F Y H:i').' WIB.',
+            'Cadangan data '.config('app.brand_name').', dibuat '.CarbonImmutable::now()->translatedFormat('j F Y H:i').' WIB.',
             '',
             "- {$databaseName}: seluruh isi database (karyawan, absensi, pengajuan, gaji, dll).",
             '- file/private: lampiran, foto SKD, foto kunjungan, dokumen.',

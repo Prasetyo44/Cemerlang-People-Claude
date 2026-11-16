@@ -1,10 +1,16 @@
 {
     "$schema": "https://getcomposer.org/schema.json",
-    "name": "laravel/laravel",
+    "name": "prasetyo44/cemerlang-people",
     "type": "project",
-    "description": "The skeleton application for the Laravel framework.",
-    "keywords": ["laravel", "framework"],
-    "license": "MIT",
+    "description": "Ichiban HRIS - aplikasi HRIS. Hak cipta (c) 2026 Prasetyo Utomo.",
+    "keywords": ["hris"],
+    "license": "proprietary",
+    "authors": [
+        {
+            "name": "Prasetyo Utomo",
+            "role": "Pemilik hak cipta"
+        }
+    ],
     "require": {
         "php": "^8.3",
         "filament/filament": "^5.11",

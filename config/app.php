@@ -17,6 +17,24 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Pemilik hak cipta
+    |--------------------------------------------------------------------------
+    |
+    | Pencipta dan pemilik kode aplikasi ini (lihat file LICENSE). Sengaja tidak
+    | diambil dari .env atau halaman pengaturan supaya tidak bisa diubah dari server.
+    |
+    */
+
+    'copyright_holder' => 'Prasetyo Utomo',
+
+    /*
+    | Nama merek aplikasi yang tampil di web, cetakan, dan email.
+    */
+
+    'brand_name' => 'Ichiban HRIS',
+
+    /*
+    |--------------------------------------------------------------------------
     | Application Environment
     |--------------------------------------------------------------------------
     |

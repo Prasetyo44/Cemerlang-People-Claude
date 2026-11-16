@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\EmployeeRequests;
 
+use App\Filament\Resources\EmployeeRequests\Pages\CreateEmployeeRequest;
 use App\Filament\Resources\EmployeeRequests\Pages\ListEmployeeRequests;
 use App\Filament\Resources\EmployeeRequests\Pages\ViewEmployeeRequest;
 use App\Filament\Resources\EmployeeRequests\Schemas\EmployeeRequestInfolist;
@@ -47,6 +48,7 @@ class EmployeeRequestResource extends Resource
     {
         return [
             'index' => ListEmployeeRequests::route('/'),
+            'create' => CreateEmployeeRequest::route('/ajukan'),
             'view' => ViewEmployeeRequest::route('/{record}'),
         ];
     }

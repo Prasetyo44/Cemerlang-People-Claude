@@ -41,6 +41,19 @@ class AdminPanelTest extends TestCase
         $this->get('/')->assertRedirect(route('filament.admin.auth.login'));
     }
 
+    public function test_login_page_and_panel_show_the_copyright_owner(): void
+    {
+        $this->get(route('filament.admin.auth.login'))->assertOk()->assertSee('Prasetyo Utomo. Ichiban HRIS. Hak cipta dilindungi.');
+
+        $user = User::factory()->create();
+        $user->assignRole(User::ROLE_HRD);
+        $this->actingAs($user)->get('/')->assertOk()
+            ->assertSee('Prasetyo Utomo. Ichiban HRIS. Hak cipta dilindungi.')
+            ->assertSee('images/ichiban-logo.png', false)
+            ->assertSee('favicon.png', false)
+            ->assertDontSee('Cemerlang People');
+    }
+
     public function test_it_team_can_open_every_main_page(): void
     {
         $this->actingAs($this->userWithRole(User::ROLE_SUPER_ADMIN));
@@ -155,6 +168,23 @@ class AdminPanelTest extends TestCase
         $this->assertFalse($machine->refresh()->acceptsApiKey($oldKey), 'Kunci lama tidak berlaku lagi.');
         $this->assertSame(route('api.v1.machine.logs'), $config['api_url']);
         $this->assertSame('BRM9174960808', $config['expected_serial']);
+    }
+
+    public function test_tables_stack_into_cards_on_phone_screens(): void
+    {
+        $this->actingAs($this->userWithRole(User::ROLE_SUPER_ADMIN));
+
+        $this->get(AttendanceResource::getUrl('index'))->assertOk()->assertSee('fi-ta-table-stacked-on-mobile', false);
+        $this->get(EmployeeRequestResource::getUrl('index'))->assertOk()->assertSee('fi-ta-table-stacked-on-mobile', false);
+    }
+
+    public function test_empty_approval_inbox_shows_a_friendly_message(): void
+    {
+        $this->actingAs($this->userWithRole(User::ROLE_SUPER_ADMIN));
+
+        Livewire::test(ApprovalInbox::class)
+            ->assertSee('Tidak ada yang menunggu persetujuan Anda')
+            ->assertSee('Semua pengajuan sudah diproses.');
     }
 
     private function userWithRole(string $role): User

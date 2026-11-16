@@ -114,7 +114,7 @@ class _DocumentViewState extends State<_DocumentView> {
             },
           )
         else
-          const Text('File PDF bisa dibuka dari website Cemerlang People (menu Dokumen di profil Anda).', style: TextStyle(color: AppTheme.muted)),
+          const Text('File PDF bisa dibuka dari website Ichiban HRIS (menu Dokumen di profil Anda).', style: TextStyle(color: AppTheme.muted)),
       ]),
     );
   }

@@ -4,10 +4,12 @@ namespace App\Filament\Pages\Auth;
 
 use App\Exceptions\BusinessRuleException;
 use App\Services\EmployeeBiodataService;
+use Filament\Actions\Action;
 use Filament\Auth\Pages\Register as BaseRegister;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Text;
 use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Validation\ValidationException;
@@ -39,6 +41,25 @@ class Register extends BaseRegister
             $this->getPasswordConfirmationFormComponent(),
             Text::make('Setelah daftar Anda bisa masuk dengan NIK dan kata sandi ini, di web maupun aplikasi HP.'),
         ]);
+    }
+
+    /**
+     * Tombol Buat akun, lalu tombol kembali ke halaman masuk yang jelas terlihat.
+     *
+     * @return array<Action>
+     */
+    protected function getFormActions(): array
+    {
+        return [
+            ...parent::getFormActions(),
+            Action::make('backToLogin')
+                ->label('Sudah punya akun? Masuk')
+                ->icon(Heroicon::OutlinedArrowLeft)
+                ->color('gray')
+                ->outlined()
+                ->extraAttributes(['class' => 'cp-back-to-login'])
+                ->url(fn (): string => filament()->getLoginUrl()),
+        ];
     }
 
     /**

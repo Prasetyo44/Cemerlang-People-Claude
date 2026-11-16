@@ -62,7 +62,8 @@ class MyOverviewStats extends StatsOverviewWidget
                 ->description($shift)
                 ->descriptionIcon(Heroicon::OutlinedClock)
                 ->color($away ? 'info' : 'gray')
-                ->icon(Heroicon::OutlinedFingerPrint);
+                ->icon(Heroicon::OutlinedFingerPrint)
+                ->extraAttributes(['class' => 'cp-stat-dark']);
         }
 
         return Stat::make('Absen hari ini', 'Masuk '.$today->check_in_at->format('H:i'))
@@ -70,6 +71,7 @@ class MyOverviewStats extends StatsOverviewWidget
             ->descriptionIcon($today->status === AttendanceStatus::Late ? Heroicon::OutlinedExclamationTriangle : Heroicon::OutlinedCheckCircle)
             ->color($today->status === AttendanceStatus::Late ? 'warning' : 'success')
             ->icon(Heroicon::OutlinedFingerPrint)
+            ->extraAttributes(['class' => 'cp-stat-dark'])
             ->url(AttendanceResource::getUrl('index'));
     }
 
@@ -86,7 +88,8 @@ class MyOverviewStats extends StatsOverviewWidget
         return Stat::make('Sisa cuti '.now()->year, self::days($remaining).' hari')
             ->description('Terpakai '.self::days($balance->used_days).' dari '.self::days($balance->entitled_days + $balance->carried_over_days).' hari')
             ->color($remaining <= 2 ? 'warning' : 'primary')
-            ->icon(Heroicon::OutlinedCalendarDays);
+            ->icon(Heroicon::OutlinedCalendarDays)
+            ->extraAttributes(['class' => 'cp-stat-gold']);
     }
 
     private function monthStat(Employee $employee): Stat

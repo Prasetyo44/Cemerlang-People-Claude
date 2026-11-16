@@ -1,0 +1,31 @@
+Hak Cipta (c) 2026 Prasetyo Utomo. Seluruh hak dilindungi.
+
+Perangkat lunak "Ichiban HRIS" (sebelumnya bernama "Cemerlang People") ini, termasuk kode sumber web, aplikasi Android,
+skrip server, desain tampilan, dan dokumentasinya, adalah ciptaan dan milik
+Prasetyo Utomo.
+
+Tanpa izin tertulis dari Prasetyo Utomo, siapa pun dilarang:
+- menyalin, mengubah, menggabungkan, menerbitkan, menyebarkan, menjual,
+  atau memberikan sublisensi atas kode sumber ini, sebagian maupun seluruhnya;
+- membongkar, mengambil, atau menyalin file aplikasi dari server tempat
+  aplikasi ini dipasang untuk tujuan apa pun selain menjalankannya.
+
+Pihak yang diizinkan memakai aplikasi ini hanya mendapat hak pakai sesuai
+perjanjian tertulis dengan Prasetyo Utomo. Hak pakai tersebut tidak
+memindahkan kepemilikan atau hak cipta atas kode sumber.
+
+Data yang dimasukkan pengguna ke aplikasi (misalnya data karyawan) tetap
+milik pihak yang memasukkannya, sesuai perjanjian yang berlaku.
+
+---
+
+Copyright (c) 2026 Prasetyo Utomo. All rights reserved.
+
+This software is proprietary. No part of it may be copied, modified,
+distributed, sold, or sublicensed without the prior written permission of
+Prasetyo Utomo. Use is permitted only under a written agreement with the
+copyright holder, which grants a right of use and does not transfer
+ownership.
+
+Third-party open-source components used by this software (for example
+Laravel, Filament, and Flutter packages) remain under their own licenses.

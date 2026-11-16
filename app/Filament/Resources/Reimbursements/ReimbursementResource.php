@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Reimbursements;
 
+use App\Filament\Resources\Reimbursements\Pages\CreateReimbursement;
 use App\Filament\Resources\Reimbursements\Pages\ListReimbursements;
 use App\Filament\Resources\Reimbursements\Pages\ViewReimbursement;
 use App\Filament\Resources\Reimbursements\Schemas\ReimbursementInfolist;
@@ -48,6 +49,7 @@ class ReimbursementResource extends Resource
     {
         return [
             'index' => ListReimbursements::route('/'),
+            'create' => CreateReimbursement::route('/ajukan'),
             'view' => ViewReimbursement::route('/{record}'),
         ];
     }

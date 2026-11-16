@@ -1,4 +1,4 @@
-# Aplikasi Android Cemerlang People
+# Aplikasi Android Ichiban HRIS
 
 Aplikasi karyawan (Flutter) yang terhubung ke API HRIS (`/api/v1`). Fitur:
 

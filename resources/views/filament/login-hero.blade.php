@@ -1,8 +1,8 @@
 <aside class="cp-login-hero">
     <div class="cp-login-hero-inner">
         <div class="cp-login-hero-brand">
-            <x-logo-mark class="cp-login-hero-mark" />
-            <span>Cemerlang People</span>
+            <img src="{{ asset('images/ichiban-logo-white.png') }}" alt="Ichiban" class="cp-login-hero-logo" width="2004" height="609">
+            <span class="cp-brand-hris">HRIS</span>
         </div>
 
         <div>

@@ -3,6 +3,7 @@
 namespace App\Providers\Filament;
 
 use App\Filament\AvatarProviders\InitialsAvatarProvider;
+use App\Filament\Pages\Auth\EditProfile;
 use App\Filament\Pages\Auth\Login;
 use App\Filament\Pages\Auth\Register;
 use App\Filament\Pages\MyBiodata;
@@ -26,6 +27,8 @@ use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
 use Filament\Support\Enums\Width;
+use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Table;
 use Filament\View\PanelsRenderHook;
 use Illuminate\Contracts\View\View;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
@@ -51,6 +54,18 @@ class AdminPanelProvider extends PanelProvider
         return array_map(fn (array $shade): string => "oklch({$shade[0]} {$shade[1]} 75)", $shades);
     }
 
+    /**
+     * Di layar HP semua tabel tampil bertumpuk (satu kartu per baris, kolom ke bawah),
+     * supaya status, jam, dan tombol tidak tersembunyi di sisi kanan yang harus digeser.
+     * Tabel kosong memakai ikon kotak masuk (bukan tanda silang yang terkesan error).
+     */
+    public function boot(): void
+    {
+        Table::configureUsing(fn (Table $table): Table => $table
+            ->stackedOnMobile()
+            ->emptyStateIcon(Heroicon::OutlinedInbox));
+    }
+
     public function panel(Panel $panel): Panel
     {
         return $panel
@@ -60,12 +75,12 @@ class AdminPanelProvider extends PanelProvider
             ->login(Login::class)
             ->registration(Register::class)
             ->passwordReset()
-            ->profile(isSimple: false)
-            ->multiFactorAuthentication([AppAuthentication::make()->recoverable()->brandName('Cemerlang People')])
-            ->brandName('Cemerlang People')
+            ->profile(EditProfile::class, isSimple: false)
+            ->multiFactorAuthentication([AppAuthentication::make()->recoverable()->brandName(config('app.brand_name'))])
+            ->brandName(config('app.brand_name'))
             ->brandLogo(fn (): View => view('filament.brand-logo'))
             ->brandLogoHeight('2.25rem')
-            ->favicon(asset('favicon.svg'))
+            ->favicon(asset('favicon.png'))
             ->font('Outfit')
             ->maxContentWidth(Width::Full)
             ->sidebarWidth('17rem')
@@ -82,6 +97,7 @@ class AdminPanelProvider extends PanelProvider
             ->databaseNotificationsPolling('60s')
             ->sidebarCollapsibleOnDesktop()
             ->renderHook(PanelsRenderHook::HEAD_END, fn (): View => view('filament.theme-styles'))
+            ->renderHook(PanelsRenderHook::FOOTER, fn (): View => view('filament.copyright'))
             ->renderHook(PanelsRenderHook::SIMPLE_LAYOUT_START, fn (): View => view('filament.login-hero'), scopes: [Login::class, Register::class])
             ->navigationGroups([
                 NavigationGroup::make('Pengajuan'),

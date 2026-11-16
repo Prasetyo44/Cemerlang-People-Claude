@@ -5,7 +5,7 @@
      * Animasi hanya memakai opacity/transform (ringan untuk HP lama) dan dimatikan bila pengguna memilih "kurangi gerakan".
      */
     :root {
-        --cp-brand: #8a1538;
+        --cp-brand: #ae2a24;
         --cp-gold: #f2c230;
         --cp-gold-soft: #fbe7a1;
         --cp-ink: #24221f;
@@ -30,9 +30,8 @@
 
     /* Logo */
     .cp-brand { display: flex; align-items: center; gap: .625rem; }
-    .cp-brand-mark { width: 2.1rem; height: 2.1rem; flex-shrink: 0; filter: drop-shadow(0 2px 6px rgb(36 34 31 / .18)); }
-    .cp-brand-text { font-size: 1.15rem; font-weight: 500; letter-spacing: -.02em; line-height: 1; color: var(--cp-ink); }
-    .cp-brand-accent { color: #b58a0c; margin-left: .25rem; }
+    .cp-brand-logo { height: 1.75rem; width: auto; flex-shrink: 0; }
+    .cp-brand-hris { display: inline-flex; align-items: center; padding: .2rem .55rem; border-radius: 9999px; background: var(--cp-brand); color: #fff; font-size: .72rem; font-weight: 600; letter-spacing: .08em; line-height: 1.2; }
 
     /* Bilah atas transparan buram, bilah samping menyatu dengan latar */
     .fi-topbar { background: rgb(247 243 234 / .72); backdrop-filter: saturate(1.4) blur(14px); box-shadow: none; border-bottom: 1px solid var(--cp-line); }
@@ -141,6 +140,39 @@
         .fi-wi-stats-overview-stat-label, .fi-wi-stats-overview-stat-description { font-size: .75rem; }
     }
 
+    /* HP: tabel tampil sebagai kartu ringkas dua kolom (label kecil di atas nilai), kolom kosong disembunyikan */
+    @media (max-width: 639px) {
+        .fi-ta-header-toolbar > .fi-ta-actions:not(:has(*)) { display: none; }
+        .fi-ta-table-stacked-on-mobile > tbody > tr.fi-ta-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: .75rem; row-gap: .1rem; padding: .85rem 1rem .6rem; }
+        .fi-ta-table-stacked-on-mobile > tbody > tr.fi-ta-row > .fi-ta-cell:not(.fi-ta-selection-cell) { padding-inline: 0; min-width: 0; }
+        .fi-ta-table-stacked-on-mobile > tbody > tr.fi-ta-row > .fi-ta-cell:not(.fi-ta-selection-cell):first-of-type,
+        .fi-ta-table-stacked-on-mobile > tbody > tr.fi-ta-row > .fi-ta-cell:has(.fi-ta-actions) { grid-column: 1 / -1; }
+        .fi-ta-table-stacked-on-mobile > tbody > tr.fi-ta-row > .fi-ta-cell:not(:has(.fi-ta-actions)):has(.fi-ta-placeholder) { display: none; }
+        .fi-ta-table-stacked-on-mobile .fi-ta-cell-label { padding: .35rem 0 0; font-size: .7rem; line-height: 1rem; font-weight: 400; color: rgb(36 34 31 / .5); }
+        .fi-ta-table-stacked-on-mobile .fi-ta-row .fi-ta-text { padding: .1rem 0 .3rem; white-space: normal; }
+        .fi-ta-table-stacked-on-mobile .fi-ta-row .fi-ta-actions { justify-content: flex-start; padding-top: .35rem; }
+        .fi-ta-table-stacked-on-mobile .fi-ta-row .fi-ta-col { padding: 0; }
+    }
+
+    /* Beranda lebih hidup: kartu "Absen hari ini" gelap bercahaya emas (sama dengan aplikasi HP), kartu sisa cuti kuning emas */
+    .fi-wi-stats-overview-stat-label-ctn > .fi-icon { box-sizing: content-box; padding: .4rem; border-radius: 9999px; background: rgb(242 194 48 / .18); color: #8a6a00; }
+    .fi-wi-stats-overview-stat.cp-stat-dark { position: relative; overflow: hidden; color: #fff;
+        background: radial-gradient(260px 180px at 100% 0%, rgb(242 194 48 / .28), transparent 70%), linear-gradient(160deg, #3a352e 0%, var(--cp-ink) 55%, #141311 100%);
+        box-shadow: 0 22px 40px -22px rgb(36 34 31 / .7); }
+    .cp-stat-dark .fi-wi-stats-overview-stat-label, .cp-stat-dark .fi-wi-stats-overview-stat-value { color: #fff; }
+    .cp-stat-dark .fi-wi-stats-overview-stat-description { color: rgb(255 255 255 / .7); }
+    .cp-stat-dark .fi-wi-stats-overview-stat-description .fi-icon { color: var(--cp-gold); }
+    .cp-stat-dark .fi-wi-stats-overview-stat-label-ctn > .fi-icon { background: rgb(242 194 48 / .2); color: var(--cp-gold); }
+    .fi-wi-stats-overview-stat.cp-stat-gold { background: linear-gradient(150deg, #f6cf4a 0%, var(--cp-gold) 60%, #e5b21c 100%); box-shadow: 0 22px 40px -24px rgb(181 138 12 / .8); }
+    .cp-stat-gold .fi-wi-stats-overview-stat-label, .cp-stat-gold .fi-wi-stats-overview-stat-description { color: rgb(36 34 31 / .72); }
+    .cp-stat-gold .fi-wi-stats-overview-stat-label-ctn > .fi-icon { background: rgb(255 255 255 / .45); color: var(--cp-ink); }
+
+    /* Judul bagian dengan titik emas kecil, menu aktif dengan ikon emas, avatar berbingkai emas */
+    .fi-section-header-heading, .fi-ta-header-heading, .fi-wi-stats-overview > .fi-section-header .fi-section-header-heading { display: inline-flex; align-items: center; gap: .55rem; }
+    .fi-section-header-heading::before, .fi-ta-header-heading::before { content: ''; width: .45rem; height: .45rem; border-radius: 9999px; background: var(--cp-gold); flex-shrink: 0; }
+    .fi-sidebar-item.fi-active > .fi-sidebar-item-btn .fi-icon { color: var(--cp-gold); }
+    .fi-topbar .fi-user-avatar, .fi-topbar .fi-avatar { box-shadow: 0 0 0 2px #fff, 0 0 0 4px rgb(242 194 48 / .55); }
+
     /* Halaman login dua kolom: panel gelap bercahaya emas di kiri, form di kanan */
     .fi-simple-layout:has(.cp-login-hero) { background: radial-gradient(900px 600px at 100% 100%, rgb(242 194 48 / .25), transparent 60%), var(--cp-cream); }
     .cp-login-hero { display: none; }
@@ -153,7 +185,7 @@
         .cp-login-hero::after { content: ''; position: absolute; inset: auto -120px -160px auto; width: 420px; height: 420px; border-radius: 9999px; border: 60px solid rgb(242 194 48 / .08); }
         .cp-login-hero-inner { position: relative; z-index: 1; display: flex; flex-direction: column; justify-content: space-between; gap: 3rem; padding: 3rem; width: 100%; }
         .cp-login-hero-brand { display: flex; align-items: center; gap: .75rem; font-weight: 500; font-size: 1.25rem; }
-        .cp-login-hero-mark { width: 2.75rem; height: 2.75rem; border-radius: .8rem; box-shadow: 0 0 0 2px rgb(255 255 255 / .15); }
+        .cp-login-hero-logo { height: 2.5rem; width: auto; }
         .cp-login-hero-title { font-size: 2.6rem; line-height: 1.1; font-weight: 300; letter-spacing: -.035em; max-width: 30rem; }
         .cp-login-hero-list { margin-top: 2rem; display: grid; gap: 1rem; max-width: 30rem; }
         .cp-login-hero-list li { display: flex; gap: .875rem; align-items: flex-start; color: rgb(255 255 255 / .82); }
@@ -220,6 +252,8 @@
     .cp-kpi-rank-goal { position: absolute; top: -.2rem; bottom: -.2rem; left: 83.33%; width: 2px; background: var(--cp-ink, #24221f); opacity: .35; }
     .cp-kpi-rank-value { text-align: right; font-variant-numeric: tabular-nums; }
     .cp-kpi-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 1rem; }
+    .cp-kpi-more { display: none; justify-content: center; margin-top: 1rem; }
+    @media (max-width: 639px) { .cp-kpi-more { display: flex; } }
     .cp-kpi-card { display: grid; gap: .3rem; padding: 1.1rem 1.25rem; border-radius: 1.5rem; background: var(--cp-card, #FFFDF8); border: 1px solid var(--cp-line); text-align: left; transition: transform .2s ease, box-shadow .2s ease; }
     .cp-kpi-card:hover { transform: translateY(-2px); box-shadow: 0 10px 30px -18px rgb(36 34 31 / .45); }
     .cp-kpi-card-head { display: flex; justify-content: space-between; align-items: center; gap: .5rem; }
@@ -258,4 +292,58 @@
     .cp-guard-row { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding-block: .75rem; }
     .cp-guard-row + .cp-guard-row { border-top: 1px solid var(--gray-100); }
     .dark .cp-guard-row + .cp-guard-row { border-top-color: rgb(255 255 255 / .1); }
+    /* HP: kotak ringkasan angka dua kolom, dan bilah peringkat KPI turun ke baris sendiri supaya tetap terlihat panjangnya */
+    @media (max-width: 639px) {
+        .cp-tax-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
+        .cp-tax-stat { padding: .9rem 1rem; border-radius: 1.25rem; }
+        .cp-tax-stat strong { font-size: 1.35rem; }
+        .cp-kpi-rank-row { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name value" "track track"; row-gap: .35rem; padding: .5rem .25rem; }
+        .cp-kpi-rank-name { grid-area: name; }
+        .cp-kpi-rank-track { grid-area: track; }
+        .cp-kpi-rank-value { grid-area: value; }
+        .cp-kpi-cards { grid-template-columns: minmax(0, 1fr); }
+        .cp-kpi-cards.is-collapsed > :nth-child(n+7) { display: none; }
+        .cp-thr-field { min-width: 0; }
+        .fi-grid-col:has(.cp-stat-dark) { grid-column: 1 / -1 !important; }
+        .fi-wi-stats-overview-stat.cp-stat-dark .fi-wi-stats-overview-stat-value { font-size: 2.1rem; line-height: 2.4rem; }
+        .fi-grid-col:has(.cp-stat-dark) ~ .fi-grid-col:last-child:nth-child(4) { grid-column: 1 / -1 !important; }
+    }
+
+/* Catatan hak cipta di bawah halaman panel dan halaman login. */
+.cp-copyright {
+    margin: 0;
+    padding: 1.25rem 1rem 1.5rem;
+    text-align: center;
+    font-size: 0.75rem;
+    color: #8a8477;
+    letter-spacing: 0.01em;
+}
+
+/* Halaman login: ajakan "Daftar akun baru" di samping "Ingat saya", dibuat seperti pil emas supaya mudah ditemukan. */
+.fi-simple-page .cp-register-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.45rem 0.95rem;
+    border-radius: 999px;
+    background: #fbebb5;
+    color: #24221f !important;
+    font-weight: 600;
+    text-decoration: none !important;
+    transition: background-color 0.2s ease, transform 0.2s ease;
+}
+.fi-simple-page .cp-register-link:hover {
+    background: #f2c230;
+    transform: translateY(-1px);
+}
+.fi-simple-page .cp-register-link .fi-icon {
+    color: #24221f;
+}
+
+/* Halaman daftar: tombol "Buat akun" dan "Sudah punya akun? Masuk" bertumpuk penuh, supaya tidak terjepit di HP. */
+.fi-simple-page .fi-ac.fi-width-full:has(.cp-back-to-login) {
+    display: grid !important;
+    grid-template-columns: 1fr !important;
+    gap: 0.75rem;
+}
 </style>

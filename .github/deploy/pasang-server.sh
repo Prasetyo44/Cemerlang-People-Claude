@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Memasang/memperbarui Cemerlang People di VPS Ubuntu 24.04. Dijalankan otomatis oleh GitHub Actions sebagai root.
+# Memasang/memperbarui Ichiban HRIS di VPS Ubuntu 24.04. Dijalankan otomatis oleh GitHub Actions sebagai root.
 # Pemakaian: pasang-server.sh <file-rilis.tar.gz> <id-rilis> <domain> [reset-data: true|false]
 # Aman dijalankan berulang: paket hanya dipasang sekali, data (.env, database, file unggahan) disimpan di /var/www/cemerlang/shared.
 set -euo pipefail

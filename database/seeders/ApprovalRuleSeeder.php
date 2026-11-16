@@ -12,7 +12,7 @@ use Illuminate\Database\Seeder;
 class ApprovalRuleSeeder extends Seeder
 {
     /**
-     * Alur standar dari Cemerlang People lama: atasan langsung lalu HRD. Sakit tidak perlu approval.
+     * Alur standar dari aplikasi HR lama: atasan langsung lalu HRD. Sakit tidak perlu approval.
      */
     public function run(): void
     {

@@ -83,7 +83,7 @@ class ApiClient {
         throw ApiException('Server menjawab ${response.statusCode}. Periksa alamatnya, atau server belum dinyalakan.');
       }
       if (!response.body.contains('Application up')) {
-        throw ApiException('Alamat ini bukan server Cemerlang People. Bila memakai Codespaces, pastikan port 8000 sudah "Public".');
+        throw ApiException('Alamat ini bukan server Ichiban HRIS. Bila memakai Codespaces, pastikan port 8000 sudah "Public".');
       }
     } on SocketException {
       throw ApiException('Alamat server tidak ditemukan. Periksa ejaan dan koneksi internet.');

@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -89,8 +89,29 @@ jobs:
         run: rm -f android/app/upload.jks android/key.properties android/app/google-services.json
 
       - name: Upload APK
+        # Kuota penyimpanan artifak bisa penuh; APK tetap tersedia di halaman Releases (langkah berikut).
+        continue-on-error: true
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: cemerlang-people-apk
+          name: ichiban-hris-apk
           path: mobile-app/build/app/outputs/flutter-apk/app-release.apk
-          retention-days: 30
+          # APK ~60 MB; disimpan 7 hari saja supaya kuota penyimpanan GitHub Actions tidak penuh.
+          retention-days: 7
+
+      # APK terbaru selalu ada di Releases > "APK uji coba" (file ichiban-hris.apk). Releases tidak memakai kuota artifak.
+      - name: Terbitkan APK di halaman Releases
+        if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TARGET_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          BRANCH: ${{ github.head_ref || github.ref_name }}
+        run: |
+          cp build/app/outputs/flutter-apk/app-release.apk ichiban-hris.apk
+          version=$(grep '^version:' pubspec.yaml | cut -d' ' -f2)
+          if ! gh release view apk-uji-coba >/dev/null 2>&1; then
+            gh release create apk-uji-coba --prerelease --target "$TARGET_SHA" --title "APK uji coba" --notes "APK uji coba Ichiban HRIS."
+          fi
+          gh release upload apk-uji-coba ichiban-hris.apk --clobber
+          gh release edit apk-uji-coba --title "APK uji coba $version" \
+            --notes "Ichiban HRIS versi $version dari branch $BRANCH (commit ${TARGET_SHA::7}). Unduh file ichiban-hris.apk di bawah, lalu pasang di HP Android."

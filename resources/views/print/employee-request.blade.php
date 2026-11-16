@@ -63,6 +63,6 @@
         </div>
     </div>
 
-    <p class="footer">Status: {{ $employeeRequest->status->getLabel() }} · Dicetak oleh {{ $printedBy }} pada {{ now()->translatedFormat('d F Y H:i') }} WIB · Cemerlang People</p>
+    <p class="footer">Status: {{ $employeeRequest->status->getLabel() }} · Dicetak oleh {{ $printedBy }} pada {{ now()->translatedFormat('d F Y H:i') }} WIB · {{ config('app.brand_name') }}</p>
 </body>
 </html>

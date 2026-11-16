@@ -55,7 +55,7 @@ class _RequestDetailState extends State<RequestDetail> {
           StatusChip(item['status'] as String?, item['status_label'] as String?),
         ]),
         const SizedBox(height: 8),
-        if (item['start_date'] != null) InfoRow('Tanggal', '${dateLabel(item['start_date'] as String)} – ${dateLabel(item['end_date'] as String)}'),
+        if (item['start_date'] != null) InfoRow('Tanggal', dateRangeLabel(item['start_date'] as String?, item['end_date'] as String?)),
         if (item['days'] != null) InfoRow('Jumlah hari', '${item['days']}'),
         if (item['reason'] != null) InfoRow('Alasan', item['reason'] as String),
         ...widget.extra,

@@ -44,6 +44,7 @@ class Setting extends Model
         'security.two_factor_roles' => [],
         'maps.google_api_key' => '',
         'department_kpi.near_percent' => 80,
+        'profile.photo_max_mb' => 5,
         'thr.min_service_months' => 1,
         'thr.resign_grace_days' => 30,
         'thr.days_before_holiday' => 7,

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Menjalankan web Cemerlang People di port 8000 setiap Codespace dinyalakan.
+# Menjalankan web Ichiban HRIS di port 8000 setiap Codespace dinyalakan.
 set -uo pipefail
 cd "$(dirname "$0")/.."
 export XDEBUG_MODE=off
@@ -28,7 +28,7 @@ setsid nohup php artisan schedule:work > storage/logs/schedule.log 2>&1 < /dev/n
 
 for _ in $(seq 1 60); do
     if curl -fs -o /dev/null http://127.0.0.1:8000/up 2> /dev/null; then
-        echo "Cemerlang People sudah berjalan di port 8000."
+        echo "Ichiban HRIS sudah berjalan di port 8000."
         break
     fi
     sleep 1

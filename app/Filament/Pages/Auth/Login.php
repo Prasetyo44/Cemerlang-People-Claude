@@ -4,9 +4,15 @@ namespace App\Filament\Pages\Auth;
 
 use App\Models\Employee;
 use App\Models\SecurityGuard;
+use Filament\Actions\Action;
 use Filament\Auth\Pages\Login as BaseLogin;
 use Filament\Forms\Components\TextInput;
+use Filament\Schemas\Components\Actions;
 use Filament\Schemas\Components\Component;
+use Filament\Schemas\Components\Flex;
+use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
+use Illuminate\Contracts\Support\Htmlable;
 use SensitiveParameter;
 
 /**
@@ -14,6 +20,33 @@ use SensitiveParameter;
  */
 class Login extends BaseLogin
 {
+    /**
+     * Ajakan daftar dipindah ke samping "Ingat saya" supaya lebih terlihat (lihat form()).
+     */
+    public function getSubheading(): string|Htmlable|null
+    {
+        return null;
+    }
+
+    public function form(Schema $schema): Schema
+    {
+        return $schema->components([
+            $this->getEmailFormComponent(),
+            $this->getPasswordFormComponent(),
+            Flex::make([
+                $this->getRememberFormComponent(),
+                Actions::make([
+                    Action::make('openRegistration')
+                        ->label('Daftar akun baru')
+                        ->icon(Heroicon::OutlinedUserPlus)
+                        ->link()
+                        ->extraAttributes(['class' => 'cp-register-link'])
+                        ->url(fn (): ?string => filament()->getRegistrationUrl()),
+                ])->alignEnd()->grow(false),
+            ])->verticallyAlignCenter(),
+        ]);
+    }
+
     protected function getEmailFormComponent(): Component
     {
         return TextInput::make('email')

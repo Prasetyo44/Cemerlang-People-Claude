@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/format.dart';
+import '../core/theme.dart';
 import '../core/widgets.dart';
 import '../main.dart';
 
@@ -20,7 +21,8 @@ class PayslipScreen extends StatelessWidget {
         itemBuilder: (context, item) => ListTile(
           title: Text(item['period_label'] as String),
           subtitle: Text('Dibayar ${dateLabel(item['pay_date'] as String)}'),
-          trailing: Text(rupiah(item['net_pay'] as int), style: const TextStyle(fontWeight: FontWeight.bold)),
+          leading: const CircleAvatar(backgroundColor: Color(0xFFDDEFD9), child: Icon(Icons.payments_outlined, color: Color(0xFF2F6B2A))),
+          trailing: Text(rupiah(item['net_pay'] as int), style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15)),
           onTap: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => _PayslipDetail(item: item))),
         ),
       ),
@@ -50,7 +52,13 @@ class _PayslipDetail extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: Text('Slip ${item['period_label']}')),
       body: ListView(padding: const EdgeInsets.all(16), children: [
-        Text('Pendapatan', style: title),
+        _NetPayCard(item: item, earnings: earnings['total'] as num, deductions: deductions['total'] as num),
+        const SizedBox(height: 16),
+        Row(children: [
+          const Icon(Icons.add_circle_outline, size: 18, color: Color(0xFF2F6B2A)),
+          const SizedBox(width: 6),
+          Text('Pendapatan', style: title),
+        ]),
         money('Gaji pokok / upah (${item['days_worked']} hari)', 'base_pay', earnings),
         money('Tunjangan tetap', 'fixed_allowance', earnings),
         money('Tunjangan lain', 'extra_allowance', earnings, noteKey: 'extra_allowance_note'),
@@ -60,7 +68,11 @@ class _PayslipDetail extends StatelessWidget {
         money('Gaji susulan periode lalu', 'adjustment', earnings),
         InfoRow('Total pendapatan', rupiah(earnings['total'] as num), bold: true),
         const Divider(height: 32),
-        Text('Potongan', style: title),
+        Row(children: [
+          const Icon(Icons.remove_circle_outline, size: 18, color: Color(0xFF9B3B22)),
+          const SizedBox(width: 6),
+          Text('Potongan', style: title),
+        ]),
         money('BPJS Kesehatan', 'bpjs_health', deductions),
         money('BPJS JHT', 'bpjs_jht', deductions),
         money('BPJS Jaminan Pensiun', 'bpjs_jp', deductions),
@@ -72,9 +84,65 @@ class _PayslipDetail extends StatelessWidget {
         InfoRow('Total potongan', rupiah(deductions['total'] as num), bold: true),
         const Divider(height: 32),
         InfoRow('Gaji diterima', rupiah(item['net_pay'] as num), bold: true),
-        if (item['bank_account_number'] != null) InfoRow('Rekening', 'BCA ${item['bank_account_number']}'),
         const SizedBox(height: 16),
-        StatusChip(item['status'] as String?, item['status_label'] as String?),
+      ]),
+    );
+  }
+}
+
+/// Kartu gelap di atas slip: gaji diterima besar, rekening, dan perbandingan pendapatan vs potongan.
+class _NetPayCard extends StatelessWidget {
+  const _NetPayCard({required this.item, required this.earnings, required this.deductions});
+
+  final Map<String, dynamic> item;
+  final num earnings;
+  final num deductions;
+
+  @override
+  Widget build(BuildContext context) {
+    final soft = Colors.white.withValues(alpha: 0.65);
+    final share = earnings <= 0 ? 0.0 : (deductions / earnings).clamp(0, 1).toDouble();
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
+      decoration: BoxDecoration(
+        gradient: AppTheme.brandGradient,
+        borderRadius: BorderRadius.circular(28),
+        boxShadow: [BoxShadow(color: AppTheme.ink.withValues(alpha: 0.22), blurRadius: 30, spreadRadius: -10, offset: const Offset(0, 16))],
+      ),
+      foregroundDecoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(28),
+        gradient: const RadialGradient(center: Alignment(1, -1), radius: 0.9, colors: [Color(0x2EF2C230), Color(0x00F2C230)]),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Expanded(child: Text('Gaji diterima', style: TextStyle(color: soft, fontSize: 14))),
+          StatusChip(item['status'] as String?, item['status_label'] as String?, onDark: true),
+        ]),
+        const SizedBox(height: 4),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(rupiah(item['net_pay'] as num), style: const TextStyle(color: Colors.white, fontSize: 36, fontWeight: FontWeight.w300, letterSpacing: -1)),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          [
+            if (item['pay_date'] != null) 'Dibayar ${dateLabel(item['pay_date'] as String)}',
+            if (item['bank_account_number'] != null) 'BCA ${item['bank_account_number']}',
+          ].join(' · '),
+          style: TextStyle(color: soft, fontSize: 12.5),
+        ),
+        const SizedBox(height: 16),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(99),
+          child: LinearProgressIndicator(value: 1 - share, minHeight: 8, color: const Color(0xFF7BB672), backgroundColor: const Color(0xFFE59A84)),
+        ),
+        const SizedBox(height: 8),
+        Row(children: [
+          Expanded(child: Text('Pendapatan ${rupiah(earnings)}', style: TextStyle(color: soft, fontSize: 12))),
+          Text('Potongan ${rupiah(deductions)}', style: TextStyle(color: soft, fontSize: 12)),
+        ]),
       ]),
     );
   }
