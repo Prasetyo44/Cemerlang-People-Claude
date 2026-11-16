@@ -67,6 +67,6 @@
         @endforeach
     </div>
 
-    <p class="footer">Dicetak oleh {{ $printedBy }} pada {{ now()->translatedFormat('d F Y H:i') }} WIB · Cemerlang People</p>
+    <p class="footer">Dicetak oleh {{ $printedBy }} pada {{ now()->translatedFormat('d F Y H:i') }} WIB · {{ config('app.brand_name') }}</p>
 </body>
 </html>

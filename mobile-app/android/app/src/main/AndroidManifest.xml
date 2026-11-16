@@ -4,7 +4,7 @@
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
 
     <application
-        android:label="Cemerlang People"
+        android:label="Ichiban HRIS"
         android:allowBackup="false"
         android:usesCleartextTraffic="false"
         android:name="${applicationName}"

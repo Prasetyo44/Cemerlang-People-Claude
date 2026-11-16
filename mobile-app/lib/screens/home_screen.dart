@@ -843,7 +843,7 @@ class AccountScreen extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 20, 16, 0),
           child: Text(
-            '© ${DateTime.now().year} $copyrightHolder. Cemerlang People. Hak cipta dilindungi.',
+            '© ${DateTime.now().year} $copyrightHolder. $brandName. Hak cipta dilindungi.',
             textAlign: TextAlign.center,
             style: const TextStyle(color: AppTheme.muted, fontSize: 12),
           ),

@@ -43,11 +43,15 @@ class AdminPanelTest extends TestCase
 
     public function test_login_page_and_panel_show_the_copyright_owner(): void
     {
-        $this->get(route('filament.admin.auth.login'))->assertOk()->assertSee('Prasetyo Utomo. Cemerlang People. Hak cipta dilindungi.');
+        $this->get(route('filament.admin.auth.login'))->assertOk()->assertSee('Prasetyo Utomo. Ichiban HRIS. Hak cipta dilindungi.');
 
         $user = User::factory()->create();
         $user->assignRole(User::ROLE_HRD);
-        $this->actingAs($user)->get('/')->assertOk()->assertSee('Prasetyo Utomo. Cemerlang People. Hak cipta dilindungi.');
+        $this->actingAs($user)->get('/')->assertOk()
+            ->assertSee('Prasetyo Utomo. Ichiban HRIS. Hak cipta dilindungi.')
+            ->assertSee('images/ichiban-logo.png', false)
+            ->assertSee('favicon.png', false)
+            ->assertDontSee('Cemerlang People');
     }
 
     public function test_it_team_can_open_every_main_page(): void

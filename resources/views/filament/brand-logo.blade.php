@@ -1,6 +1,5 @@
+{{-- Logo Ichiban + label HRIS. File logo ada di public/images (versi putih untuk latar gelap). --}}
 <div class="cp-brand">
-    <x-logo-mark class="cp-brand-mark" />
-    <span class="cp-brand-text">
-        <span class="cp-brand-name">Cemerlang</span><span class="cp-brand-accent">People</span>
-    </span>
+    <img src="{{ asset('images/ichiban-logo.png') }}" alt="Ichiban" class="cp-brand-logo" width="2004" height="609">
+    <span class="cp-brand-hris">HRIS</span>
 </div>

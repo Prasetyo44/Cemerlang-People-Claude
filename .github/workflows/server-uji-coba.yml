@@ -1,6 +1,6 @@
 name: Server uji coba
 
-# Memasang/memperbarui web Cemerlang People di VPS uji coba setiap ada perubahan di cabang uji coba atau main.
+# Memasang/memperbarui web Ichiban HRIS di VPS uji coba setiap ada perubahan di cabang uji coba atau main.
 # Semua tes otomatis dijalankan dulu; bila ada yang gagal, server tidak disentuh.
 # Secrets di GitHub:
 # - VPS_HOST: IP server.

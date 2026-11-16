@@ -28,6 +28,12 @@ return [
     'copyright_holder' => 'Prasetyo Utomo',
 
     /*
+    | Nama merek aplikasi yang tampil di web, cetakan, dan email.
+    */
+
+    'brand_name' => 'Ichiban HRIS',
+
+    /*
     |--------------------------------------------------------------------------
     | Application Environment
     |--------------------------------------------------------------------------

@@ -69,7 +69,7 @@
 
     @yield('content')
 
-    <footer>{{ $company }} · Cemerlang People</footer>
+    <footer>{{ $company }} · {{ config('app.brand_name') }}</footer>
 </main>
 </body>
 </html>

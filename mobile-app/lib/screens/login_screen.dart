@@ -100,19 +100,8 @@ class _LoginScreenState extends State<LoginScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Container(
-                                decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(20),
-                                  border: Border.all(color: Colors.white12, width: 2),
-                                ),
-                                child: const LogoMark(size: 64),
-                              ),
-                              const SizedBox(height: 24),
-                              const Text(
-                                'Cemerlang People',
-                                style: TextStyle(color: Colors.white, fontSize: 34, fontWeight: FontWeight.w300, letterSpacing: -1.2),
-                              ),
-                              const SizedBox(height: 6),
+                              const BrandLogo(height: 44, onDark: true),
+                              const SizedBox(height: 20),
                               Text('Absensi, pengajuan, dan slip gaji dalam satu aplikasi.', style: TextStyle(color: Colors.white.withValues(alpha: 0.65), fontSize: 15)),
                             ],
                           ),
@@ -251,7 +240,7 @@ class _ServerDialogState extends State<ServerDialog> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Text('Salin alamat web Cemerlang People dari browser, misalnya https://nama-codespace-8000.app.github.dev'),
+            const Text('Salin alamat web Ichiban HRIS dari browser, misalnya https://nama-codespace-8000.app.github.dev'),
             const SizedBox(height: 16),
             TextFormField(
               controller: _url,

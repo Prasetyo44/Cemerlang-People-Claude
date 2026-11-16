@@ -1,4 +1,4 @@
-# Panduan Perawatan Cemerlang People
+# Panduan Perawatan Ichiban HRIS
 
 Panduan ini untuk tim IT atau HRD yang merawat aplikasi, **bukan untuk programmer**. Bacalah dari atas sekali, lalu pakai bagian "Mau mengubah apa?" sebagai daftar cepat.
 

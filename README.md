@@ -1,4 +1,4 @@
-# Cemerlang People
+# Ichiban HRIS
 
 Aplikasi HRIS PT Ichiban: absensi (mesin kantor & GPS lapangan), cuti/izin, lembur, reimbursement, kunjungan customer, payroll + file KlikBCA, dan modul pendukung (inventaris, ATK, e-tiket, purchase, kinerja, rekrutmen, security pihak ketiga).
 

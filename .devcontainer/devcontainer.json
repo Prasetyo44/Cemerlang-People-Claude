@@ -1,5 +1,5 @@
 {
-    "name": "Cemerlang People (uji coba)",
+    "name": "Ichiban HRIS (uji coba)",
     "image": "mcr.microsoft.com/devcontainers/php:1-8.3-bookworm",
     "hostRequirements": {
         "cpus": 2
@@ -9,7 +9,7 @@
     ],
     "portsAttributes": {
         "8000": {
-            "label": "Cemerlang People",
+            "label": "Ichiban HRIS",
             "onAutoForward": "openBrowser"
         }
     },

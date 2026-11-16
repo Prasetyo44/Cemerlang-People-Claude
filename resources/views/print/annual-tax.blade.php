@@ -78,6 +78,6 @@
         <p class="note">Perlu dicek: {{ $note }}. Selisih (20 - 19): Rp{{ $rupiah($row['difference']) }}.</p>
     @endif
 
-    <p class="footer">Dicetak {{ now()->translatedFormat('d F Y H:i') }} oleh {{ $printedBy }} dari Cemerlang People. Rahasia.</p>
+    <p class="footer">Dicetak {{ now()->translatedFormat('d F Y H:i') }} oleh {{ $printedBy }} dari {{ config('app.brand_name') }}. Rahasia.</p>
 </body>
 </html>

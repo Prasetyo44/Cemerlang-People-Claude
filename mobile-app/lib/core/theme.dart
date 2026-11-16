@@ -15,6 +15,9 @@ class AppTheme {
   static const Color brand = ink;
   static const Color brandDark = Color(0xFF141311);
 
+  /// Merah logo Ichiban.
+  static const Color ichibanRed = Color(0xFFAE2A24);
+
   /// Panel gelap bercahaya emas (layar login, kartu sorotan).
   static const LinearGradient brandGradient = LinearGradient(
     begin: Alignment.topLeft,
@@ -22,12 +25,6 @@ class AppTheme {
     colors: [Color(0xFF3A352E), ink, brandDark],
   );
 
-  /// Warna logo tetap marun khas Cemerlang.
-  static const LinearGradient logoGradient = LinearGradient(
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-    colors: [Color(0xFFA51D47), Color(0xFF8A1538), Color(0xFF5C0D25)],
-  );
 
   static List<BoxShadow> get softShadow => [
         BoxShadow(color: ink.withValues(alpha: 0.04), blurRadius: 2, offset: const Offset(0, 1)),
@@ -146,7 +143,7 @@ class AppTheme {
   }
 }
 
-/// Tanda logo: kotak marun dengan huruf C dan bintang emas ("cemerlang" = bersinar).
+/// Tanda logo Ichiban: pita merah dengan huruf 番 di kotak putih membulat (sama dengan ikon aplikasi).
 class LogoMark extends StatelessWidget {
   const LogoMark({super.key, this.size = 56});
 
@@ -157,19 +154,35 @@ class LogoMark extends StatelessWidget {
     return Container(
       width: size,
       height: size,
+      padding: EdgeInsets.all(size * 0.14),
       decoration: BoxDecoration(
-        gradient: AppTheme.logoGradient,
+        color: Colors.white,
         borderRadius: BorderRadius.circular(size * 0.28),
         boxShadow: [BoxShadow(color: AppTheme.ink.withValues(alpha: 0.25), blurRadius: size * 0.3, offset: Offset(0, size * 0.1))],
       ),
-      child: Stack(children: [
-        Center(
-          child: Text('C', style: TextStyle(color: Colors.white, fontSize: size * 0.6, fontWeight: FontWeight.w900, height: 1)),
-        ),
-        Positioned(
-          right: size * 0.12,
-          top: size * 0.3,
-          child: Icon(Icons.auto_awesome, color: AppTheme.gold, size: size * 0.24),
+      child: Image.asset('assets/images/ichiban-mark.png', fit: BoxFit.contain),
+    );
+  }
+}
+
+/// Logo lengkap "ICHIBAN" dengan label HRIS. [onDark] memakai versi putih untuk latar gelap.
+class BrandLogo extends StatelessWidget {
+  const BrandLogo({super.key, this.height = 40, this.onDark = false});
+
+  final double height;
+  final bool onDark;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      label: 'Ichiban HRIS',
+      child: Row(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.center, children: [
+        Image.asset(onDark ? 'assets/images/ichiban-logo-white.png' : 'assets/images/ichiban-logo.png', height: height, excludeFromSemantics: true),
+        SizedBox(width: height * 0.3),
+        Container(
+          padding: EdgeInsets.symmetric(horizontal: height * 0.22, vertical: height * 0.08),
+          decoration: BoxDecoration(color: AppTheme.ichibanRed, borderRadius: BorderRadius.circular(999)),
+          child: Text('HRIS', style: TextStyle(color: Colors.white, fontSize: height * 0.32, fontWeight: FontWeight.w600, letterSpacing: 1.2)),
         ),
       ]),
     );

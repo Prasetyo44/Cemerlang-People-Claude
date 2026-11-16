@@ -120,7 +120,7 @@ Before relying on a package's API, confirm its installed version:
 
 </laravel-boost-guidelines>
 
-# Aturan proyek Cemerlang People
+# Aturan proyek Ichiban HRIS
 
 Repository ini dirawat oleh tim IT/HRD yang bukan programmer. Ikuti aturan berikut:
 

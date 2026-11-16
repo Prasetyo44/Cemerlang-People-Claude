@@ -107,7 +107,7 @@ void main() {
 
     await tester.tapAt(const Offset(20, 20));
     await tester.pumpAndSettle();
-    final copyright = find.textContaining('Prasetyo Utomo. Cemerlang People. Hak cipta dilindungi.');
+    final copyright = find.textContaining('Prasetyo Utomo. Ichiban HRIS. Hak cipta dilindungi.');
     await tester.dragUntilVisible(copyright, find.byType(ListView).last, const Offset(0, -300));
     expect(copyright, findsOneWidget);
   });

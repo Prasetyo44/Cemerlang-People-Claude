@@ -5,7 +5,7 @@
      * Animasi hanya memakai opacity/transform (ringan untuk HP lama) dan dimatikan bila pengguna memilih "kurangi gerakan".
      */
     :root {
-        --cp-brand: #8a1538;
+        --cp-brand: #ae2a24;
         --cp-gold: #f2c230;
         --cp-gold-soft: #fbe7a1;
         --cp-ink: #24221f;
@@ -30,9 +30,8 @@
 
     /* Logo */
     .cp-brand { display: flex; align-items: center; gap: .625rem; }
-    .cp-brand-mark { width: 2.1rem; height: 2.1rem; flex-shrink: 0; filter: drop-shadow(0 2px 6px rgb(36 34 31 / .18)); }
-    .cp-brand-text { font-size: 1.15rem; font-weight: 500; letter-spacing: -.02em; line-height: 1; color: var(--cp-ink); }
-    .cp-brand-accent { color: #b58a0c; margin-left: .25rem; }
+    .cp-brand-logo { height: 1.75rem; width: auto; flex-shrink: 0; }
+    .cp-brand-hris { display: inline-flex; align-items: center; padding: .2rem .55rem; border-radius: 9999px; background: var(--cp-brand); color: #fff; font-size: .72rem; font-weight: 600; letter-spacing: .08em; line-height: 1.2; }
 
     /* Bilah atas transparan buram, bilah samping menyatu dengan latar */
     .fi-topbar { background: rgb(247 243 234 / .72); backdrop-filter: saturate(1.4) blur(14px); box-shadow: none; border-bottom: 1px solid var(--cp-line); }
@@ -186,7 +185,7 @@
         .cp-login-hero::after { content: ''; position: absolute; inset: auto -120px -160px auto; width: 420px; height: 420px; border-radius: 9999px; border: 60px solid rgb(242 194 48 / .08); }
         .cp-login-hero-inner { position: relative; z-index: 1; display: flex; flex-direction: column; justify-content: space-between; gap: 3rem; padding: 3rem; width: 100%; }
         .cp-login-hero-brand { display: flex; align-items: center; gap: .75rem; font-weight: 500; font-size: 1.25rem; }
-        .cp-login-hero-mark { width: 2.75rem; height: 2.75rem; border-radius: .8rem; box-shadow: 0 0 0 2px rgb(255 255 255 / .15); }
+        .cp-login-hero-logo { height: 2.5rem; width: auto; }
         .cp-login-hero-title { font-size: 2.6rem; line-height: 1.1; font-weight: 300; letter-spacing: -.035em; max-width: 30rem; }
         .cp-login-hero-list { margin-top: 2rem; display: grid; gap: 1rem; max-width: 30rem; }
         .cp-login-hero-list li { display: flex; gap: .875rem; align-items: flex-start; color: rgb(255 255 255 / .82); }

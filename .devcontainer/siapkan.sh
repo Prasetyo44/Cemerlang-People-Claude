@@ -8,7 +8,7 @@ export XDEBUG_MODE=off
 # Simpan semua keluaran ke log, supaya bila ada yang gagal penyebabnya bisa dilihat.
 mkdir -p storage/logs
 exec > >(tee -a storage/logs/siapkan.log) 2>&1
-echo "== Persiapan Cemerlang People $(date) =="
+echo "== Persiapan Ichiban HRIS $(date) =="
 
 has_extension() {
     php -m 2> /dev/null | grep -qix "$1"

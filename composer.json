@@ -2,7 +2,7 @@
     "$schema": "https://getcomposer.org/schema.json",
     "name": "prasetyo44/cemerlang-people",
     "type": "project",
-    "description": "Cemerlang People - aplikasi HRIS. Hak cipta (c) 2026 Prasetyo Utomo.",
+    "description": "Ichiban HRIS - aplikasi HRIS. Hak cipta (c) 2026 Prasetyo Utomo.",
     "keywords": ["hris"],
     "license": "proprietary",
     "authors": [
