@@ -159,10 +159,21 @@ class _LoginScreenState extends State<LoginScreen> {
                                   ),
                                   const SizedBox(height: 24),
                                   SubmitButton(label: 'Masuk', busy: _busy, onPressed: _submit),
+                                  const SizedBox(height: 18),
+                                  const Text('Belum punya akun?', textAlign: TextAlign.center, style: TextStyle(color: AppTheme.muted)),
                                   const SizedBox(height: 8),
-                                  TextButton(
+                                  OutlinedButton.icon(
                                     onPressed: _busy ? null : () => Navigator.push(context, MaterialPageRoute(builder: (_) => const RegisterScreen())),
-                                    child: const Text('Belum punya akun? Daftar dengan NIK'),
+                                    style: OutlinedButton.styleFrom(
+                                      backgroundColor: const Color(0xFFFBEBB5),
+                                      foregroundColor: AppTheme.ink,
+                                      side: const BorderSide(color: AppTheme.gold),
+                                      minimumSize: const Size.fromHeight(50),
+                                      shape: const StadiumBorder(),
+                                      textStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
+                                    ),
+                                    icon: const Icon(Icons.person_add_alt_1_outlined),
+                                    label: const Text('Daftar akun baru dengan NIK'),
                                   ),
                                   const SizedBox(height: 20),
                                   Row(

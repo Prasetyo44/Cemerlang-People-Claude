@@ -54,7 +54,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Daftar akun')),
+      appBar: AppBar(
+        title: const Text('Daftar akun'),
+        leading: IconButton(icon: const Icon(Icons.arrow_back), tooltip: 'Kembali ke halaman masuk', onPressed: () => Navigator.pop(context)),
+      ),
       body: Form(
         key: _form,
         child: ListView(
@@ -108,6 +111,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
             ),
             const SizedBox(height: 24),
             SubmitButton(label: 'Daftar', busy: _busy, onPressed: _submit),
+            const SizedBox(height: 12),
+            OutlinedButton.icon(
+              onPressed: _busy ? null : () => Navigator.pop(context),
+              style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(50), shape: const StadiumBorder(), foregroundColor: AppTheme.ink),
+              icon: const Icon(Icons.arrow_back),
+              label: const Text('Sudah punya akun? Masuk'),
+            ),
             const SizedBox(height: 12),
             const Text('Akun ini akan terkunci di HP ini. Setelah daftar, Anda bisa masuk dengan NIK dan kata sandi tadi.', style: TextStyle(color: AppTheme.muted, fontSize: 12)),
           ],

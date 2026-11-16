@@ -98,7 +98,6 @@ class AdminPanelProvider extends PanelProvider
             ->sidebarCollapsibleOnDesktop()
             ->renderHook(PanelsRenderHook::HEAD_END, fn (): View => view('filament.theme-styles'))
             ->renderHook(PanelsRenderHook::FOOTER, fn (): View => view('filament.copyright'))
-            ->renderHook(PanelsRenderHook::SIMPLE_LAYOUT_END, fn (): View => view('filament.copyright'))
             ->renderHook(PanelsRenderHook::SIMPLE_LAYOUT_START, fn (): View => view('filament.login-hero'), scopes: [Login::class, Register::class])
             ->navigationGroups([
                 NavigationGroup::make('Pengajuan'),

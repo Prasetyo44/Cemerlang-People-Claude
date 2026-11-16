@@ -58,7 +58,7 @@ void main() {
 
     await tester.pumpWidget(CemerlangPeopleApp(session: session));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Belum punya akun? Daftar dengan NIK'));
+    await tester.tap(find.text('Daftar akun baru dengan NIK'));
     await tester.pumpAndSettle();
 
     await tester.enterText(find.byType(TextFormField).at(0), ' 1024 ');
@@ -86,5 +86,33 @@ void main() {
     await tester.scrollUntilVisible(find.text('Foto KTP'), 400, scrollable: find.descendant(of: find.byType(ListView).last, matching: find.byType(Scrollable)).first);
     expect(find.text('Foto KTP'), findsOneWidget);
     expect(find.text('Kirim ke HRD'), findsOneWidget);
+  });
+
+  testWidgets('register screen has a clear way back to the login screen', (tester) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    FlutterSecureStorage.setMockInitialValues({});
+    final session = Session(api: ApiClient(client: MockClient((_) async => http.Response('{}', 200))));
+    await session.init();
+
+    await tester.pumpWidget(CemerlangPeopleApp(session: session));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Daftar akun baru dengan NIK'));
+    await tester.pumpAndSettle();
+    expect(find.text('Daftar akun'), findsOneWidget);
+
+    final back = find.text('Sudah punya akun? Masuk');
+    await tester.ensureVisible(back);
+    await tester.pumpAndSettle();
+    await tester.tap(back);
+    await tester.pumpAndSettle();
+    expect(find.text('Selamat datang'), findsOneWidget);
+
+    await tester.tap(find.text('Daftar akun baru dengan NIK'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Kembali ke halaman masuk'));
+    await tester.pumpAndSettle();
+    expect(find.text('Selamat datang'), findsOneWidget);
   });
 }

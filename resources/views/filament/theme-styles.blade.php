@@ -319,4 +319,32 @@
     color: #8a8477;
     letter-spacing: 0.01em;
 }
+
+/* Halaman login: ajakan "Daftar akun baru" di samping "Ingat saya", dibuat seperti pil emas supaya mudah ditemukan. */
+.fi-simple-page .cp-register-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.45rem 0.95rem;
+    border-radius: 999px;
+    background: #fbebb5;
+    color: #24221f !important;
+    font-weight: 600;
+    text-decoration: none !important;
+    transition: background-color 0.2s ease, transform 0.2s ease;
+}
+.fi-simple-page .cp-register-link:hover {
+    background: #f2c230;
+    transform: translateY(-1px);
+}
+.fi-simple-page .cp-register-link .fi-icon {
+    color: #24221f;
+}
+
+/* Halaman daftar: tombol "Buat akun" dan "Sudah punya akun? Masuk" bertumpuk penuh, supaya tidak terjepit di HP. */
+.fi-simple-page .fi-ac.fi-width-full:has(.cp-back-to-login) {
+    display: grid !important;
+    grid-template-columns: 1fr !important;
+    gap: 0.75rem;
+}
 </style>
