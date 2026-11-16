@@ -93,4 +93,5 @@ jobs:
         with:
           name: cemerlang-people-apk
           path: mobile-app/build/app/outputs/flutter-apk/app-release.apk
-          retention-days: 30
+          # APK ~60 MB; disimpan 7 hari saja supaya kuota penyimpanan GitHub Actions tidak penuh.
+          retention-days: 7
