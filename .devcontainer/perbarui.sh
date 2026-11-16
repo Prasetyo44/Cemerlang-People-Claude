@@ -7,8 +7,9 @@ cd "$(dirname "$0")/.."
 
 branch="${1:-$(git rev-parse --abbrev-ref HEAD)}"
 echo "-- Mengambil versi terbaru branch $branch..."
-git fetch origin "$branch"
-git checkout "$branch"
-git reset --hard "origin/$branch"
+# Hook git-lfs bawaan Codespace bisa gagal (git-lfs tidak terpasang); repo ini tidak memakai LFS, jadi hook dimatikan.
+git -c core.hooksPath=/dev/null fetch origin "$branch"
+git -c core.hooksPath=/dev/null checkout -f "$branch"
+git -c core.hooksPath=/dev/null reset --hard "origin/$branch"
 
 bash .devcontainer/siapkan.sh
