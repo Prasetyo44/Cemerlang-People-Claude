@@ -42,6 +42,8 @@ class Setting extends Model
         'payroll.bca_transfer_type' => 'BCA',
         'thr.include_fixed_allowance' => true,
         'security.two_factor_roles' => [],
+        'auth.max_failed_logins_per_ip' => 30,
+        'auth.mobile_token_days' => 180,
         'maps.google_api_key' => '',
         'department_kpi.near_percent' => 80,
         'profile.photo_max_mb' => 5,

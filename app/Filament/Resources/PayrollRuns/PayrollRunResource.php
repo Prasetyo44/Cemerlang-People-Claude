@@ -51,7 +51,8 @@ class PayrollRunResource extends Resource
         $user = auth()->user();
 
         return parent::getEloquentQuery()
-            ->when($user !== null && ! $user->hasAnyRole([User::ROLE_DIRECTOR, User::ROLE_FINANCE]), fn (Builder $query) => $query->where('frequency', PayFrequency::Weekly));
+            ->when($user !== null && ! $user->hasAnyRole([User::ROLE_DIRECTOR, User::ROLE_FINANCE]), fn (Builder $query) => $query->where('frequency', PayFrequency::Weekly))
+            ->when($user !== null && ! $user->hasRole(User::ROLE_DIRECTOR) && $user->hasRole(User::ROLE_FINANCE) && ! $user->handlesDailyWorkerPay(), fn (Builder $query) => $query->where('status', '!=', PayrollStatus::Draft));
     }
 
     public static function infolist(Schema $schema): Schema

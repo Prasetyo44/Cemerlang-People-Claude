@@ -25,6 +25,7 @@ Semua menu di bawah ada di panel web (sidebar kiri). Kolom "Siapa" adalah peran 
 | Ukuran foto profil paling besar (bawaan 5 MB) | Pengaturan → **Pengaturan Umum** → Foto profil | Tim IT |
 | Lupa kata sandi, ubah peran (HRD, Direksi, Finance, dll.) | Sistem → **Akun Pengguna** | Tim IT |
 | Mewajibkan verifikasi 2 langkah (kode dari Google/Microsoft Authenticator) untuk peran tertentu | Pengaturan → **Pengaturan Umum** → Keamanan login (bawaan: tidak diwajibkan) | Tim IT |
+| Batas login HP gagal dari satu jaringan (bawaan 30 kali per 15 menit) dan lama login di HP berlaku (bawaan 180 hari) | Pengaturan → **Pengaturan Umum** → Keamanan login | Tim IT |
 | API Key Google Maps untuk peta Pantauan Sales (kosong = OpenStreetMap) | Pengaturan → **Pengaturan Umum** → Peta Google Maps | Tim IT |
 | HP pemilik akun hilang/ganti HP sehingga kode 2 langkah tidak bisa dipakai | Sistem → **Akun Pengguna** → tombol **Reset verifikasi 2 langkah** | Tim IT |
 | Membuka/menutup lowongan kerja yang tampil di halaman karir (`/karir`) | Karyawan → **Lowongan Kerja** | HRD |

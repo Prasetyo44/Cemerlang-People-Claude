@@ -50,6 +50,7 @@ return [
     |
     */
 
+    // Lama berlaku token login HP diatur di Pengaturan Umum (auth.mobile_token_days), dipasang saat token dibuat.
     'expiration' => null,
 
     /*

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\LoginRequest;
 use App\Http\Resources\EmployeeResource;
+use App\Models\Setting;
 use App\Models\User;
 use App\Services\EmployeeBiodataService;
 use Illuminate\Http\JsonResponse;
@@ -20,9 +21,13 @@ class AuthController extends Controller
     public function login(LoginRequest $request): JsonResponse
     {
         $throttleKey = 'login:'.strtolower($request->string('login')).'|'.$request->ip();
+        $ipThrottleKey = 'login-ip:'.$request->ip();
 
-        if (RateLimiter::tooManyAttempts($throttleKey, 5)) {
-            return response()->json(['message' => 'Terlalu banyak percobaan. Coba lagi dalam '.RateLimiter::availableIn($throttleKey).' detik.'], 429);
+        // Batas per IP (Pengaturan Umum) mencegah orang menebak kata sandi banyak akun sekaligus; login yang berhasil tidak dihitung.
+        foreach ([$throttleKey => 5, $ipThrottleKey => (int) Setting::get('auth.max_failed_logins_per_ip')] as $key => $maxAttempts) {
+            if (RateLimiter::tooManyAttempts($key, $maxAttempts)) {
+                return response()->json(['message' => 'Terlalu banyak percobaan. Coba lagi dalam '.RateLimiter::availableIn($key).' detik.'], 429);
+            }
         }
 
         $login = $request->string('login')->trim()->toString();
@@ -34,6 +39,7 @@ class AuthController extends Controller
 
         if ($user === null || ! Hash::check($request->string('password'), $user->password)) {
             RateLimiter::hit($throttleKey, 300);
+            RateLimiter::hit($ipThrottleKey, 900);
 
             return response()->json(['message' => 'Email/NIK atau kata sandi salah.'], 422);
         }
@@ -82,7 +88,7 @@ class AuthController extends Controller
         ]);
 
         $user->tokens()->delete();
-        $token = $user->createToken('android')->plainTextToken;
+        $token = $user->createToken('android', ['*'], now()->addDays((int) Setting::get('auth.mobile_token_days')))->plainTextToken;
 
         return response()->json([
             'token' => $token,
