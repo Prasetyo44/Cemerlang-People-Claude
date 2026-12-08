@@ -50,8 +50,8 @@ return [
     |
     */
 
-    // Token login HP berlaku 180 hari, lalu karyawan login ulang. HP yang hilang tidak terus-terusan memegang akses.
-    'expiration' => env('SANCTUM_EXPIRATION', 60 * 24 * 180),
+    // Lama berlaku token login HP diatur di Pengaturan Umum (auth.mobile_token_days), dipasang saat token dibuat.
+    'expiration' => null,
 
     /*
     |--------------------------------------------------------------------------

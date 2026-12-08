@@ -49,6 +49,8 @@ class GeneralSettings extends Page
         'department_kpi.near_percent' => ['Batas warna kuning laporan departemen', '% pencapaian', 'Bawaan 80%. Pencapaian 100% ke atas hijau, dari angka ini sampai di bawah 100% kuning, di bawahnya merah.', 1, 99],
         'profile.photo_max_mb' => ['Ukuran foto profil paling besar', 'MB', 'Bawaan 5 MB. Foto otomatis dipotong persegi dan dikecilkan saat disimpan, jadi tidak memberatkan server.', 1, 20],
         'security.duplicate_scan_minutes' => ['Jeda scan ganda security', 'menit', 'Scan mesin kedua dalam rentang ini setelah absen masuk diabaikan, bukan dianggap absen pulang.', 1, 240],
+        'auth.max_failed_logins_per_ip' => ['Batas login HP gagal dari satu jaringan', 'kali per 15 menit', 'Bawaan 30. Mencegah orang menebak kata sandi banyak akun sekaligus. Login yang berhasil tidak dihitung.', 5, 500],
+        'auth.mobile_token_days' => ['Lama login di HP berlaku', 'hari', 'Bawaan 180 hari. Setelah itu karyawan diminta login lagi, supaya HP yang hilang tidak memegang akses selamanya.', 7, 730],
     ];
 
     /**
@@ -174,6 +176,8 @@ class GeneralSettings extends Page
                             ->label('Wajib verifikasi 2 langkah untuk peran')
                             ->options(UserForm::ROLE_LABELS)
                             ->columns(3),
+                        $number('auth.max_failed_logins_per_ip'),
+                        $number('auth.mobile_token_days'),
                     ]),
                 Section::make('Peta Google Maps')
                     ->description('Dipakai peta di Pantauan Sales. Bila kosong, peta memakai OpenStreetMap. '

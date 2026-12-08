@@ -5,12 +5,12 @@ namespace Tests\Feature;
 use App\Enums\EmploymentType;
 use App\Enums\PayFrequency;
 use App\Enums\PositionLevel;
-use App\Http\Controllers\Api\V1\AuthController;
 use App\Models\Department;
 use App\Models\Employee;
 use App\Models\EmployeePayrollProfile;
 use App\Models\PayrollRun;
 use App\Models\Position;
+use App\Models\Setting;
 use App\Models\User;
 use App\Services\PayrollService;
 use Carbon\CarbonImmutable;
@@ -98,7 +98,9 @@ class SecurityHardeningTest extends TestCase
 
     public function test_one_address_cannot_guess_passwords_for_many_accounts(): void
     {
-        for ($attempt = 0; $attempt < AuthController::MAX_FAILED_LOGINS_PER_IP; $attempt++) {
+        Setting::put('auth.max_failed_logins_per_ip', 8);
+
+        for ($attempt = 0; $attempt < 8; $attempt++) {
             $this->postJson(route('api.v1.auth.login'), ['login' => 'tebak-'.$attempt.'@contoh.id', 'password' => 'salah-sekali', 'device_id' => 'hp-x'])
                 ->assertStatus(422);
         }
@@ -122,9 +124,21 @@ class SecurityHardeningTest extends TestCase
         $this->getJson(route('api.v1.me'), $headers)->assertForbidden();
     }
 
-    public function test_phone_tokens_expire_and_are_pruned(): void
+    public function test_phone_login_expires_after_the_days_set_by_it(): void
     {
-        $this->assertSame(60 * 24 * 180, config('sanctum.expiration'));
+        Setting::put('auth.mobile_token_days', 30);
+        $this->staff->user->update(['password' => 'rahasia123']);
+        $token = $this->postJson(route('api.v1.auth.login'), ['login' => $this->staff->nik, 'password' => 'rahasia123', 'device_id' => 'hp-staff'])
+            ->assertOk()->json('token');
+        $headers = ['Authorization' => 'Bearer '.$token, 'X-Device-Id' => 'hp-staff'];
+
+        $this->assertSame('2026-12-20', $this->staff->user->tokens()->sole()->expires_at->toDateString());
+        $this->getJson(route('api.v1.me'), $headers)->assertOk();
+
+        $this->travelTo('2026-12-21 10:00:00');
+        $this->app['auth']->forgetGuards();
+
+        $this->getJson(route('api.v1.me'), $headers)->assertUnauthorized();
     }
 
     public function test_pages_send_basic_security_headers(): void
