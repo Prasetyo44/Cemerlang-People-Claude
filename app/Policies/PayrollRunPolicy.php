@@ -9,25 +9,30 @@ use App\Models\User;
 use App\Services\PayrollService;
 
 /**
- * Penggajian dibuka Direksi dan Finance. HRD hanya melihat dan mengurus upah mingguan Harian Lepas.
+ * Penggajian dibuka Direksi. Finance hanya melihat penggajian yang sudah dikonfirmasi (bukan draf).
+ * HRD hanya melihat dan mengurus upah mingguan Harian Lepas. Tim IT (super admin) tidak melihat nominal gaji.
  * Karyawan hanya melihat slipnya sendiri setelah dikonfirmasi.
  */
 class PayrollRunPolicy
 {
     public function viewAny(User $user): bool
     {
-        return $user->hasAnyRole([User::ROLE_DIRECTOR, User::ROLE_FINANCE]) || $user->isHrd();
+        return $user->hasAnyRole([User::ROLE_DIRECTOR, User::ROLE_FINANCE]) || $user->handlesDailyWorkerPay();
     }
 
     public function view(User $user, PayrollRun|PayrollLine $model): bool
     {
-        if ($user->hasAnyRole([User::ROLE_DIRECTOR, User::ROLE_FINANCE])) {
+        if ($user->hasRole(User::ROLE_DIRECTOR)) {
             return true;
         }
 
         $run = $model instanceof PayrollLine ? $model->payrollRun : $model;
 
-        if ($user->isHrd() && $run->frequency === PayFrequency::Weekly) {
+        if ($user->hasRole(User::ROLE_FINANCE) && ! $run->isDraft()) {
+            return true;
+        }
+
+        if ($user->handlesDailyWorkerPay() && $run->frequency === PayFrequency::Weekly) {
             return true;
         }
 
@@ -38,7 +43,7 @@ class PayrollRunPolicy
 
     public function create(User $user): bool
     {
-        return $user->hasRole(User::ROLE_DIRECTOR) || $user->isHrd();
+        return $user->hasRole(User::ROLE_DIRECTOR) || $user->handlesDailyWorkerPay();
     }
 
     public function update(User $user, PayrollRun|PayrollLine $model): bool

@@ -55,7 +55,7 @@ class DailyWorkerRecap extends Page
         $user = auth()->user();
 
         return $user !== null
-            && ($user->isHrd() || $user->hasAnyRole([User::ROLE_DIRECTOR, User::ROLE_FINANCE]))
+            && ($user->handlesDailyWorkerPay() || $user->hasAnyRole([User::ROLE_DIRECTOR, User::ROLE_FINANCE]))
             && MenuAccess::allows($user, 'daily_workers');
     }
 
@@ -111,7 +111,7 @@ class DailyWorkerRecap extends Page
 
     public function canDecide(): bool
     {
-        return self::user()->isHrd();
+        return self::user()->handlesDailyWorkerPay();
     }
 
     protected function getHeaderActions(): array

@@ -50,7 +50,8 @@ return [
     |
     */
 
-    'expiration' => null,
+    // Token login HP berlaku 180 hari, lalu karyawan login ulang. HP yang hilang tidak terus-terusan memegang akses.
+    'expiration' => env('SANCTUM_EXPIRATION', 60 * 24 * 180),
 
     /*
     |--------------------------------------------------------------------------

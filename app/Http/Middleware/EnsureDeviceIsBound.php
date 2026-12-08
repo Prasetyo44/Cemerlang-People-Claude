@@ -18,7 +18,7 @@ class EnsureDeviceIsBound
     {
         $user = $request->user();
 
-        if ($user === null || ! $user->is_active) {
+        if ($user === null || ! $user->is_active || ($user->employee !== null && ! $user->employee->is_active)) {
             return response()->json(['message' => 'Akun Anda sudah dinonaktifkan. Hubungi HRD.'], 403);
         }
 

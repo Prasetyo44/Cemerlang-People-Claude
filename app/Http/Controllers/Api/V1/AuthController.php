@@ -15,14 +15,23 @@ use Illuminate\Support\Facades\RateLimiter;
 class AuthController extends Controller
 {
     /**
+     * Batas login gagal dari satu alamat IP dalam 15 menit, apa pun akun yang dicoba. Mencegah orang menebak
+     * kata sandi banyak akun sekaligus. Login yang berhasil tidak dihitung, jadi karyawan satu kantor tidak ikut terkunci.
+     */
+    public const MAX_FAILED_LOGINS_PER_IP = 30;
+
+    /**
      * Login aplikasi Android dengan email, NIK, atau kode petugas security. HP pertama yang login akan terikat ke akun.
      */
     public function login(LoginRequest $request): JsonResponse
     {
         $throttleKey = 'login:'.strtolower($request->string('login')).'|'.$request->ip();
+        $ipThrottleKey = 'login-ip:'.$request->ip();
 
-        if (RateLimiter::tooManyAttempts($throttleKey, 5)) {
-            return response()->json(['message' => 'Terlalu banyak percobaan. Coba lagi dalam '.RateLimiter::availableIn($throttleKey).' detik.'], 429);
+        foreach ([$throttleKey => 5, $ipThrottleKey => self::MAX_FAILED_LOGINS_PER_IP] as $key => $maxAttempts) {
+            if (RateLimiter::tooManyAttempts($key, $maxAttempts)) {
+                return response()->json(['message' => 'Terlalu banyak percobaan. Coba lagi dalam '.RateLimiter::availableIn($key).' detik.'], 429);
+            }
         }
 
         $login = $request->string('login')->trim()->toString();
@@ -34,6 +43,7 @@ class AuthController extends Controller
 
         if ($user === null || ! Hash::check($request->string('password'), $user->password)) {
             RateLimiter::hit($throttleKey, 300);
+            RateLimiter::hit($ipThrottleKey, 900);
 
             return response()->json(['message' => 'Email/NIK atau kata sandi salah.'], 422);
         }

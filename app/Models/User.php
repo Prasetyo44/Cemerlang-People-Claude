@@ -210,6 +210,15 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
     }
 
     /**
+     * HRD yang mengurus upah mingguan Harian Lepas. Tim IT (super admin) sengaja tidak termasuk:
+     * IT memegang aturan, tetapi tidak boleh melihat nominal gaji/upah siapa pun.
+     */
+    public function handlesDailyWorkerPay(): bool
+    {
+        return $this->hasRole(self::ROLE_HRD) && ! $this->isSystemOwner();
+    }
+
+    /**
      * ID karyawan yang boleh dilihat pengguna ini: dirinya sendiri dan semua bawahan berjenjang.
      *
      * @return list<int>

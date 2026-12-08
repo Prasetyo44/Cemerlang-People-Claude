@@ -44,7 +44,7 @@ class PayrollService
             return false;
         }
 
-        return $user->hasRole(User::ROLE_DIRECTOR) || ($frequency === PayFrequency::Weekly && $user->isHrd());
+        return $user->hasRole(User::ROLE_DIRECTOR) || ($frequency === PayFrequency::Weekly && $user->handlesDailyWorkerPay());
     }
 
     public function create(PayFrequency $frequency, CarbonImmutable $periodStart, CarbonImmutable $periodEnd, CarbonImmutable $payDate, User $actor): PayrollRun
