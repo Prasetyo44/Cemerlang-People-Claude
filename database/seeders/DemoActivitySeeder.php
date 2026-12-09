@@ -43,6 +43,7 @@ use App\Models\OvertimeType;
 use App\Models\PayrollRun;
 use App\Models\Reimbursement;
 use App\Models\RepairTicket;
+use App\Models\Review360Participant;
 use App\Models\SecurityGuard;
 use App\Models\SecurityHandover;
 use App\Models\SecurityPostItem;
@@ -75,6 +76,7 @@ use App\Services\PurchaseService;
 use App\Services\RecruitmentService;
 use App\Services\ReimbursementService;
 use App\Services\RepairTicketService;
+use App\Services\Review360Service;
 use App\Services\SecurityAttendanceService;
 use App\Services\SecurityHandoverService;
 use App\Services\StationeryService;
@@ -177,6 +179,7 @@ class DemoActivitySeeder extends Seeder
             $this->repairs($repairs, $person, $now);
             $this->purchases($purchases, $person, $now);
             $this->performance($reviews, $person, $now);
+            $this->review360(app(Review360Service::class), $person, $now);
             $this->recruitment($recruitment, $person('DEMO006')->user, $now);
             $this->contracts(app(EmploymentContractService::class), $person, $now);
             $this->exits(app(EmployeeExitService::class), $person, $now);
@@ -648,6 +651,53 @@ class DemoActivitySeeder extends Seeder
         $reviews->publish($review->refresh(), $person('DEMO004')->user);
 
         $reviews->create($person('DEMO004'), $qc, $last->year, $last->quarter, $person('DEMO003')->user);
+    }
+
+    /**
+     * Penilaian 360: semester lalu sudah terbit untuk Rina (bawahan baru 1 orang, jadi kelompok bawahan tidak ditampilkan),
+     * semester ini sedang diisi untuk Rina dan Joko. Joko dan Rina masih punya tugas menilai.
+     */
+    private function review360(Review360Service $reviews, callable $person, CarbonImmutable $now): void
+    {
+        $hrd = $person('DEMO006')->user;
+        $rina = $person('DEMO004');
+        $ids = fn (array $niks): array => array_map(fn (string $nik): int => $person($nik)->id, $niks);
+        $rate = function (Review360Participant $participant, string $nik, array $answers, ?string $strengths = null, ?string $improvements = null) use ($reviews, $person): void {
+            $rater = $participant->raters()->where('rater_employee_id', $person($nik)->id)->sole();
+            $reviews->submit($rater, $person($nik)->user, $answers, $strengths, $improvements);
+        };
+
+        $last = $reviews->createCycle('Penilaian 360 Semester 1 '.$now->year, $now->subMonths(4)->toDateString(), $hrd);
+        $participant = $last->participants()->create(['employee_id' => $rina->id]);
+        $reviews->setRaters($participant, [
+            'atasan' => $ids(['DEMO003']),
+            'rekan' => $ids(['DEMO008', 'DEMO015', 'DEMO016']),
+            'bawahan' => $ids(['DEMO005']),
+            'terkait' => $ids(['DEMO006', 'DEMO010', 'DEMO011']),
+        ], $hrd);
+        $reviews->open($last, $hrd);
+        $rate($participant, 'DEMO003', [4, 5, 4, 3, 5, 4], 'Hasil uji selalu tepat waktu.', 'Laporan mingguan perlu lebih ringkas.');
+        $rate($participant, 'DEMO008', [4, 4, 5, 4, 4, 3], 'Cepat membantu bila ada keluhan customer.');
+        $rate($participant, 'DEMO015', [5, 4, 4, 4, 5, 4], 'Teliti dan sabar menjelaskan.', 'Lebih sering berbagi jadwal uji ke tim teknisi.');
+        $rate($participant, 'DEMO016', [4, 4, 4, 3, 4, 4], null, 'Komunikasi lewat grup kadang terlambat.');
+        $rate($participant, 'DEMO005', [5, 5, 5, 4, 5, 5], 'Mau mengajari staf baru.');
+        $rate($participant, 'DEMO006', [4, 4, 4, 4, 5, 3]);
+        $rate($participant, 'DEMO010', [3, 4, 4, 3, 4, 3], null, 'Permintaan perbaikan alat lab sebaiknya lewat e-Tiket.');
+        $rate($participant, 'DEMO011', [4, 4, 3, 4, 4, 4], 'Data kualitas untuk customer industri lengkap.');
+        $reviews->close($last->refresh(), $hrd);
+        $reviews->publish($last->refresh(), $hrd);
+        $last->update(['opened_at' => $now->subMonths(5), 'closed_at' => $now->subMonths(4), 'published_at' => $now->subMonths(4)->addDays(3)]);
+
+        $current = $reviews->createCycle('Penilaian 360 Semester 2 '.$now->year, $now->addDays(10)->toDateString(), $hrd);
+        $reviews->addParticipants($current, [$rina, $person('DEMO005')], $hrd);
+        $joko = $current->participants()->where('employee_id', $person('DEMO005')->id)->sole();
+        $reviews->setRaters($joko, [
+            ...collect($reviews->suggestRaters($person('DEMO005')))->all(),
+            'terkait' => $ids(['DEMO006', 'DEMO009', 'DEMO016']),
+        ], $hrd);
+        $reviews->open($current, $hrd);
+        $rate($current->participants()->where('employee_id', $rina->id)->sole(), 'DEMO003', [4, 5, 4, 4, 5, 4], 'Target uji semester ini tercapai.');
+        $rate($joko, 'DEMO006', [4, 4, 5, 4, 5, 3], 'Selalu tertib administrasi.');
     }
 
     /**

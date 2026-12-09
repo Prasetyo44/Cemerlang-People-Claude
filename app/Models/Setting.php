@@ -69,6 +69,18 @@ class Setting extends Model
         'technician_report.cat' => ['document_no' => 'FR-CAT-TS-01', 'revision' => '01', 'issued_on' => '02-10-2019'],
         'technician_report.tinta' => ['document_no' => 'FR-INK-TS-03', 'revision' => '02', 'issued_on' => '17-01-2023'],
         'recruitment.pass_score' => 70,
+        // Penilaian 360: bobot per kelompok penilai (total 100), minimal penilai agar hasil kelompok tampil, dan pertanyaan skala 1–5.
+        'review360.weights' => ['atasan' => 40, 'rekan' => 30, 'bawahan' => 20, 'terkait' => 10],
+        'review360.min_raters' => 3,
+        'review360.max_suggested_per_group' => 5,
+        'review360.questions' => [
+            'Kualitas kerja: hasil kerja rapi, teliti, dan sesuai standar',
+            'Tanggung jawab: menyelesaikan tugas tepat waktu tanpa perlu diingatkan',
+            'Kerja sama: mau membantu dan mudah diajak bekerja sama',
+            'Komunikasi: menyampaikan informasi dengan jelas dan sopan',
+            'Kejujuran dan disiplin: taat aturan, jam kerja, dan dapat dipercaya',
+            'Inisiatif: aktif mencari solusi dan memberi ide perbaikan',
+        ],
         'contracts.max_pkwt_months' => 60,
         'offboarding.resign_notice_days' => 30,
         'offboarding.checklist_items' => [

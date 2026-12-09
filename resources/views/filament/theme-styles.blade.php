@@ -346,4 +346,19 @@
     grid-template-columns: 1fr !important;
     gap: 0.75rem;
 }
+/* Penilaian 360: nilai akhir, batang rata-rata per kelompok dan per pertanyaan, catatan anonim. */
+.cp-360 { display: grid; gap: 1rem; }
+.cp-360-score { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: .75rem; padding: 1.1rem 1.25rem; border-radius: 1.25rem; background: linear-gradient(160deg, #3a352e 0%, #24221f 60%); color: #fff; }
+.cp-360-score .cp-muted { color: rgb(255 255 255 / .7); display: block; }
+.cp-360-score strong { font-size: 2.4rem; font-weight: 300; letter-spacing: -.04em; margin-right: .5rem; }
+.cp-360-label { display: inline-block; padding: .15rem .6rem; border-radius: 9999px; background: #f2c230; color: #24221f; font-size: .8rem; font-weight: 600; }
+.cp-360-heading { font-weight: 600; margin-bottom: .25rem; }
+.cp-360-groups { display: grid; gap: .6rem; }
+.cp-360-group { display: grid; gap: .3rem; padding: .7rem .9rem; border-radius: 1rem; background: rgb(255 255 255 / .75); border: 1px solid rgb(36 34 31 / .07); }
+.cp-360-group.is-hidden { opacity: .7; }
+.cp-360-row { display: flex; justify-content: space-between; gap: 1rem; }
+.cp-360-bar { height: .45rem; border-radius: 9999px; background: rgb(36 34 31 / .08); overflow: hidden; }
+.cp-360-bar > span { display: block; height: 100%; border-radius: inherit; background: #f2c230; transition: width .6s cubic-bezier(.22, .9, .3, 1); }
+.cp-360-comments { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); }
+.cp-360-comment { padding: .55rem .8rem; margin-bottom: .4rem; border-radius: .9rem; background: #f7f3ea; font-size: .9rem; }
 </style>
