@@ -6,6 +6,7 @@ use App\Enums\ApprovalStepStatus;
 use App\Filament\Actions\DecisionActions;
 use App\Models\ApprovalStep;
 use App\Models\User;
+use App\Services\FeatureSwitch;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Pages\Page;
@@ -65,7 +66,8 @@ class ApprovalInbox extends Page implements HasTable
                 ->orWhereIn('approver_role', $roles))
             ->when($employeeId !== null, fn (Builder $query) => $query->where(fn (Builder $query) => $query
                 ->whereNull('requester_employee_id')
-                ->orWhere('requester_employee_id', '!=', $employeeId)));
+                ->orWhere('requester_employee_id', '!=', $employeeId)))
+            ->whereNotIn('approvable_type', FeatureSwitch::disabledMorphTypes());
     }
 
     public function content(Schema $schema): Schema

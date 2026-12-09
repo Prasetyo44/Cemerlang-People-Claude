@@ -6,6 +6,7 @@ use App\Filament\Pages\Concerns\OnlySystemOwnerCanSave;
 use App\Models\Department;
 use App\Models\Setting;
 use App\Models\User;
+use App\Services\MenuAccess;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\CheckboxList;
@@ -52,7 +53,7 @@ class OvertimeSettings extends Page
         /** @var User|null $user */
         $user = auth()->user();
 
-        return $user?->isHrd() ?? false;
+        return ($user?->isHrd() ?? false) && MenuAccess::allows($user, 'overtime');
     }
 
     public function mount(): void

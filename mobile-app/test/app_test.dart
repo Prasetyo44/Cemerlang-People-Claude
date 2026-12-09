@@ -221,6 +221,40 @@ void main() {
     expect(find.text('Absen pulang dari luar kantor?'), findsOneWidget);
   });
 
+  testWidgets('features switched off by IT disappear from the home menu and bottom bar', (tester) async {
+    usePhoneScreen(tester);
+    FlutterSecureStorage.setMockInitialValues({'token': '1|token', 'device_id': 'abc'});
+    final session = Session(
+      api: ApiClient(client: MockClient((request) async {
+        if (request.url.path.endsWith('/me')) {
+          return http.Response(jsonEncode({
+            'data': {
+              ...employee(mode: 'mesin'),
+              'features': {'requests': false, 'loans': false, 'overtime': true, 'payslips': true},
+            },
+          }), 200);
+        }
+        return http.Response(jsonEncode({'data': []}), 200);
+      })),
+    );
+    await session.init();
+
+    await tester.pumpWidget(CemerlangPeopleApp(session: session));
+    await tester.pumpAndSettle();
+
+    expect(session.hasFeature('loans'), isFalse);
+    expect(session.hasFeature('purchase'), isTrue, reason: 'Fitur yang tidak dikirim server dianggap aktif.');
+    expect(find.text('Kasbon'), findsNothing);
+    expect(find.text('Cuti / Izin / Sakit'), findsNothing);
+    expect(find.text('Pengajuan'), findsNothing);
+    expect(find.text('Lembur (SPL)'), findsOneWidget);
+    expect(find.text('Akun'), findsOneWidget);
+
+    await tester.tap(find.text('Akun'));
+    await tester.pumpAndSettle();
+    expect(find.text('Akun'), findsNWidgets(2), reason: 'Tab Akun (judul + menu bawah) tetap terbuka walau tab Pengajuan hilang.');
+  });
+
   testWidgets('home shows the latest announcements and opens the full text', (tester) async {
     usePhoneScreen(tester);
     FlutterSecureStorage.setMockInitialValues({'token': '1|token', 'device_id': 'abc'});

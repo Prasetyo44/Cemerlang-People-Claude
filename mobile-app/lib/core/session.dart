@@ -49,6 +49,13 @@ class Session extends ChangeNotifier {
 
   bool get canUsePurchases => employee?['can_use_purchases'] == true;
 
+  /// Fitur yang boleh tampil: gabungan "Fitur Aktif" (Tim IT) dan "Menu per Peran" dari website.
+  /// Server lama yang belum mengirim daftar ini dianggap semua fitur aktif.
+  bool hasFeature(String key) {
+    final features = (employee ?? guard)?['features'];
+    return features is! Map || features[key] != false;
+  }
+
   /// Foto profil yang sudah diunduh, disimpan selama aplikasi terbuka dan dimuat ulang hanya bila fotonya diganti.
   Uint8List? photoBytes;
   String? _loadedPhotoVersion;

@@ -83,15 +83,29 @@ class _MainShellState extends State<MainShell> {
 
   @override
   Widget build(BuildContext context) {
-    final pages = <Widget>[
-      HomeScreen(onOpenAttendance: () => _open(_attendanceTab)),
-      const AttendanceScreen(),
-      const RequestsScreen(),
-      const AccountScreen(),
+    // Tab Pengajuan hilang bila fitur cuti/izin dimatikan Tim IT; Beranda dan Absensi selalu ada di posisi yang sama.
+    final showRequests = SessionScope.of(context).hasFeature('requests');
+    final tabs = <(Widget, NavigationDestination)>[
+      (
+        HomeScreen(onOpenAttendance: () => _open(_attendanceTab)),
+        const NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home_rounded), label: 'Beranda'),
+      ),
+      (const AttendanceScreen(), const NavigationDestination(icon: Icon(Icons.fingerprint), label: 'Absensi')),
+      if (showRequests)
+        (
+          const RequestsScreen(),
+          const NavigationDestination(icon: Icon(Icons.event_note_outlined), selectedIcon: Icon(Icons.event_note), label: 'Pengajuan'),
+        ),
+      (
+        const AccountScreen(),
+        const NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: 'Akun'),
+      ),
     ];
+    final pages = [for (final tab in tabs) tab.$1];
+    final index = _index < pages.length ? _index : _homeTab;
 
     return PopScope(
-      canPop: _index == _homeTab,
+      canPop: index == _homeTab,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) {
           _open(_homeTab);
@@ -99,8 +113,8 @@ class _MainShellState extends State<MainShell> {
       },
       child: Scaffold(
         body: IndexedStack(
-          index: _index,
-          children: [for (var i = 0; i < pages.length; i++) _opened.contains(i) ? pages[i] : const SizedBox.shrink()],
+          index: index,
+          children: [for (var i = 0; i < pages.length; i++) _opened.contains(i) || i == index ? pages[i] : const SizedBox.shrink()],
         ),
         // Menu bawah bersudut membulat dengan bayangan halus, terlihat "mengapung" di atas isi.
         bottomNavigationBar: DecoratedBox(
@@ -111,14 +125,9 @@ class _MainShellState extends State<MainShell> {
           child: ClipRRect(
             borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
             child: NavigationBar(
-              selectedIndex: _index,
+              selectedIndex: index,
               onDestinationSelected: _open,
-              destinations: const [
-                NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home_rounded), label: 'Beranda'),
-                NavigationDestination(icon: Icon(Icons.fingerprint), label: 'Absensi'),
-                NavigationDestination(icon: Icon(Icons.event_note_outlined), selectedIcon: Icon(Icons.event_note), label: 'Pengajuan'),
-                NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: 'Akun'),
-              ],
+              destinations: [for (final tab in tabs) tab.$2],
             ),
           ),
         ),
@@ -248,32 +257,32 @@ class _HomeScreenState extends State<HomeScreen> {
     final groups = <(String, _Accent, List<_Menu>)>[
       ('Kerja harian', _Accent.gold, [
         _Menu(Icons.fingerprint, session.isFieldEmployee ? 'Absen GPS' : 'Absensi Saya', widget.onOpenAttendance ?? () => _push(const AttendanceScreen())),
-        _Menu(Icons.event_note_outlined, 'Cuti / Izin / Sakit', () => _push(const RequestsScreen())),
+        if (session.hasFeature('requests')) _Menu(Icons.event_note_outlined, 'Cuti / Izin / Sakit', () => _push(const RequestsScreen())),
         _Menu(Icons.task_alt, 'Persetujuan', () => _push(const ApprovalsScreen()), badge: _pendingApprovals),
-        _Menu(Icons.more_time, 'Lembur (SPL)', () => _push(const OvertimeScreen())),
-        _Menu(Icons.storefront_outlined, 'Kunjungan', () => _push(const VisitScreen())),
-        if (session.canUseTechnicianReports) _Menu(Icons.engineering_outlined, 'Laporan Teknisi', () => _push(const TechnicianReportScreen())),
+        if (session.hasFeature('overtime')) _Menu(Icons.more_time, 'Lembur (SPL)', () => _push(const OvertimeScreen())),
+        if (session.hasFeature('visits')) _Menu(Icons.storefront_outlined, 'Kunjungan', () => _push(const VisitScreen())),
+        if (session.canUseTechnicianReports && session.hasFeature('technician_reports')) _Menu(Icons.engineering_outlined, 'Laporan Teknisi', () => _push(const TechnicianReportScreen())),
         if (session.canViewTeam) _Menu(Icons.groups_outlined, 'Ringkasan Tim', () => _push(const TeamOverviewScreen())),
-        if (session.canViewSales) _Menu(Icons.map_outlined, 'Pantauan Sales', () => _push(const SalesMonitorScreen())),
+        if (session.canViewSales && session.hasFeature('visits')) _Menu(Icons.map_outlined, 'Pantauan Sales', () => _push(const SalesMonitorScreen())),
       ]),
       ('Gaji & keuangan', _Accent.green, [
-        _Menu(Icons.payments_outlined, 'Slip Gaji', () => _push(const PayslipScreen())),
-        _Menu(Icons.receipt_long_outlined, 'Reimburse', () => _push(const ReimbursementScreen())),
-        _Menu(Icons.account_balance_wallet_outlined, 'Kasbon', () => _push(const LoanScreen())),
+        if (session.hasFeature('payslips')) _Menu(Icons.payments_outlined, 'Slip Gaji', () => _push(const PayslipScreen())),
+        if (session.hasFeature('reimbursement')) _Menu(Icons.receipt_long_outlined, 'Reimburse', () => _push(const ReimbursementScreen())),
+        if (session.hasFeature('loans')) _Menu(Icons.account_balance_wallet_outlined, 'Kasbon', () => _push(const LoanScreen())),
       ]),
       ('Kantor & barang', _Accent.blue, [
-        _Menu(Icons.edit_note_outlined, 'Bon ATK', () => _push(const StationeryScreen())),
-        _Menu(Icons.inventory_2_outlined, 'Pinjam Inventaris', () => _push(const InventoryLoanScreen())),
-        if (session.canUsePurchases) _Menu(Icons.shopping_cart_outlined, 'Purchase', () => _push(const PurchaseScreen())),
-        if (session.canUseRepairs) _Menu(Icons.build_outlined, 'Tiket Perbaikan', () => _push(const RepairScreen())),
+        if (session.hasFeature('stationery')) _Menu(Icons.edit_note_outlined, 'Bon ATK', () => _push(const StationeryScreen())),
+        if (session.hasFeature('inventory')) _Menu(Icons.inventory_2_outlined, 'Pinjam Inventaris', () => _push(const InventoryLoanScreen())),
+        if (session.canUsePurchases && session.hasFeature('purchase')) _Menu(Icons.shopping_cart_outlined, 'Purchase', () => _push(const PurchaseScreen())),
+        if (session.canUseRepairs && session.hasFeature('repairs')) _Menu(Icons.build_outlined, 'Tiket Perbaikan', () => _push(const RepairScreen())),
       ]),
       ('Data & dokumen saya', _Accent.rose, [
         _Menu(Icons.badge_outlined, 'Biodata Saya', () => _push(const BiodataScreen()), badge: biodataBadge),
-        _Menu(Icons.draw_outlined, 'Kontrak Kerja', () => _push(const ContractScreen()), badge: (employee['contracts_to_sign'] as num?)?.toInt() ?? 0),
+        if (session.hasFeature('contracts')) _Menu(Icons.draw_outlined, 'Kontrak Kerja', () => _push(const ContractScreen()), badge: (employee['contracts_to_sign'] as num?)?.toInt() ?? 0),
         _Menu(Icons.folder_shared_outlined, 'Dokumen & Surat', () => _push(const RecordsScreen())),
-        _Menu(Icons.insights_outlined, 'Penilaian Kinerja', () => _push(const ReviewScreen())),
-        _Menu(Icons.campaign_outlined, 'Pengumuman', () => _push(const AnnouncementsScreen())),
-        _Menu(Icons.logout, 'Pengunduran Diri', () => _push(const ResignationScreen())),
+        if (session.hasFeature('performance')) _Menu(Icons.insights_outlined, 'Penilaian Kinerja', () => _push(const ReviewScreen())),
+        if (session.hasFeature('announcements')) _Menu(Icons.campaign_outlined, 'Pengumuman', () => _push(const AnnouncementsScreen())),
+        if (session.hasFeature('exits')) _Menu(Icons.logout, 'Pengunduran Diri', () => _push(const ResignationScreen())),
       ]),
     ];
     final onClock = widget.onOpenAttendance ?? () => _push(const AttendanceScreen());
@@ -317,7 +326,7 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ),
         if (_monthRows.isNotEmpty) FadeSlideIn(index: 3, child: _MonthSummary(rows: _monthRows)),
-        if (_announcements.isNotEmpty)
+        if (_announcements.isNotEmpty && session.hasFeature('announcements'))
           FadeSlideIn(
             index: 3,
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [

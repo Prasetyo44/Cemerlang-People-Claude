@@ -8,11 +8,14 @@ use App\Models\Candidate;
 use App\Models\CustomerVisit;
 use App\Models\DepartmentKpi;
 use App\Models\EmployeeExit;
+use App\Models\EmployeeLoan;
+use App\Models\EmployeeLoanInstallment;
 use App\Models\EmployeePayrollProfile;
 use App\Models\EmployeeRequest;
 use App\Models\EmploymentContract;
 use App\Models\GatePass;
 use App\Models\GuestVisit;
+use App\Models\HrLetter;
 use App\Models\InventoryItem;
 use App\Models\InventoryLoan;
 use App\Models\JobVacancy;
@@ -42,6 +45,7 @@ use App\Models\User;
 /**
  * Menu yang bisa dimatikan Tim IT per peran login dan per level jabatan, seperti pengaturan menu di aplikasi lama.
  * Menu yang dimatikan hilang dari samping dan halamannya ditolak. Hak akses bawaan tiap menu tetap berlaku.
+ * Di atasnya ada saklar utama FeatureSwitch (halaman Fitur Aktif) yang mematikan fitur untuk semua peran.
  */
 class MenuAccess
 {
@@ -72,6 +76,8 @@ class MenuAccess
         'daily_workers' => ['label' => 'Rekap upah Harian Lepas (HL)', 'models' => []],
         'payroll' => ['label' => 'Penggajian & koreksi gaji', 'models' => [PayrollRun::class, PayrollAdjustment::class, EmployeePayrollProfile::class]],
         'payslips' => ['label' => 'Slip gaji saya', 'models' => []],
+        'loans' => ['label' => 'Kasbon', 'models' => [EmployeeLoan::class, EmployeeLoanInstallment::class]],
+        'hr_letters' => ['label' => 'Surat HR (SP, paklaring, dll.)', 'models' => [HrLetter::class]],
     ];
 
     /**
@@ -105,6 +111,11 @@ class MenuAccess
      */
     public static function allows(?User $user, string $feature): bool
     {
+        // Fitur yang dimatikan Tim IT di halaman Fitur Aktif hilang untuk semua orang, termasuk Tim IT sendiri.
+        if (! FeatureSwitch::isEnabled($feature)) {
+            return false;
+        }
+
         if ($user === null || $user->hasRole(User::ROLE_SUPER_ADMIN) || $user->isSecurityGuard()) {
             return true;
         }
@@ -165,6 +176,16 @@ class MenuAccess
                 ? $current['positions']
                 : collect($enabledByPosition)->mapWithKeys(fn (array $enabled, int|string $positionId): array => [(int) $positionId => $toRules($enabled)])->all(),
         ]);
+    }
+
+    /**
+     * Status setiap fitur untuk user ini, dikirim ke aplikasi HP supaya menunya sama dengan website.
+     *
+     * @return array<string, bool>
+     */
+    public static function featureMapFor(?User $user): array
+    {
+        return collect(array_keys(self::FEATURES))->mapWithKeys(fn (string $feature): array => [$feature => self::allows($user, $feature)])->all();
     }
 
     /**

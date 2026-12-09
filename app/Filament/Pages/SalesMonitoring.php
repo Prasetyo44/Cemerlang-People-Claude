@@ -4,6 +4,7 @@ namespace App\Filament\Pages;
 
 use App\Models\Department;
 use App\Models\User;
+use App\Services\MenuAccess;
 use App\Services\SalesMonitor;
 use BackedEnum;
 use Carbon\CarbonImmutable;
@@ -43,7 +44,7 @@ class SalesMonitoring extends Page
         /** @var User|null $user */
         $user = auth()->user();
 
-        if ($user === null || $user->isSecurityGuard() && ! $user->isHrd()) {
+        if ($user === null || $user->isSecurityGuard() && ! $user->isHrd() || ! MenuAccess::allows($user, 'visits')) {
             return false;
         }
 

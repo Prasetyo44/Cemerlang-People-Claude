@@ -15,6 +15,7 @@ use App\Http\Controllers\PayslipPrintController;
 use App\Http\Controllers\ProfilePhotoController;
 use App\Http\Controllers\ReimbursementPrintController;
 use App\Http\Controllers\TechnicianReportPrintController;
+use App\Http\Middleware\EnsureFeatureEnabled;
 use Illuminate\Support\Facades\Route;
 
 // Halaman web utama dilayani panel Filament di path "/" (lihat AdminPanelProvider).
@@ -61,11 +62,11 @@ Route::get('kontrak-kerja/{contract}/cetak', EmploymentContractPrintController::
     ->name('contracts.print');
 
 Route::get('surat-hr/{letter}/cetak', HrLetterPrintController::class)
-    ->middleware('auth')
+    ->middleware(['auth', EnsureFeatureEnabled::for('hr_letters')])
     ->name('hr-letters.print');
 
 Route::get('pajak-tahunan/{year}/{employee}/cetak', AnnualTaxPrintController::class)
-    ->middleware('auth')
+    ->middleware(['auth', EnsureFeatureEnabled::for('payroll')])
     ->whereNumber('year')
     ->name('annual-tax.print');
 
@@ -75,19 +76,19 @@ Route::get('laporan-teknisi/{report}/cetak', [TechnicianReportPrintController::c
 
 // Link cetak laporan teknisi untuk HP dan customer: tanpa login, berlaku terbatas (lihat TechnicianReport::SHARE_LINK_HOURS).
 Route::get('laporan-teknisi/{report}/lihat', [TechnicianReportPrintController::class, 'shared'])
-    ->middleware('signed')
+    ->middleware(['signed', EnsureFeatureEnabled::for('technician_reports')])
     ->name('technician-reports.shared');
 
 // Form kunjungan customer untuk umum (tanpa login). Datanya masuk ke menu Customer Visit.
-Route::get('form/kunjungan-customer', [GuestVisitFormController::class, 'show'])->name('guest-visit.form');
+Route::get('form/kunjungan-customer', [GuestVisitFormController::class, 'show'])->middleware(EnsureFeatureEnabled::for('guest_visits'))->name('guest-visit.form');
 Route::post('form/kunjungan-customer', [GuestVisitFormController::class, 'store'])
-    ->middleware('throttle:6,1')
+    ->middleware([EnsureFeatureEnabled::for('guest_visits'), 'throttle:6,1'])
     ->name('guest-visit.submit');
 
 // Halaman karir untuk umum (tanpa login): lowongan yang dibuka HRD dan form lamaran. Datanya masuk ke menu Rekrutmen.
-Route::get('karir', [CareerController::class, 'index'])->name('careers.index');
-Route::get('karir/{vacancy}', [CareerController::class, 'show'])->whereNumber('vacancy')->name('careers.show');
+Route::get('karir', [CareerController::class, 'index'])->middleware(EnsureFeatureEnabled::for('recruitment'))->name('careers.index');
+Route::get('karir/{vacancy}', [CareerController::class, 'show'])->whereNumber('vacancy')->middleware(EnsureFeatureEnabled::for('recruitment'))->name('careers.show');
 Route::post('karir/{vacancy}', [CareerController::class, 'store'])
     ->whereNumber('vacancy')
-    ->middleware('throttle:6,1')
+    ->middleware([EnsureFeatureEnabled::for('recruitment'), 'throttle:6,1'])
     ->name('careers.apply');

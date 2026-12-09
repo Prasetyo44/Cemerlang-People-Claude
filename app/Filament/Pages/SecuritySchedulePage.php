@@ -6,6 +6,7 @@ use App\Models\SecurityGuard;
 use App\Models\SecuritySchedule;
 use App\Models\Shift;
 use App\Models\User;
+use App\Services\MenuAccess;
 use App\Services\SecurityHandoverService;
 use BackedEnum;
 use Carbon\CarbonImmutable;
@@ -46,7 +47,7 @@ class SecuritySchedulePage extends Page
         /** @var User|null $user */
         $user = auth()->user();
 
-        return $user !== null && (SecurityHandoverService::canManageSchedule($user) || $user->hasRole(User::ROLE_DIRECTOR) || ($user->isSecurityGuard() && $user->securityGuard?->is_active === true));
+        return $user !== null && MenuAccess::allows($user, 'security') && (SecurityHandoverService::canManageSchedule($user) || $user->hasRole(User::ROLE_DIRECTOR) || ($user->isSecurityGuard() && $user->securityGuard?->is_active === true));
     }
 
     public function mount(): void

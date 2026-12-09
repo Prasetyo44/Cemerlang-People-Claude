@@ -5,6 +5,7 @@ namespace App\Filament\Pages;
 use App\Models\SecurityAttendance;
 use App\Models\SecurityGuard;
 use App\Models\User;
+use App\Services\MenuAccess;
 use App\Services\SecurityAttendanceService;
 use BackedEnum;
 use Filament\Notifications\Notification;
@@ -33,7 +34,7 @@ class SecurityClock extends Page
         /** @var User|null $user */
         $user = auth()->user();
 
-        return $user?->securityGuard !== null;
+        return $user?->securityGuard !== null && MenuAccess::allows($user, 'security');
     }
 
     #[Computed]

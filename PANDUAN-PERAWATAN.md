@@ -38,6 +38,7 @@ Semua menu di bawah ada di panel web (sidebar kiri). Kolom "Siapa" adalah peran 
 | Lama maksimal satu kontrak PKWT (bawaan 60 bulan) | Pengaturan → **Pengaturan Umum** → Rekrutmen dan kontrak kerja | Tim IT |
 | Memproses pengajuan resign, mencatat kontrak habis/PHK/pensiun, mencentang pengembalian barang, membuat paklaring | Karyawan → **Karyawan Keluar** | HRD |
 | Batas hari pengajuan resign (bawaan 30 hari) dan daftar barang/serah terima yang dicek saat karyawan keluar | Pengaturan → **Pengaturan Umum** → Karyawan keluar | Tim IT |
+| Menghidupkan atau mematikan satu fitur untuk seluruh perusahaan (misalnya Purchase, Kasbon, Rekrutmen, Security), di website dan HP sekaligus | Sistem → **Fitur Aktif** | Tim IT saja |
 | Menu apa saja yang tampil untuk tiap peran dan tiap jabatan (daftar jabatan otomatis ikut menu Jabatan) | Sistem → **Menu per Peran** | Tim IT |
 | Cabang, titik GPS dan radius kantor | Pengaturan → **Cabang & Lokasi** | HRD |
 | Departemen, jabatan | Pengaturan → **Departemen & Bagian** / **Jabatan** | HRD |
@@ -100,7 +101,7 @@ Setiap perubahan di panel langsung berlaku, tidak perlu restart server. Sebelum 
 | Karyawan tidak bisa login di HP baru | Reset HP terdaftar (lihat tabel di atas), lalu karyawan login lagi. |
 | "Sinyal GPS belum akurat" terus muncul | Minta karyawan ke tempat terbuka. Bila di lokasi tertentu memang sulit, longgarkan di **Pengaturan Umum**. |
 | Absen mesin kantor tidak masuk | Pastikan komputer penghubung mesin (folder `machine-bridge`, baca `PANDUAN.txt`) menyala dan terhubung internet. Cek status mesin di Sistem → Mesin Absensi. |
-| Karyawan tidak melihat menu tertentu | Cek Sistem → Menu per Peran, lalu cek peran akunnya di Sistem → Akun Pengguna. |
+| Karyawan tidak melihat menu tertentu | Cek dulu Sistem → Fitur Aktif (apakah fiturnya dimatikan), lalu Sistem → Menu per Peran, lalu peran akunnya di Sistem → Akun Pengguna. |
 | Approval tidak sampai ke atasan | Cek Pengaturan → Alur Approval, dan pastikan atasan karyawan sudah diisi di Data Karyawan. |
 | Web menampilkan error / halaman putih | Catat jam kejadian dan langkahnya, ambil screenshot, lalu laporkan (lihat bagian 5). Jangan mengubah database langsung. |
 
