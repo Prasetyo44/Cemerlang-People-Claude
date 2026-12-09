@@ -7,6 +7,7 @@ use App\Enums\PayrollStatus;
 use App\Models\PayrollRun;
 use App\Models\User;
 use App\Services\AnnualTaxReport;
+use App\Services\MenuAccess;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Select;
@@ -44,7 +45,7 @@ class AnnualTax extends Page
         /** @var User|null $user */
         $user = auth()->user();
 
-        return $user?->hasAnyRole([User::ROLE_DIRECTOR, User::ROLE_FINANCE]) ?? false;
+        return ($user?->hasAnyRole([User::ROLE_DIRECTOR, User::ROLE_FINANCE]) ?? false) && MenuAccess::allows($user, 'payroll');
     }
 
     public function mount(): void

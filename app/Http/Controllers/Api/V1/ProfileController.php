@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\EmployeeResource;
 use App\Models\SecurityGuard;
+use App\Services\MenuAccess;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -25,7 +26,7 @@ class ProfileController extends Controller
     }
 
     /**
-     * @return array{id: int, code: string|null, name: string, vendor: string|null, branch: string|null}
+     * @return array{id: int, code: string|null, name: string, vendor: string|null, branch: string|null, features: array<string, bool>}
      */
     public static function guardProfile(SecurityGuard $guard): array
     {
@@ -35,6 +36,7 @@ class ProfileController extends Controller
             'name' => $guard->name,
             'vendor' => $guard->vendor_name,
             'branch' => $guard->branch?->name,
+            'features' => MenuAccess::featureMapFor($guard->user),
         ];
     }
 }

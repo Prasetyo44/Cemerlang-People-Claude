@@ -99,6 +99,10 @@ class ApprovalWorkflow
                 throw new BusinessRuleException('Anda tidak berwenang memproses tahap ini, atau tahap ini sudah diproses.');
             }
 
+            if (in_array($step->approvable_type, FeatureSwitch::disabledMorphTypes(), true)) {
+                throw new BusinessRuleException('Fitur pengajuan ini sedang dinonaktifkan oleh Tim IT.');
+            }
+
             /** @var Approvable&Model $subject */
             $subject = $step->approvable;
             app($subject->approvalHandler())->beforeDecision($subject);

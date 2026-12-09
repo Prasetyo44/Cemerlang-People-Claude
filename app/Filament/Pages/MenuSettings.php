@@ -5,6 +5,7 @@ namespace App\Filament\Pages;
 use App\Filament\Resources\Users\Schemas\UserForm;
 use App\Models\Position;
 use App\Models\User;
+use App\Services\FeatureSwitch;
 use App\Services\MenuAccess;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -64,7 +65,7 @@ class MenuSettings extends Page
     public function form(Schema $schema): Schema
     {
         $checkboxes = fn (string $name, string $label): CheckboxList => CheckboxList::make($name)->label($label)
-            ->options(MenuAccess::featureOptions())->columns(['default' => 1, 'sm' => 2, 'lg' => 3])->bulkToggleable()->gridDirection('row');
+            ->options(self::featureOptions())->columns(['default' => 1, 'sm' => 2, 'lg' => 3])->bulkToggleable()->gridDirection('row');
 
         return $schema
             ->statePath('data')
@@ -100,7 +101,19 @@ class MenuSettings extends Page
 
     public function getSubheading(): string
     {
-        return 'Menu yang tidak dicentang hilang dari samping dan halamannya tidak bisa dibuka. Hak akses bawaan tetap berlaku, misalnya Rekrutmen tetap khusus HRD. Tim IT selalu melihat semua menu.';
+        return 'Menu yang tidak dicentang hilang dari samping dan halamannya tidak bisa dibuka. Hak akses bawaan tetap berlaku, misalnya Rekrutmen tetap khusus HRD. Tim IT selalu melihat semua menu. Fitur yang dimatikan di halaman Fitur Aktif hilang untuk semua peran, apa pun centangnya di sini.';
+    }
+
+    /**
+     * Fitur yang dimatikan di halaman Fitur Aktif tetap terlihat di sini dengan keterangan; centangnya disimpan dan berlaku lagi saat fitur diaktifkan kembali.
+     *
+     * @return array<string, string>
+     */
+    private static function featureOptions(): array
+    {
+        return collect(MenuAccess::featureOptions())
+            ->map(fn (string $label, string $feature): string => FeatureSwitch::isEnabled($feature) ? $label : $label.' (dimatikan di Fitur Aktif)')
+            ->all();
     }
 
     /**

@@ -8,6 +8,7 @@ use App\Http\Resources\EmployeeResource;
 use App\Models\Setting;
 use App\Models\User;
 use App\Services\EmployeeBiodataService;
+use App\Services\FeatureSwitch;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -48,6 +49,10 @@ class AuthController extends Controller
 
         if (! $user->is_active || (! $isGuard && ($user->employee === null || ! $user->employee->is_active))) {
             return response()->json(['message' => 'Akun tidak aktif atau belum terhubung ke data karyawan. Hubungi HRD.'], 403);
+        }
+
+        if ($isGuard && ! FeatureSwitch::isEnabled('security')) {
+            return response()->json(['message' => 'Fitur Security sedang dinonaktifkan oleh Tim IT.', 'code' => 'feature_disabled'], 403);
         }
 
         $device = $user->device;

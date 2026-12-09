@@ -15,6 +15,7 @@ use App\Models\EmployeeRequest;
 use App\Models\OvertimeRequest;
 use App\Models\Reimbursement;
 use App\Services\ApprovalWorkflow;
+use App\Services\FeatureSwitch;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
@@ -42,6 +43,7 @@ class ApprovalController extends Controller
             ->when($employeeId !== null, fn (Builder $query) => $query->where(fn (Builder $query) => $query
                 ->whereNull('requester_employee_id')
                 ->orWhere('requester_employee_id', '!=', $employeeId)))
+            ->whereNotIn('approvable_type', FeatureSwitch::disabledMorphTypes())
             ->with('approvable')
             ->oldest()
             ->get();

@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\V1\ManagerOverviewController;
 use App\Models\Employee;
 use App\Models\EmploymentContract;
 use App\Models\TechnicianReport;
+use App\Services\MenuAccess;
 use App\Services\OvertimeService;
 use App\Services\ProfilePhotoService;
 use App\Services\PurchaseService;
@@ -56,6 +57,8 @@ class EmployeeResource extends JsonResource
             'can_use_repairs' => $this->user !== null && (RepairTicketService::canSubmit($this->user) || RepairTicketService::isHandler($this->user)),
             'can_use_technician_reports' => $this->user !== null && $this->user->can('create', TechnicianReport::class)
                 && ($this->user->isHrd() || TechnicianReportForm::isTechnicalEmployee($this->resource)),
+            // Menu yang boleh tampil di HP: gabungan Fitur Aktif (Tim IT) dan Menu per Peran, sama seperti di website.
+            'features' => MenuAccess::featureMapFor($this->user),
             'leave_balance' => $balance === null ? null : [
                 'year' => $balance->year,
                 'remaining_days' => $balance->remainingDays(),

@@ -16,6 +16,7 @@ use App\Filament\Resources\SupplierVehicleChecks\SupplierVehicleCheckResource;
 use App\Http\Middleware\RequireTwoFactorSetup;
 use App\Http\Middleware\RestrictSecurityGuardAccess;
 use App\Http\Middleware\RestrictUnapprovedRegistration;
+use App\Services\FeatureSwitch;
 use Filament\Auth\MultiFactor\App\AppAuthentication;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
@@ -111,6 +112,7 @@ class AdminPanelProvider extends PanelProvider
             ])
             ->navigation(fn (NavigationBuilder $builder): NavigationBuilder|bool => match (true) {
                 auth()->user()?->awaitsRegistrationApproval() === true => $builder->items(MyBiodata::getNavigationItems()),
+                auth()->user()?->isSecurityGuard() && ! auth()->user()->isHrd() && ! FeatureSwitch::isEnabled('security') => $builder->items([]),
                 auth()->user()?->isSecurityGuard() && ! auth()->user()->isHrd() => $builder->items([
                     ...SecurityClock::getNavigationItems(),
                     ...GatePassResource::getNavigationItems(),

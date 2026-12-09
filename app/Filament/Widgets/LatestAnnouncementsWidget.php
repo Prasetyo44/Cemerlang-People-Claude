@@ -4,6 +4,7 @@ namespace App\Filament\Widgets;
 
 use App\Filament\Resources\Announcements\AnnouncementResource;
 use App\Models\Announcement;
+use App\Services\MenuAccess;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
@@ -22,7 +23,7 @@ class LatestAnnouncementsWidget extends TableWidget
 
     public static function canView(): bool
     {
-        return Announcement::query()->visibleTo(auth()->user()?->employee)->exists();
+        return MenuAccess::allows(auth()->user(), 'announcements') && Announcement::query()->visibleTo(auth()->user()?->employee)->exists();
     }
 
     public function table(Table $table): Table
