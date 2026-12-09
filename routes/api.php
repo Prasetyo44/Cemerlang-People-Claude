@@ -25,6 +25,7 @@ use App\Http\Controllers\Api\V1\PurchaseRequestController;
 use App\Http\Controllers\Api\V1\ReimbursementController;
 use App\Http\Controllers\Api\V1\RepairTicketController;
 use App\Http\Controllers\Api\V1\ResignationController;
+use App\Http\Controllers\Api\V1\Review360Controller;
 use App\Http\Controllers\Api\V1\SecurityHandoverController;
 use App\Http\Controllers\Api\V1\SecurityShiftController;
 use App\Http\Controllers\Api\V1\StationeryRequestController;
@@ -161,6 +162,10 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         Route::get('reviews', [PerformanceReviewController::class, 'index'])->middleware(EnsureFeatureEnabled::for('performance'))->name('reviews.index');
         Route::get('reviews/{performanceReview}', [PerformanceReviewController::class, 'show'])->middleware(EnsureFeatureEnabled::for('performance'))->name('reviews.show');
         Route::post('reviews/{performanceReview}', [PerformanceReviewController::class, 'save'])->middleware(EnsureFeatureEnabled::for('performance'))->name('reviews.save');
+
+        Route::get('review360/tasks', [Review360Controller::class, 'tasks'])->middleware(EnsureFeatureEnabled::for('review_360'))->name('review360.tasks');
+        Route::post('review360/tasks/{rater}', [Review360Controller::class, 'submit'])->middleware(EnsureFeatureEnabled::for('review_360'))->name('review360.submit');
+        Route::get('review360/results', [Review360Controller::class, 'results'])->middleware(EnsureFeatureEnabled::for('review_360'))->name('review360.results');
 
         Route::get('purchases/options', [PurchaseRequestController::class, 'options'])->middleware(EnsureFeatureEnabled::for('purchase'))->name('purchases.options');
         Route::get('purchases', [PurchaseRequestController::class, 'index'])->middleware(EnsureFeatureEnabled::for('purchase'))->name('purchases.index');

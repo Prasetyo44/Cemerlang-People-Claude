@@ -28,6 +28,7 @@ import 'resignation_screen.dart';
 import 'reimbursement_screen.dart';
 import 'repair_screen.dart';
 import 'requests_screen.dart';
+import 'review360_screen.dart';
 import 'review_screen.dart';
 import 'stationery_screen.dart';
 import 'technician_report_screen.dart';
@@ -281,6 +282,7 @@ class _HomeScreenState extends State<HomeScreen> {
         if (session.hasFeature('contracts')) _Menu(Icons.draw_outlined, 'Kontrak Kerja', () => _push(const ContractScreen()), badge: (employee['contracts_to_sign'] as num?)?.toInt() ?? 0),
         _Menu(Icons.folder_shared_outlined, 'Dokumen & Surat', () => _push(const RecordsScreen())),
         if (session.hasFeature('performance')) _Menu(Icons.insights_outlined, 'Penilaian Kinerja', () => _push(const ReviewScreen())),
+        if (session.hasFeature('review_360')) _Menu(Icons.groups_outlined, 'Penilaian 360', () => _push(const Review360Screen()), badge: (employee['review360_to_fill'] as num?)?.toInt() ?? 0),
         if (session.hasFeature('announcements')) _Menu(Icons.campaign_outlined, 'Pengumuman', () => _push(const AnnouncementsScreen())),
         if (session.hasFeature('exits')) _Menu(Icons.logout, 'Pengunduran Diri', () => _push(const ResignationScreen())),
       ]),

@@ -19,6 +19,7 @@ import 'resignation_screen.dart';
 import 'reimbursement_screen.dart';
 import 'repair_screen.dart';
 import 'requests_screen.dart';
+import 'review360_screen.dart';
 import 'review_screen.dart';
 import 'stationery_screen.dart';
 import 'visit_screen.dart';
@@ -37,6 +38,7 @@ Widget? notificationTarget(String? screen) => switch (screen) {
       'loans' => const LoanScreen(),
       'purchases' => const PurchaseScreen(),
       'reviews' => const ReviewScreen(),
+      'review360' => const Review360Screen(),
       'sales' => const SalesMonitorScreen(),
       'records' => const RecordsScreen(initialTab: 1),
       'contracts' => const ContractScreen(),

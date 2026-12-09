@@ -30,6 +30,7 @@ class NotificationResource extends JsonResource
         'kasbon' => 'loans',
         'purchase' => 'purchases',
         'penilaian-kinerja' => 'reviews',
+        'penilaian-360-saya' => 'review360',
         'pantauan-sales' => 'sales',
         'surat-hr' => 'records',
         'kontrak-kerja' => 'contracts',

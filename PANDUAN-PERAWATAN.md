@@ -36,6 +36,9 @@ Semua menu di bawah ada di panel web (sidebar kiri). Kolom "Siapa" adalah peran 
 | Mengisi upah dan menandatangani kontrak atas nama perusahaan | Karyawan → **Kontrak Kerja** → buka kontrak → **Tanda tangani sebagai Direksi** | Direksi |
 | Isi/pasal template kontrak PKWT dan PKWTT | Karyawan → **Kontrak Kerja** → **Isi template kontrak** | Tim IT (HRD hanya melihat) |
 | Lama maksimal satu kontrak PKWT (bawaan 60 bulan) | Pengaturan → **Pengaturan Umum** → Rekrutmen dan kontrak kerja | Tim IT |
+| Menjalankan penilaian 360 (karyawan dinilai atasan, rekan satu tim, bawahan, dan departemen terkait): buat putaran, tambah karyawan, cek/ubah penilai yang diusulkan, mulai, tutup, terbitkan hasil | Karyawan → **Penilaian 360** | HRD |
+| Bobot tiap kelompok penilai (bawaan atasan 40%, rekan 30%, bawahan 20%, departemen terkait 10%), minimal penilai agar hasil kelompok tampil (bawaan 3), dan daftar pertanyaan | Pengaturan → **Aturan Penilaian 360** | Tim IT (HRD hanya melihat) |
+| Mengisi penilaian 360 untuk rekan kerja dan melihat hasil sendiri | Karyawan → **Penilaian 360 Saya** (web) atau menu **Penilaian 360** di HP | Semua karyawan |
 | Memproses pengajuan resign, mencatat kontrak habis/PHK/pensiun, mencentang pengembalian barang, membuat paklaring | Karyawan → **Karyawan Keluar** | HRD |
 | Batas hari pengajuan resign (bawaan 30 hari) dan daftar barang/serah terima yang dicek saat karyawan keluar | Pengaturan → **Pengaturan Umum** → Karyawan keluar | Tim IT |
 | Menghidupkan atau mematikan satu fitur untuk seluruh perusahaan (misalnya Purchase, Kasbon, Rekrutmen, Security), di website dan HP sekaligus | Sistem → **Fitur Aktif** | Tim IT saja |

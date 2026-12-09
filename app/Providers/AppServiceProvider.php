@@ -42,6 +42,7 @@ use App\Models\PurchaseRequest;
 use App\Models\Reimbursement;
 use App\Models\ReimbursementItem;
 use App\Models\RepairTicket;
+use App\Models\Review360Cycle;
 use App\Models\SecurityAttendance;
 use App\Models\SecurityGuard;
 use App\Models\SecurityHandover;
@@ -77,6 +78,7 @@ use App\Policies\PerformanceReviewPolicy;
 use App\Policies\PurchaseRequestPolicy;
 use App\Policies\ReimbursementPolicy;
 use App\Policies\RepairTicketPolicy;
+use App\Policies\Review360CyclePolicy;
 use App\Policies\SecurityHandoverPolicy;
 use App\Policies\SecurityPostItemPolicy;
 use App\Policies\StationeryRequestPolicy;
@@ -181,5 +183,6 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(RepairTicket::class, RepairTicketPolicy::class);
         Gate::policy(PurchaseRequest::class, PurchaseRequestPolicy::class);
         Gate::policy(PerformanceReview::class, PerformanceReviewPolicy::class);
+        Gate::policy(Review360Cycle::class, Review360CyclePolicy::class);
     }
 }
