@@ -23,7 +23,8 @@ class ReimbursementController extends Controller
             ->latest()
             ->paginate(20);
 
-        return ReimbursementResource::collection($reimbursements);
+        return ReimbursementResource::collection($reimbursements)
+            ->additional(['limit' => ReimbursementService::limitSummary($request->user()->employee)]);
     }
 
     public function store(StoreReimbursementRequest $request): JsonResponse

@@ -9,6 +9,7 @@ use App\Enums\RequestStatus;
 use App\Exceptions\BusinessRuleException;
 use App\Models\Employee;
 use App\Models\Reimbursement;
+use App\Models\Setting;
 use App\Models\User;
 use App\Notifications\ActivityNotice;
 use Carbon\CarbonImmutable;
@@ -46,6 +47,7 @@ class ReimbursementService implements ApprovalHandler
         }
 
         $rows = collect($items)->values()->map(fn (array $item, int $index): array => $this->validatedItem($item, $index + 1));
+        $this->ensureWithinAnnualLimit($employee, (int) $rows->sum('amount'));
 
         return DB::transaction(function () use ($employee, $actor, $purpose, $rows): Reimbursement {
             $reimbursement = Reimbursement::create([
@@ -73,6 +75,51 @@ class ReimbursementService implements ApprovalHandler
 
             return $reimbursement->refresh();
         });
+    }
+
+    /**
+     * Plafon reimbursement setahun untuk karyawan ini menurut level jabatannya. Null = tanpa batas.
+     */
+    public static function annualLimit(Employee $employee): ?int
+    {
+        $limit = (int) (((array) Setting::get('reimbursement.annual_limits'))[$employee->positionLevel()->value] ?? 0);
+
+        return $limit > 0 ? $limit : null;
+    }
+
+    /**
+     * Total reimbursement tahun ini yang masih berjalan atau sudah disetujui (yang ditolak/dibatalkan tidak dihitung).
+     */
+    public static function usedInYear(Employee $employee, int $year): int
+    {
+        return (int) Reimbursement::query()
+            ->where('employee_id', $employee->id)
+            ->whereIn('status', [RequestStatus::Pending, RequestStatus::Approved])
+            ->whereYear('created_at', $year)
+            ->sum('total_amount');
+    }
+
+    /**
+     * @return array{year: int, limit: ?int, used: int, remaining: ?int}
+     */
+    public static function limitSummary(Employee $employee): array
+    {
+        $year = (int) now()->format('Y');
+        $limit = self::annualLimit($employee);
+        $used = self::usedInYear($employee, $year);
+
+        return ['year' => $year, 'limit' => $limit, 'used' => $used, 'remaining' => $limit === null ? null : max(0, $limit - $used)];
+    }
+
+    private function ensureWithinAnnualLimit(Employee $employee, int $amount): void
+    {
+        $summary = self::limitSummary($employee);
+
+        if ($summary['remaining'] !== null && $amount > $summary['remaining']) {
+            $rupiah = fn (int $value): string => 'Rp '.number_format($value, 0, ',', '.');
+
+            throw new BusinessRuleException('Melebihi plafon reimbursement '.$summary['year'].'. Plafon '.$rupiah($summary['limit']).', sudah terpakai '.$rupiah($summary['used']).', sisa '.$rupiah($summary['remaining']).'.');
+        }
     }
 
     public function cancel(Reimbursement $reimbursement, User $actor, string $note): Reimbursement
