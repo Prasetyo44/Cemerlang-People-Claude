@@ -105,7 +105,7 @@ class InventoryLoanResource extends Resource
         return $schema->components([
             Section::make('Peminjaman')->columns(3)->columnSpanFull()->schema([
                 TextEntry::make('item.name')->label('Barang')
-                    ->url(fn (InventoryLoan $record): string => InventoryItemResource::getUrl('view', ['record' => $record->inventory_item_id]))
+                    ->url(fn (InventoryLoan $record): ?string => InventoryItemResource::canView($record->item) ? InventoryItemResource::getUrl('view', ['record' => $record->inventory_item_id]) : null)
                     ->helperText(fn (InventoryLoan $record): string => $record->item->code.($record->item->serial_number ? ' · SN '.$record->item->serial_number : '')),
                 TextEntry::make('quantity')->label('Jumlah')->formatStateUsing(fn (InventoryLoan $record): string => "{$record->quantity} {$record->item->unit}"),
                 TextEntry::make('status')->label('Status')->badge(),

@@ -100,7 +100,7 @@ class EmployeeExitResource extends Resource
                             ? 'Tidak ada'
                             : $clearance($record)['inventory']->map(fn (InventoryLoan $loan): string => ($loan->item?->name ?? $loan->code).' ('.$loan->code.')')->implode(', '))
                         ->color(fn (string $state): string => $state === 'Tidak ada' ? 'success' : 'danger')
-                        ->url(fn (EmployeeExit $record): ?string => $clearance($record)['inventory']->isEmpty() ? null : InventoryLoanResource::getUrl('index')),
+                        ->url(fn (EmployeeExit $record): ?string => $clearance($record)['inventory']->isEmpty() || ! InventoryLoanResource::canViewAny() ? null : InventoryLoanResource::getUrl('index')),
                     TextEntry::make('loan')->label('Sisa kasbon')
                         ->state(fn (EmployeeExit $record): string => $clearance($record)['loan_remaining'] > 0
                             ? 'Rp'.number_format($clearance($record)['loan_remaining'], 0, ',', '.').' (dipotong dari gaji terakhir)'

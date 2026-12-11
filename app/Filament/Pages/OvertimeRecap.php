@@ -145,7 +145,7 @@ class OvertimeRecap extends Page implements HasTable
                     ->state(fn (OvertimeParticipant $record): string => $this->cost($record)['type'])
                     ->description(fn (OvertimeParticipant $record): string => $this->cost($record)['tariff']),
                 TextColumn::make('code')->label('SPL')
-                    ->url(fn (OvertimeParticipant $record): string => OvertimeRequestResource::getUrl('view', ['record' => $record->overtime_request_id])),
+                    ->url(fn (OvertimeParticipant $record): ?string => $record->overtimeRequest !== null && OvertimeRequestResource::canView($record->overtimeRequest) ? OvertimeRequestResource::getUrl('view', ['record' => $record->overtime_request_id]) : null),
                 TextColumn::make('actual_minutes')->label('Menit')->toggleable(isToggledHiddenByDefault: true)->summarize(Sum::make()->label('')),
                 TextColumn::make('paid_hours')->label('Jam')->summarize(Sum::make()->label('')),
                 TextColumn::make('multiplier')->label('Kali')->formatStateUsing(fn ($state): string => '×'.rtrim(rtrim((string) $state, '0'), '.')),

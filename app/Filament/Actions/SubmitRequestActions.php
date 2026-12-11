@@ -2,7 +2,6 @@
 
 namespace App\Filament\Actions;
 
-use App\Enums\LeaveCategory;
 use App\Filament\Resources\EmployeeRequests\EmployeeRequestResource;
 use App\Models\Employee;
 use App\Models\EmployeeRequest;
@@ -121,7 +120,7 @@ class SubmitRequestActions
     }
 
     /**
-     * Jenis yang wajib lampiran: yang dicentang "Wajib lampiran" di Jenis Cuti & Izin, atau kategori Sakit.
+     * Hanya Sakit yang wajib lampiran foto SKD (aturan tetap, lihat LeaveType::needsAttachment).
      */
     public static function needsAttachment(mixed $leaveTypeId): bool
     {
@@ -131,7 +130,7 @@ class SubmitRequestActions
 
         $type = LeaveType::query()->find($leaveTypeId);
 
-        return $type !== null && ($type->requires_attachment || $type->category === LeaveCategory::Sick);
+        return $type !== null && $type->needsAttachment();
     }
 
     public static function employeeField(): Select

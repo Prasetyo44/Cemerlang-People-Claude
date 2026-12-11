@@ -12,6 +12,7 @@ use App\Enums\RequestStatus;
 use App\Exceptions\BusinessRuleException;
 use App\Filament\Resources\EmployeeRequests\EmployeeRequestResource;
 use App\Filament\Resources\EmployeeRequests\Pages\CreateEmployeeRequest;
+use App\Http\Resources\LeaveTypeResource;
 use App\Models\ApprovalRule;
 use App\Models\Attendance;
 use App\Models\Department;
@@ -31,6 +32,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Validator;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -153,6 +155,25 @@ class ApprovalFlowTest extends TestCase
         $this->assertCount(0, $request->approvalSteps);
         $this->assertCount(1, $request->attachments);
         $this->assertSame(2, Attendance::where('employee_id', $this->staff->id)->where('status', AttendanceStatus::Sick)->count());
+    }
+
+    public function test_only_sick_leave_takes_a_photo_even_if_an_old_leave_type_was_marked_as_needing_one(): void
+    {
+        $maternity = LeaveType::factory()->create(['name' => 'Cuti Melahirkan', 'category' => LeaveCategory::Leave, 'deducts_balance' => false, 'requires_attachment' => true]);
+
+        $request = $this->service->submitAbsence($this->staff, $maternity, $this->date('2026-11-02'), $this->date('2026-11-02'), 'Persalinan', $this->staff->user, [UploadedFile::fake()->image('foto.jpg')]);
+
+        $this->assertCount(0, $request->attachments);
+        $this->assertFalse($maternity->needsAttachment());
+        $this->assertFalse((new LeaveTypeResource($maternity))->resolve()['requires_attachment']);
+        $this->assertTrue(LeaveType::factory()->sick()->make()->needsAttachment());
+    }
+
+    public function test_form_error_messages_are_in_indonesian(): void
+    {
+        $errors = Validator::make(['reason' => ''], ['reason' => ['required']], [], ['reason' => 'alasan'])->errors();
+
+        $this->assertSame('Alasan wajib diisi.', $errors->first('reason'));
     }
 
     public function test_web_form_asks_for_a_photo_only_for_sick_leave_and_always_needs_a_reason(): void

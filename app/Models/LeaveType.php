@@ -24,4 +24,12 @@ class LeaveType extends Model
             'is_active' => 'boolean',
         ];
     }
+
+    /**
+     * Aturan tetap: hanya Sakit yang memakai lampiran foto (SKD). Cuti, izin, dinas luar, dan training cukup alasan.
+     */
+    public function needsAttachment(): bool
+    {
+        return $this->category === LeaveCategory::Sick;
+    }
 }
