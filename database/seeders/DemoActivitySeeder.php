@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Enums\EvaluationOutcome;
 use App\Enums\GatePassKind;
 use App\Enums\GateVehicleType;
 use App\Enums\GuestVisitStatus;
@@ -35,6 +36,7 @@ use App\Models\Department;
 use App\Models\DepartmentKpi;
 use App\Models\DepartmentKpiValue;
 use App\Models\Employee;
+use App\Models\EmployeeEvaluation;
 use App\Models\EmployeeRequest;
 use App\Models\GuestVisit;
 use App\Models\Holiday;
@@ -63,6 +65,7 @@ use App\Services\CustomerVisitService;
 use App\Services\DailyWorkerPay;
 use App\Services\DepartmentKpiLibrary;
 use App\Services\DocumentNumbering;
+use App\Services\EmployeeEvaluationService;
 use App\Services\EmployeeExitService;
 use App\Services\EmployeeLoanService;
 use App\Services\EmployeeMovementService;
@@ -189,6 +192,7 @@ class DemoActivitySeeder extends Seeder
             $this->trainings($person, $now);
             $this->safety($person, $now);
             $this->movements($person, $now);
+            $this->evaluations($person, $now);
             $this->collectiveLeave($collectiveLeaves, $person('DEMO006'), $now);
             $this->inventory($loans, $person, $now);
             $this->stationery($stationery, $person);
@@ -627,6 +631,25 @@ class DemoActivitySeeder extends Seeder
             'to_position_id' => Position::query()->where('name', 'Kepala QC Tinta')->value('id'),
             'reason' => 'Nilai penilaian kinerja dan 360 tahun 2026 sangat baik, lulus K3 Dasar, dan siap memimpin regu QC shift malam.',
         ], $hrd);
+    }
+
+    /**
+     * Contoh evaluasi masa percobaan: Bayu menunggu keputusan Direksi (sudah dinilai atasannya), Yusuf belum dinilai.
+     */
+    private function evaluations(callable $person, CarbonImmutable $now): void
+    {
+        $service = app(EmployeeEvaluationService::class);
+        $person('DEMO015')->update(['probation_end_date' => $now->addDays(9)->toDateString()]);
+        $person('DEMO016')->update(['probation_end_date' => $now->addDays(16)->toDateString()]);
+        $service->createDue();
+
+        $evaluation = EmployeeEvaluation::query()->where('employee_id', $person('DEMO015')->id)->first();
+        $evaluator = $evaluation?->evaluator?->user ?? $person('DEMO006')->user;
+
+        if ($evaluation !== null) {
+            $service->submit($evaluation, $evaluator, array_slice([4, 4, 5, 4, 3, 4, 4, 4, 4, 4, 4, 4], 0, count($evaluation->criteria)), EvaluationOutcome::Pass, null,
+                'Laporan kunjungan rapi, pelanggan puas.', 'Perlu lebih cepat mengirim laporan di hari yang sama.');
+        }
     }
 
     private function announcements(Employee $hrd, CarbonImmutable $now): void

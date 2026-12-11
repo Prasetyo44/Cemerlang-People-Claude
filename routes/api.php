@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\V1\CustomerVisitController;
 use App\Http\Controllers\Api\V1\EmployeeLoanController;
 use App\Http\Controllers\Api\V1\EmployeeRequestController;
 use App\Http\Controllers\Api\V1\EmploymentContractController;
+use App\Http\Controllers\Api\V1\EvaluationController;
 use App\Http\Controllers\Api\V1\GatePassController;
 use App\Http\Controllers\Api\V1\InventoryLoanController;
 use App\Http\Controllers\Api\V1\LeaveTypeController;
@@ -163,6 +164,8 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         Route::get('safety/options', [SafetyController::class, 'options'])->middleware(EnsureFeatureEnabled::for('safety'))->name('safety.options');
         Route::get('safety/incidents', [SafetyController::class, 'index'])->middleware(EnsureFeatureEnabled::for('safety'))->name('safety.incidents.index');
         Route::post('safety/incidents', [SafetyController::class, 'store'])->middleware(EnsureFeatureEnabled::for('safety'))->name('safety.incidents.store');
+        Route::get('evaluations/tasks', [EvaluationController::class, 'tasks'])->middleware(EnsureFeatureEnabled::for('evaluations'))->name('evaluations.tasks');
+        Route::post('evaluations/{evaluation}', [EvaluationController::class, 'submit'])->middleware(EnsureFeatureEnabled::for('evaluations'))->name('evaluations.submit');
         Route::get('my/ppe', [SafetyController::class, 'myPpe'])->middleware(EnsureFeatureEnabled::for('safety'))->name('my.ppe');
         Route::get('my/documents/{document}/file', [MyRecordsController::class, 'documentFile'])->name('my.documents.file');
         Route::get('my/letters', [MyRecordsController::class, 'letters'])->middleware(EnsureFeatureEnabled::for('hr_letters'))->name('my.letters');

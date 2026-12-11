@@ -31,6 +31,7 @@ import 'requests_screen.dart';
 import 'review360_screen.dart';
 import 'review_screen.dart';
 import 'safety_screen.dart';
+import 'evaluation_screen.dart';
 import 'shift_schedule_screen.dart';
 import 'training_screen.dart';
 import 'stationery_screen.dart';
@@ -267,6 +268,8 @@ class _HomeScreenState extends State<HomeScreen> {
         if (session.hasFeature('overtime')) _Menu(Icons.more_time, 'Lembur (SPL)', () => _push(const OvertimeScreen())),
         if (session.hasFeature('visits')) _Menu(Icons.storefront_outlined, 'Kunjungan', () => _push(const VisitScreen())),
         if (session.canUseTechnicianReports && session.hasFeature('technician_reports')) _Menu(Icons.engineering_outlined, 'Laporan Teknisi', () => _push(const TechnicianReportScreen())),
+        if (session.hasFeature('evaluations') && employee['is_evaluator'] == true)
+          _Menu(Icons.fact_check_outlined, 'Evaluasi Bawahan', () => _push(const EvaluationScreen()), badge: (employee['evaluations_to_fill'] as num?)?.toInt() ?? 0),
         if (session.canViewTeam) _Menu(Icons.groups_outlined, 'Ringkasan Tim', () => _push(const TeamOverviewScreen())),
         if (session.canViewSales && session.hasFeature('visits')) _Menu(Icons.map_outlined, 'Pantauan Sales', () => _push(const SalesMonitorScreen())),
       ]),
