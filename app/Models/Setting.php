@@ -165,6 +165,8 @@ Hal yang belum diatur dalam perjanjian ini mengikuti Peraturan Perusahaan dan pe
             'ask_email' => true,
             'ask_vehicle' => true,
         ],
+        // Peserta pelatihan diingatkan sekian hari sebelum mulai (0 = pada hari H pagi).
+        'training.reminder_days' => 1,
     ];
 
     private const CACHE_KEY = 'settings.all';

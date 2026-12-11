@@ -21,6 +21,8 @@ use App\Enums\RepairMethod;
 use App\Enums\RepairPriority;
 use App\Enums\RequestKind;
 use App\Enums\RequestStatus;
+use App\Enums\TrainingAttendance;
+use App\Enums\TrainingType;
 use App\Enums\VisitActivity;
 use App\Enums\VisitCategory;
 use App\Enums\VisitOutcome;
@@ -49,6 +51,7 @@ use App\Models\SecurityHandover;
 use App\Models\SecurityPostItem;
 use App\Models\Shift;
 use App\Models\SupplierVehicleCheck;
+use App\Models\TrainingParticipant;
 use App\Models\User;
 use App\Services\ApprovalWorkflow;
 use App\Services\CollectiveLeaveService;
@@ -83,10 +86,12 @@ use App\Services\ShiftRoster;
 use App\Services\StationeryService;
 use App\Services\SupplierVehicleService;
 use App\Services\TechnicianReportService;
+use App\Services\TrainingService;
 use App\Services\WorkCalendar;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Seeder;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * Isi contoh kegiatan dua minggu terakhir (absensi, cuti, lembur, reimbursement, kunjungan, payroll) supaya
@@ -175,6 +180,7 @@ class DemoActivitySeeder extends Seeder
             CarbonImmutable::setTestNow($now);
             $this->announcements($person('DEMO006'), $now);
             $this->shiftRotation($person, $now);
+            $this->trainings($person, $now);
             $this->collectiveLeave($collectiveLeaves, $person('DEMO006'), $now);
             $this->inventory($loans, $person, $now);
             $this->stationery($stationery, $person);
@@ -489,6 +495,53 @@ class DemoActivitySeeder extends Seeder
 
         $roster->rotate([$person('DEMO013')->id, $person('DEMO017')->id], $nextWeek, 4, $order, $manager);
         $roster->rotate([$person('DEMO018')->id, $person('DEMO019')->id], $nextWeek, 4, $order, $manager, 1);
+    }
+
+    /**
+     * Satu pelatihan K3 yang sudah selesai (dengan sertifikat untuk Joko) dan satu pelatihan forklift minggu depan.
+     */
+    private function trainings(callable $person, CarbonImmutable $now): void
+    {
+        $service = app(TrainingService::class);
+        $hrd = $person('DEMO006')->user;
+
+        $done = $service->create([
+            'title' => 'K3 Dasar & Penggunaan APD',
+            'type' => TrainingType::Internal->value,
+            'provider' => 'HSE & HRD',
+            'location' => 'Ruang meeting lantai 2',
+            'starts_on' => $now->subDays(20)->toDateString(),
+            'ends_on' => $now->subDays(20)->toDateString(),
+            'start_time' => '08:00',
+            'hours' => 4,
+            'certificate_valid_months' => 24,
+            'description' => 'Bahaya di area produksi, cara memakai APD, jalur evakuasi, dan pelaporan kecelakaan kerja.',
+        ], $hrd);
+        CarbonImmutable::setTestNow($now->subDays(25));
+        $service->addParticipants($done, [$person('DEMO005')->id, $person('DEMO004')->id, $person('DEMO013')->id], $hrd);
+        CarbonImmutable::setTestNow($now);
+        $participants = $done->participants()->with('employee')->get()->keyBy(fn (TrainingParticipant $participant): string => $participant->employee->nik);
+        $service->complete($done, [
+            $participants['DEMO005']->id => ['attendance' => TrainingAttendance::Attended->value, 'passed' => '1', 'score' => 88],
+            $participants['DEMO004']->id => ['attendance' => TrainingAttendance::Attended->value, 'passed' => '1', 'score' => 92],
+            $participants['DEMO013']->id => ['attendance' => TrainingAttendance::Absent->value, 'notes' => 'Sakit, ikut gelombang berikutnya'],
+        ], $hrd);
+
+        Storage::disk('local')->put('dokumen-karyawan/contoh-sertifikat-k3.pdf', '%PDF-1.4 contoh sertifikat');
+        $service->attachCertificate($participants['DEMO005']->fresh(), 'dokumen-karyawan/contoh-sertifikat-k3.pdf', 'Sertifikat K3 Dasar - Joko.pdf', 'K3/2026/017', $done->ends_on, $done->ends_on->addMonths(24), $hrd);
+
+        $next = $service->create([
+            'title' => 'Operator Forklift (SIO)',
+            'type' => TrainingType::External->value,
+            'provider' => 'Lembaga pelatihan K3 (contoh)',
+            'location' => 'Gudang Barang Jadi',
+            'starts_on' => $now->addDays(6)->toDateString(),
+            'ends_on' => $now->addDays(7)->toDateString(),
+            'start_time' => '08:30',
+            'hours' => 16,
+            'certificate_valid_months' => 60,
+        ], $hrd);
+        $service->addParticipants($next, [$person('DEMO005')->id, $person('DEMO017')->id], $hrd);
     }
 
     private function announcements(Employee $hrd, CarbonImmutable $now): void

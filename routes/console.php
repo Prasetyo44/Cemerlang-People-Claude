@@ -27,3 +27,6 @@ Schedule::command('karyawan:nonaktifkan-keluar')->dailyAt('00:30')->withoutOverl
 
 // Tiap malam: hapus token login HP yang sudah kedaluwarsa (lama berlaku di Pengaturan Umum).
 Schedule::command('sanctum:prune-expired --hours=24')->dailyAt('02:30')->withoutOverlapping();
+
+// Tiap pagi: ingatkan peserta pelatihan yang akan mulai (berapa hari sebelumnya diatur di Pengaturan Umum).
+Schedule::command('pelatihan:ingatkan')->dailyAt('07:15')->withoutOverlapping();

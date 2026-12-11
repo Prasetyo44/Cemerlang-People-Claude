@@ -44,6 +44,8 @@ use App\Models\StationeryItem;
 use App\Models\StationeryRequest;
 use App\Models\SupplierVehicleCheck;
 use App\Models\TechnicianReport;
+use App\Models\Training;
+use App\Models\TrainingParticipant;
 use App\Models\User;
 
 /**
@@ -74,6 +76,7 @@ class MenuAccess
         'purchase' => ['label' => 'Purchase', 'models' => [PurchaseRequest::class]],
         'performance' => ['label' => 'Penilaian kinerja', 'models' => [PerformanceReview::class, KpiTemplate::class]],
         'review_360' => ['label' => 'Penilaian 360 derajat (atasan, rekan, bawahan, departemen terkait)', 'models' => [Review360Cycle::class, Review360Participant::class, Review360Rater::class]],
+        'training' => ['label' => 'Pelatihan & sertifikat', 'models' => [Training::class, TrainingParticipant::class]],
         'contracts' => ['label' => 'Kontrak kerja digital', 'models' => [EmploymentContract::class]],
         'department_reports' => ['label' => 'Laporan & target departemen', 'models' => [DepartmentKpi::class]],
         'exits' => ['label' => 'Karyawan keluar & pengajuan resign', 'models' => [EmployeeExit::class]],
