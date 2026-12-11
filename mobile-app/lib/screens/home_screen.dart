@@ -30,6 +30,7 @@ import 'repair_screen.dart';
 import 'requests_screen.dart';
 import 'review360_screen.dart';
 import 'review_screen.dart';
+import 'shift_schedule_screen.dart';
 import 'stationery_screen.dart';
 import 'technician_report_screen.dart';
 import 'visit_screen.dart';
@@ -259,6 +260,7 @@ class _HomeScreenState extends State<HomeScreen> {
       ('Kerja harian', _Accent.gold, [
         _Menu(Icons.fingerprint, session.isFieldEmployee ? 'Absen GPS' : 'Absensi Saya', widget.onOpenAttendance ?? () => _push(const AttendanceScreen())),
         if (session.hasFeature('requests')) _Menu(Icons.event_note_outlined, 'Cuti / Izin / Sakit', () => _push(const RequestsScreen())),
+        if (session.hasFeature('shift_schedules')) _Menu(Icons.calendar_month_outlined, 'Jadwal Shift', () => _push(const ShiftScheduleScreen())),
         _Menu(Icons.task_alt, 'Persetujuan', () => _push(const ApprovalsScreen()), badge: _pendingApprovals),
         if (session.hasFeature('overtime')) _Menu(Icons.more_time, 'Lembur (SPL)', () => _push(const OvertimeScreen())),
         if (session.hasFeature('visits')) _Menu(Icons.storefront_outlined, 'Kunjungan', () => _push(const VisitScreen())),

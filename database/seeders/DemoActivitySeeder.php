@@ -79,6 +79,7 @@ use App\Services\RepairTicketService;
 use App\Services\Review360Service;
 use App\Services\SecurityAttendanceService;
 use App\Services\SecurityHandoverService;
+use App\Services\ShiftRoster;
 use App\Services\StationeryService;
 use App\Services\SupplierVehicleService;
 use App\Services\TechnicianReportService;
@@ -173,6 +174,7 @@ class DemoActivitySeeder extends Seeder
             $this->salesTeamVisits($person, $visits, $now);
             CarbonImmutable::setTestNow($now);
             $this->announcements($person('DEMO006'), $now);
+            $this->shiftRotation($person, $now);
             $this->collectiveLeave($collectiveLeaves, $person('DEMO006'), $now);
             $this->inventory($loans, $person, $now);
             $this->stationery($stationery, $person);
@@ -469,6 +471,24 @@ class DemoActivitySeeder extends Seeder
 
             $workflow->approve($step, $approver, 'Disetujui (data contoh)');
         }
+    }
+
+    /**
+     * Contoh jadwal shift bergilir produksi Tinta mulai minggu depan: Pagi → Siang → Malam, dua regu bergantian.
+     *
+     * @param  callable(string): Employee  $person
+     */
+    private function shiftRotation(callable $person, CarbonImmutable $now): void
+    {
+        $order = Shift::query()->whereIn('name', ['Shift Pagi', 'Shift Siang', 'Shift Malam'])->get()
+            ->sortBy(fn (Shift $shift): int => array_search($shift->name, ['Shift Pagi', 'Shift Siang', 'Shift Malam'], true))
+            ->pluck('id')->all();
+        $manager = $person('DEMO003')->user;
+        $roster = app(ShiftRoster::class);
+        $nextWeek = $now->startOfWeek()->addWeek();
+
+        $roster->rotate([$person('DEMO013')->id, $person('DEMO017')->id], $nextWeek, 4, $order, $manager);
+        $roster->rotate([$person('DEMO018')->id, $person('DEMO019')->id], $nextWeek, 4, $order, $manager, 1);
     }
 
     private function announcements(Employee $hrd, CarbonImmutable $now): void

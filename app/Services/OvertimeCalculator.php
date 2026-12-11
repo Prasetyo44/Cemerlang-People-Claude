@@ -147,7 +147,7 @@ class OvertimeCalculator
     {
         $span = $attendance->check_in_at->diffInMinutes($attendance->check_out_at);
 
-        return $span >= 300 ? (int) ($participant->employee->shift?->break_minutes ?? 0) : 0;
+        return $span >= 300 ? (int) (($participant->employee->shiftOn($participant->overtimeRequest->work_date) ?? $participant->employee->shift)?->break_minutes ?? 0) : 0;
     }
 
     /**

@@ -235,7 +235,7 @@ class EmployeeRequestService implements ApprovalHandler
             Attendance::query()->updateOrCreate(
                 ['employee_id' => $request->employee_id, 'work_date' => $day],
                 [
-                    'shift_id' => $request->employee->shift_id,
+                    'shift_id' => $request->employee->shiftOn($day)?->id ?? $request->employee->shift_id,
                     'status' => $leaveType->category->attendanceStatus(),
                     'late_minutes' => 0,
                     'employee_request_id' => $request->id,
@@ -255,7 +255,7 @@ class EmployeeRequestService implements ApprovalHandler
         $attendance = Attendance::query()->firstOrNew(['employee_id' => $request->employee_id, 'work_date' => $correction->work_date]);
 
         $attendance->fill([
-            'shift_id' => $request->employee->shift_id,
+            'shift_id' => $request->employee->shiftOn($correction->work_date)?->id ?? $request->employee->shift_id,
             'check_in_at' => $correction->check_in_at ?? $attendance->check_in_at,
             'check_out_at' => $correction->check_out_at ?? $attendance->check_out_at,
             'check_in_source' => $correction->check_in_at !== null ? AttendanceSource::Manual : $attendance->check_in_source,
@@ -266,7 +266,7 @@ class EmployeeRequestService implements ApprovalHandler
             'note' => 'Koreksi '.$request->code,
         ]);
 
-        $shift = $request->employee->shift;
+        $shift = $request->employee->shiftOn($correction->work_date);
 
         if ($shift !== null && $attendance->check_in_at !== null) {
             $start = $shift->startsAt($correction->work_date);

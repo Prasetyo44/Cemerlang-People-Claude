@@ -88,6 +88,7 @@ use App\Policies\SystemRulePolicy;
 use App\Policies\TechnicianReportPolicy;
 use App\Services\DepartmentPerformance;
 use App\Services\MenuAccess;
+use App\Services\ShiftRoster;
 use Filament\Notifications\Notification;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Facades\Gate;
@@ -104,6 +105,7 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->scoped(DepartmentPerformance::class);
+        $this->app->scoped(ShiftRoster::class);
 
         //
     }

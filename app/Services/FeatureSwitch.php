@@ -19,7 +19,7 @@ class FeatureSwitch
      * @var array<string, list<string>>
      */
     public const GROUPS = [
-        'Kerja harian' => ['requests', 'overtime', 'visits', 'technician_reports', 'announcements'],
+        'Kerja harian' => ['requests', 'shift_schedules', 'overtime', 'visits', 'technician_reports', 'announcements'],
         'Gaji & keuangan' => ['payroll', 'payslips', 'daily_workers', 'reimbursement', 'loans'],
         'Kantor & barang' => ['stationery', 'inventory', 'repairs', 'purchase'],
         'SDM & dokumen' => ['recruitment', 'contracts', 'hr_letters', 'performance', 'review_360', 'department_reports', 'exits', 'reports'],

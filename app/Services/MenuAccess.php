@@ -39,6 +39,7 @@ use App\Models\SecurityGuard;
 use App\Models\SecurityHandover;
 use App\Models\SecurityPostItem;
 use App\Models\Setting;
+use App\Models\ShiftSchedule;
 use App\Models\StationeryItem;
 use App\Models\StationeryRequest;
 use App\Models\SupplierVehicleCheck;
@@ -59,6 +60,7 @@ class MenuAccess
      */
     public const FEATURES = [
         'requests' => ['label' => 'Cuti, izin & koreksi absen', 'models' => [EmployeeRequest::class]],
+        'shift_schedules' => ['label' => 'Jadwal shift bergilir', 'models' => [ShiftSchedule::class]],
         'overtime' => ['label' => 'Lembur (SPL)', 'models' => [OvertimeRequest::class, OvertimeParticipant::class, OvertimeType::class]],
         'reimbursement' => ['label' => 'Reimbursement', 'models' => [Reimbursement::class, ReimbursementItem::class]],
         'visits' => ['label' => 'Kunjungan', 'models' => [CustomerVisit::class]],

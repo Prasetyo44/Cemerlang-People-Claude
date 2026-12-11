@@ -37,7 +37,7 @@ class RemindMissingClockOut extends Command
             ->with(['employee.shift', 'employee.user'])
             ->each(function (Attendance $attendance) use ($now, &$sent): void {
                 $employee = $attendance->employee;
-                $shift = $employee?->shift;
+                $shift = $employee?->shiftOn(CarbonImmutable::parse($attendance->work_date));
                 $user = $employee?->user;
 
                 if ($shift === null || $user === null || ! $employee->is_active) {

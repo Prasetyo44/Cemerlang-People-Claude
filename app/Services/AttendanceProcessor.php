@@ -34,20 +34,26 @@ class AttendanceProcessor
     public function workDateFor(Employee $employee, CarbonImmutable $at): CarbonImmutable
     {
         $today = $at->startOfDay();
-        $shift = $employee->shift;
+        $yesterday = $today->subDay();
+        $yesterdayShift = $employee->shiftOn($yesterday);
+        $todayShift = $employee->shiftOn($today);
 
-        if ($shift === null) {
+        if ($yesterdayShift === null || ! $yesterdayShift->endsAt($yesterday)->isAfter($today)) {
             return $today;
         }
 
-        $yesterday = $today->subDay();
-        $yesterdayShiftCrossesMidnight = $shift->endsAt($yesterday)->isAfter($today);
+        $yesterdayEnd = $yesterdayShift->endsAt($yesterday);
 
-        if ($yesterdayShiftCrossesMidnight && $at->isBefore($shift->startsAt($today)->subHours(self::EARLY_WINDOW_HOURS))) {
-            return $yesterday;
+        if ($todayShift === null) {
+            return $at->isBefore($yesterdayEnd->addHours(self::LATE_WINDOW_HOURS)) ? $yesterday : $today;
         }
 
-        return $today;
+        $todayStart = $todayShift->startsAt($today);
+        $earliestTodayScan = $todayStart->subHours(self::EARLY_WINDOW_HOURS);
+        $halfway = $yesterdayEnd->addSeconds((int) ($yesterdayEnd->diffInSeconds($todayStart, false) / 2));
+        $boundary = $halfway->isAfter($earliestTodayScan) ? $halfway : $earliestTodayScan;
+
+        return $at->isBefore($boundary) ? $yesterday : $today;
     }
 
     public function process(Employee $employee, CarbonImmutable $workDate): ?Attendance
@@ -70,7 +76,10 @@ class AttendanceProcessor
             ->where('employee_id', $employee->id)
             ->whereBetween('scanned_at', [$windowStart, $windowEnd])
             ->orderBy('scanned_at')
-            ->get();
+            ->get()
+            ->reject(fn (AttendanceLog $log): bool => $log->scanned_at->isSameDay($workDate)
+                && $this->workDateFor($employee, CarbonImmutable::instance($log->scanned_at))->isBefore($workDate))
+            ->values();
 
         [$checkIn, $checkOut] = $this->pickScans($logs, $middle);
         $isWorkDay = $this->isWorkDay($employee, $workDate);
@@ -107,7 +116,7 @@ class AttendanceProcessor
      */
     private function windows(Employee $employee, CarbonImmutable $workDate): array
     {
-        $shift = $employee->shift;
+        $shift = $employee->shiftOn($workDate);
 
         if ($shift === null) {
             return [$workDate, $workDate->endOfDay(), $workDate->setTime(12, 0)];
@@ -155,12 +164,12 @@ class AttendanceProcessor
             return false;
         }
 
-        return $employee->shift?->isWorkDay($workDate) ?? $workDate->isWeekday();
+        return app(ShiftRoster::class)->worksOn($employee, $workDate);
     }
 
     private function lateMinutes(Employee $employee, CarbonImmutable $workDate, ?AttendanceLog $checkIn): int
     {
-        $shift = $employee->shift;
+        $shift = $employee->shiftOn($workDate);
 
         if ($shift === null || $checkIn === null) {
             return 0;
@@ -181,7 +190,7 @@ class AttendanceProcessor
     private function save(?Attendance $existing, Employee $employee, CarbonImmutable $workDate, array $attributes): Attendance
     {
         $attendance = $existing ?? new Attendance(['employee_id' => $employee->id, 'work_date' => $workDate]);
-        $attendance->fill([...$attributes, 'shift_id' => $employee->shift_id]);
+        $attendance->fill([...$attributes, 'shift_id' => $employee->shiftOn($workDate)?->id ?? $employee->shift_id]);
         $attendance->save();
 
         return $attendance;

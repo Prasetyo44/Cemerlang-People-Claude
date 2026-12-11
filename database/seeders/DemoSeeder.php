@@ -37,6 +37,9 @@ class DemoSeeder extends Seeder
         $shift = Shift::query()->firstOrCreate(['name' => 'Shift Pagi'], [
             'start_time' => '08:00', 'end_time' => '17:00', 'break_minutes' => 60, 'late_tolerance_minutes' => 5, 'work_days' => [1, 2, 3, 4, 5],
         ]);
+        Shift::query()->firstOrCreate(['name' => 'Shift Siang'], [
+            'start_time' => '14:00', 'end_time' => '22:00', 'break_minutes' => 30, 'late_tolerance_minutes' => 5, 'work_days' => [1, 2, 3, 4, 5],
+        ]);
         Shift::query()->firstOrCreate(['name' => 'Shift Malam'], [
             'start_time' => '20:00', 'end_time' => '05:00', 'break_minutes' => 60, 'late_tolerance_minutes' => 5, 'work_days' => [1, 2, 3, 4, 5, 6],
         ]);

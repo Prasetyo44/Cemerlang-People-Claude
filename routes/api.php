@@ -28,6 +28,7 @@ use App\Http\Controllers\Api\V1\ResignationController;
 use App\Http\Controllers\Api\V1\Review360Controller;
 use App\Http\Controllers\Api\V1\SecurityHandoverController;
 use App\Http\Controllers\Api\V1\SecurityShiftController;
+use App\Http\Controllers\Api\V1\ShiftScheduleController;
 use App\Http\Controllers\Api\V1\StationeryRequestController;
 use App\Http\Controllers\Api\V1\SupplierVehicleController;
 use App\Http\Controllers\Api\V1\TechnicianReportController;
@@ -155,6 +156,7 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         Route::get('overview/sales', [ManagerOverviewController::class, 'sales'])->middleware(EnsureFeatureEnabled::for('visits'))->name('overview.sales');
 
         Route::get('my/documents', [MyRecordsController::class, 'documents'])->name('my.documents');
+        Route::get('my/schedule', [ShiftScheduleController::class, 'mine'])->middleware(EnsureFeatureEnabled::for('shift_schedules'))->name('my.schedule');
         Route::get('my/documents/{document}/file', [MyRecordsController::class, 'documentFile'])->name('my.documents.file');
         Route::get('my/letters', [MyRecordsController::class, 'letters'])->middleware(EnsureFeatureEnabled::for('hr_letters'))->name('my.letters');
         Route::get('my/contracts', [EmploymentContractController::class, 'index'])->middleware(EnsureFeatureEnabled::for('contracts'))->name('my.contracts');

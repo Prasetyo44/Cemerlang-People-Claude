@@ -16,6 +16,8 @@ use App\Services\OvertimeService;
 use App\Services\ProfilePhotoService;
 use App\Services\PurchaseService;
 use App\Services\RepairTicketService;
+use App\Services\ShiftRoster;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -43,11 +45,7 @@ class EmployeeResource extends JsonResource
             'supervisor' => $this->supervisor?->name,
             'attendance_mode' => $this->attendance_mode->value,
             'attendance_mode_label' => $this->attendance_mode->getLabel(),
-            'shift' => $this->shift === null ? null : [
-                'name' => $this->shift->name,
-                'start_time' => substr($this->shift->start_time, 0, 5),
-                'end_time' => substr($this->shift->end_time, 0, 5),
-            ],
+            'shift' => $this->todayShift(),
             'biodata_status' => $this->biodataStatus()->value,
             'biodata_status_label' => $this->biodataStatus()->getLabel(),
             'contracts_to_sign' => EmploymentContract::query()->where('employee_id', $this->id)->where('status', ContractStatus::AwaitingEmployee)->count(),
@@ -68,6 +66,29 @@ class EmployeeResource extends JsonResource
                 'remaining_days' => $balance->remainingDays(),
                 'used_days' => $balance->used_days,
             ],
+        ];
+    }
+
+    /**
+     * Shift hari ini (jadwal shift bergilir bila ada, selain itu shift tetap).
+     *
+     * @return array{name: string, start_time: string, end_time: string}|null
+     */
+    private function todayShift(): ?array
+    {
+        $today = CarbonImmutable::today();
+        $schedule = app(ShiftRoster::class)->scheduleOn($this->resource, $today);
+
+        if ($schedule?->is_day_off) {
+            return ['name' => 'Libur hari ini', 'start_time' => '-', 'end_time' => '-'];
+        }
+
+        $shift = $this->resource->shiftOn($today);
+
+        return $shift === null ? null : [
+            'name' => $shift->name,
+            'start_time' => substr($shift->start_time, 0, 5),
+            'end_time' => substr($shift->end_time, 0, 5),
         ];
     }
 }
