@@ -82,6 +82,7 @@ class MenuAccess
         'review_360' => ['label' => 'Penilaian 360 derajat (atasan, rekan, bawahan, departemen terkait)', 'models' => [Review360Cycle::class, Review360Participant::class, Review360Rater::class]],
         'training' => ['label' => 'Pelatihan & sertifikat', 'models' => [Training::class, TrainingParticipant::class]],
         'movements' => ['label' => 'Mutasi, promosi & SK', 'models' => [EmployeeMovement::class]],
+        'org_chart' => ['label' => 'Bagan struktur organisasi', 'models' => []],
         'evaluations' => ['label' => 'Evaluasi masa percobaan & akhir kontrak', 'models' => [EmployeeEvaluation::class]],
         'contracts' => ['label' => 'Kontrak kerja digital', 'models' => [EmploymentContract::class]],
         'department_reports' => ['label' => 'Laporan & target departemen', 'models' => [DepartmentKpi::class]],

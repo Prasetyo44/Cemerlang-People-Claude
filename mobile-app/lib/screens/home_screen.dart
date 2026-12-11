@@ -19,6 +19,7 @@ import 'inventory_loan_screen.dart';
 import 'loan_screen.dart';
 import 'notifications_screen.dart';
 import 'overtime_screen.dart';
+import 'org_chart_screen.dart';
 import 'overview_screen.dart';
 import 'payslip_screen.dart';
 import 'purchase_screen.dart';
@@ -289,6 +290,7 @@ class _HomeScreenState extends State<HomeScreen> {
         _Menu(Icons.badge_outlined, 'Biodata Saya', () => _push(const BiodataScreen()), badge: biodataBadge),
         if (session.hasFeature('contracts')) _Menu(Icons.draw_outlined, 'Kontrak Kerja', () => _push(const ContractScreen()), badge: (employee['contracts_to_sign'] as num?)?.toInt() ?? 0),
         _Menu(Icons.folder_shared_outlined, 'Dokumen & Surat', () => _push(const RecordsScreen())),
+        if (session.hasFeature('org_chart')) _Menu(Icons.account_tree_outlined, 'Struktur Organisasi', () => _push(const OrgChartScreen())),
         if (session.hasFeature('performance')) _Menu(Icons.insights_outlined, 'Penilaian Kinerja', () => _push(const ReviewScreen())),
         if (session.hasFeature('review_360')) _Menu(Icons.groups_outlined, 'Penilaian 360', () => _push(const Review360Screen()), badge: (employee['review360_to_fill'] as num?)?.toInt() ?? 0),
         if (session.hasFeature('training')) _Menu(Icons.school_outlined, 'Pelatihan Saya', () => _push(const TrainingScreen())),

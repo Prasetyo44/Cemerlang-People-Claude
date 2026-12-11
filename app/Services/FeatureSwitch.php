@@ -22,7 +22,7 @@ class FeatureSwitch
         'Kerja harian' => ['requests', 'shift_schedules', 'overtime', 'visits', 'technician_reports', 'announcements'],
         'Gaji & keuangan' => ['payroll', 'payslips', 'daily_workers', 'reimbursement', 'loans'],
         'Kantor & barang' => ['stationery', 'inventory', 'repairs', 'purchase'],
-        'SDM & dokumen' => ['recruitment', 'contracts', 'hr_letters', 'performance', 'review_360', 'training', 'movements', 'evaluations', 'department_reports', 'exits', 'reports'],
+        'SDM & dokumen' => ['recruitment', 'contracts', 'hr_letters', 'performance', 'review_360', 'training', 'movements', 'evaluations', 'org_chart', 'department_reports', 'exits', 'reports'],
         'Security & tamu' => ['security', 'guest_visits'],
         'K3' => ['safety'],
     ];

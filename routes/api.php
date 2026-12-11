@@ -17,6 +17,7 @@ use App\Http\Controllers\Api\V1\MachineLogController;
 use App\Http\Controllers\Api\V1\ManagerOverviewController;
 use App\Http\Controllers\Api\V1\MyRecordsController;
 use App\Http\Controllers\Api\V1\NotificationController;
+use App\Http\Controllers\Api\V1\OrganizationChartController;
 use App\Http\Controllers\Api\V1\OvertimeController;
 use App\Http\Controllers\Api\V1\PayslipController;
 use App\Http\Controllers\Api\V1\PerformanceReviewController;
@@ -166,6 +167,7 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         Route::post('safety/incidents', [SafetyController::class, 'store'])->middleware(EnsureFeatureEnabled::for('safety'))->name('safety.incidents.store');
         Route::get('evaluations/tasks', [EvaluationController::class, 'tasks'])->middleware(EnsureFeatureEnabled::for('evaluations'))->name('evaluations.tasks');
         Route::post('evaluations/{evaluation}', [EvaluationController::class, 'submit'])->middleware(EnsureFeatureEnabled::for('evaluations'))->name('evaluations.submit');
+        Route::get('org-chart', OrganizationChartController::class)->middleware(EnsureFeatureEnabled::for('org_chart'))->name('org-chart');
         Route::get('my/ppe', [SafetyController::class, 'myPpe'])->middleware(EnsureFeatureEnabled::for('safety'))->name('my.ppe');
         Route::get('my/documents/{document}/file', [MyRecordsController::class, 'documentFile'])->name('my.documents.file');
         Route::get('my/letters', [MyRecordsController::class, 'letters'])->middleware(EnsureFeatureEnabled::for('hr_letters'))->name('my.letters');
