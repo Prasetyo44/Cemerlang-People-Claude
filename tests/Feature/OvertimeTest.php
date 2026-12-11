@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\AttendanceStatus;
+use App\Enums\OvertimeAdditionStatus;
 use App\Enums\OvertimeResult;
 use App\Enums\OvertimeTiming;
 use App\Enums\PositionLevel;
@@ -13,6 +14,7 @@ use App\Filament\Pages\OvertimeSettings;
 use App\Filament\Resources\OvertimeRequests\OvertimeRequestResource;
 use App\Filament\Resources\OvertimeRequests\Pages\CreateOvertimeRequest;
 use App\Filament\Resources\OvertimeRequests\Pages\ListOvertimeRequests;
+use App\Filament\Resources\OvertimeRequests\Pages\ViewOvertimeRequest;
 use App\Models\Attendance;
 use App\Models\Department;
 use App\Models\Employee;
@@ -25,6 +27,7 @@ use App\Models\User;
 use App\Notifications\ActivityNotice;
 use App\Services\ApprovalWorkflow;
 use App\Services\OvertimeCalculator;
+use App\Services\OvertimeCostReport;
 use App\Services\OvertimeService;
 use Carbon\CarbonImmutable;
 use Database\Seeders\ApprovalRuleSeeder;
@@ -342,6 +345,115 @@ class OvertimeTest extends TestCase
     /**
      * @param  list<Employee>  $participants
      */
+    public function test_people_added_before_anyone_approves_simply_join_the_spl_approval(): void
+    {
+        $request = $this->submitAfterShift([$this->operatorA]);
+
+        $added = $this->service->addParticipants($request, $this->head->user, [$this->operatorB->id], 'Order mendadak, butuh 1 orang lagi');
+
+        $this->assertNull($added->first()->addition_status);
+        $this->approved($request);
+        $this->attend($this->operatorB, '08:00', '19:00');
+
+        $this->assertSame(2, $this->participant($request->refresh(), $this->operatorB)->paid_hours);
+        Notification::assertNotSentTo($this->manager->user, ActivityNotice::class, fn (ActivityNotice $notice): bool => str_contains($notice->title, 'Tambahan'));
+    }
+
+    public function test_people_added_to_an_approved_spl_need_one_quick_approval_before_they_are_paid(): void
+    {
+        $request = $this->approved($this->submitAfterShift([$this->operatorA]));
+        CarbonImmutable::setTestNow('2026-11-04 16:45:00');
+        $this->attend($this->operatorB, '08:00', '19:00');
+
+        $this->service->addParticipants($request, $this->head->user, [$this->operatorB->id], 'Truk ekspor datang telat');
+        $participant = $this->participant($request, $this->operatorB);
+
+        $this->assertSame(OvertimeAdditionStatus::Pending, $participant->addition_status);
+        $this->assertSame(0, $participant->paid_hours);
+        $this->assertSame(0.0, OvertimeParticipant::totalsFor($this->operatorB->id, $this->today(), $this->today())['weighted_hours']);
+        Notification::assertSentTo($this->manager->user, ActivityNotice::class, fn (ActivityNotice $notice): bool => str_contains($notice->title, 'Tambahan peserta lembur'));
+        $this->assertFalse($this->service->canDecideAdditions($request, $this->operatorA->user));
+        $this->assertTrue($this->service->canDecideAdditions($request, $this->manager->user));
+
+        $this->service->decideAdditions($request, $this->manager->user, [$participant->id], true);
+
+        $participant->refresh();
+        $this->assertSame(OvertimeAdditionStatus::Approved, $participant->addition_status);
+        $this->assertSame(2, $participant->paid_hours);
+        $this->assertGreaterThan(0, OvertimeParticipant::totalsFor($this->operatorB->id, $this->today(), $this->today())['weighted_hours']);
+        Notification::assertSentTo($this->operatorB->user, ActivityNotice::class, fn (ActivityNotice $notice): bool => str_contains($notice->title, 'ditambahkan'));
+    }
+
+    public function test_rejected_additions_are_never_paid_and_the_rules_still_apply(): void
+    {
+        $request = $this->approved($this->submitAfterShift([$this->operatorA]));
+        $this->attend($this->operatorB, '08:00', '19:00');
+
+        $this->assertRefused(fn () => $this->service->addParticipants($request, $this->operatorA->user, [$this->operatorB->id], 'Mau ikut lembur'), 'pemohon SPL atau HRD');
+        $this->assertRefused(fn () => $this->service->addParticipants($request, $this->head->user, [$this->operatorB->id], ''), 'Alasan');
+        $this->assertRefused(fn () => $this->service->addParticipants($request, $this->head->user, [$this->operatorA->id], 'Tambah orang'), 'sudah tercantum');
+        $outsider = $this->employee(PositionLevel::Staff, null, Department::factory()->create(['name' => 'Gudang']));
+        $this->assertRefused(fn () => $this->service->addParticipants($request, $this->head->user, [$outsider->id], 'Tambah orang'), 'departemen Anda');
+
+        $this->service->addParticipants($request, $this->head->user, [$this->operatorB->id], 'Truk ekspor datang telat');
+        $participant = $this->participant($request, $this->operatorB);
+        $this->assertRefused(fn () => $this->service->decideAdditions($request, $this->hrdUser, [$participant->id], false, ''), 'Alasan penolakan');
+        $this->service->decideAdditions($request, $this->hrdUser, [$participant->id], false, 'Kuota lembur bulan ini habis');
+
+        $this->assertSame(OvertimeAdditionStatus::Rejected, $participant->refresh()->addition_status);
+        $this->assertSame(0, $participant->paid_hours);
+        $this->assertSame(0, OvertimeCostReport::query()->where('overtime_participants.employee_id', $this->operatorB->id)->count());
+
+        CarbonImmutable::setTestNow('2026-11-04 20:30:00');
+        $this->assertFalse($this->service->canAddParticipants($request->refresh(), $this->head->user));
+    }
+
+    public function test_head_adds_and_manager_approves_extra_people_from_the_phone_and_the_web(): void
+    {
+        $request = $this->approved($this->submitAfterShift([$this->operatorA]));
+        $this->head->user->device()->create(['device_id' => 'hp-kepala']);
+        $this->manager->user->device()->create(['device_id' => 'hp-manager']);
+
+        $this->actingAs($this->head->user, 'sanctum')->withHeader('X-Device-Id', 'hp-kepala')
+            ->getJson('/api/v1/overtime/participants?overtime_request_id='.$request->id)
+            ->assertOk()
+            ->assertJsonMissing(['nik' => $this->operatorA->nik])
+            ->assertJsonFragment(['nik' => $this->operatorB->nik]);
+
+        $this->actingAs($this->head->user, 'sanctum')->withHeader('X-Device-Id', 'hp-kepala')
+            ->postJson("/api/v1/overtime/{$request->id}/participants", ['employee_ids' => [$this->operatorB->id]])
+            ->assertUnprocessable()
+            ->assertJsonPath('errors.reason.0', 'Alasan penambahan wajib diisi.');
+
+        $this->actingAs($this->head->user, 'sanctum')->withHeader('X-Device-Id', 'hp-kepala')
+            ->postJson("/api/v1/overtime/{$request->id}/participants", ['employee_ids' => [$this->operatorB->id], 'reason' => 'Truk ekspor datang telat'])
+            ->assertOk()
+            ->assertJsonPath('data.can_add_participants', true)
+            ->assertJsonPath('data.participants.1.addition_status', 'menunggu');
+
+        $participant = $this->participant($request, $this->operatorB);
+        $this->actingAs($this->manager->user, 'web');
+        Livewire::test(ViewOvertimeRequest::class, ['record' => $request->getRouteKey()])
+            ->assertActionVisible('approveOvertimeAdditions')
+            ->assertActionHidden('addOvertimeParticipants');
+
+        $this->actingAs($this->manager->user, 'sanctum')->withHeader('X-Device-Id', 'hp-manager')
+            ->getJson('/api/v1/overtime/additions')
+            ->assertOk()
+            ->assertJsonPath('data.0.code', $request->code)
+            ->assertJsonPath('data.0.can_decide_additions', true);
+
+        $this->actingAs($this->manager->user, 'sanctum')->withHeader('X-Device-Id', 'hp-manager')
+            ->postJson("/api/v1/overtime/{$request->id}/additions/approve", ['participant_ids' => [$participant->id]])
+            ->assertOk()
+            ->assertJsonPath('data.participants.1.addition_status', 'disetujui');
+
+        $this->actingAs($this->hrdUser, 'web');
+        Livewire::test(ViewOvertimeRequest::class, ['record' => $request->getRouteKey()])
+            ->assertActionVisible('addOvertimeParticipants')
+            ->assertActionHidden('approveOvertimeAdditions');
+    }
+
     private function submitAfterShift(array $participants): OvertimeRequest
     {
         return $this->service->submit($this->head, $this->head->user, $this->today(), OvertimeTiming::AfterShift, '17:00', '20:00', 0, 'Kejar order ekspor', 'Lini produksi 2', array_map(fn (Employee $employee): int => $employee->id, $participants));

@@ -4,6 +4,7 @@ namespace App\Http\Resources;
 
 use App\Enums\OvertimePayMethod;
 use App\Models\OvertimeRequest;
+use App\Services\OvertimeService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -38,6 +39,10 @@ class OvertimeRequestResource extends JsonResource
             'location' => $this->location,
             'participants' => OvertimeParticipantResource::collection($this->whenLoaded('participants')),
             'approval_steps' => ApprovalStepResource::collection($this->whenLoaded('approvalSteps')),
+            'can_add_participants' => $request->user() !== null && app(OvertimeService::class)->canAddParticipants($this->resource, $request->user()),
+            'can_decide_additions' => $request->user() !== null && $this->relationLoaded('participants')
+                && $this->participants->contains(fn ($participant): bool => $participant->isPendingAddition())
+                && app(OvertimeService::class)->canDecideAdditions($this->resource, $request->user()),
         ];
     }
 }

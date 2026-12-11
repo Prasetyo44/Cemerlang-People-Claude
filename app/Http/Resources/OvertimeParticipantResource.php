@@ -29,6 +29,10 @@ class OvertimeParticipantResource extends JsonResource
             'result_label' => $this->result?->getLabel(),
             'result_note' => $this->result_note,
             'follow_up' => $this->follow_up,
+            'addition_status' => $this->addition_status?->value,
+            'addition_label' => $this->addition_status?->getLabel(),
+            'addition_reason' => $this->addition_reason,
+            'addition_note' => $this->addition_note,
         ];
     }
 }

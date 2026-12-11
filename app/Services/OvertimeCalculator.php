@@ -51,6 +51,10 @@ class OvertimeCalculator
             return $this->empty($multiplier, 'SPL belum disetujui');
         }
 
+        if (! $participant->isCounted()) {
+            return $this->empty($multiplier, $participant->isPendingAddition() ? 'Peserta tambahan belum disetujui' : 'Peserta tambahan ditolak');
+        }
+
         $attendance = Attendance::query()
             ->where('employee_id', $participant->employee_id)
             ->whereDate('work_date', $request->work_date)

@@ -56,7 +56,9 @@ class OvertimeRequestInfolist
                             ->columns(6)
                             ->schema([
                                 TextEntry::make('employee.name')->label('Karyawan')
-                                    ->formatStateUsing(fn (OvertimeParticipant $record): string => "{$record->employee->name} ({$record->employee->nik})"),
+                                    ->formatStateUsing(fn (OvertimeParticipant $record): string => "{$record->employee->name} ({$record->employee->nik})")
+                                    ->helperText(fn (OvertimeParticipant $record): ?string => $record->addition_status === null ? null
+                                        : $record->addition_status->getLabel().' · '.$record->addition_reason.($record->addition_note ? ' · '.$record->addition_note : '')),
                                 TextEntry::make('actual_minutes')->label('Menit sah')
                                     ->formatStateUsing(fn (OvertimeParticipant $record): string => $record->actual_minutes > 0 ? "{$record->actual_minutes} menit" : ($record->calculation_note ?? '-')),
                                 TextEntry::make('paid_hours')->label('Jam dibayar')

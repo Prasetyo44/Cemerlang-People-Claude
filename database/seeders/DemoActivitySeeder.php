@@ -294,6 +294,24 @@ class DemoActivitySeeder extends Seeder
             'Cek kualitas batch tinta untuk pengiriman besok', 'Lab QC Tinta', [$staffQc->id],
         );
 
+        // Contoh SPL yang sudah disetujui lalu mendadak butuh tambahan orang (menunggu persetujuan cepat).
+        $urgentDate = $overtimeDate->addDay();
+        while (! $calendar->isWorkDay($headQc, $urgentDate)) {
+            $urgentDate = $urgentDate->addDay();
+        }
+        $urgent = $overtime->submit(
+            $headQc, $headQc->user, $urgentDate, OvertimeTiming::AfterShift, '17:00', '19:00', 0,
+            'Sortir ulang kemasan tinta yang tertukar label', 'Gudang barang jadi', [$staffQc->id],
+        );
+        $this->approveAll($urgent);
+        $extra = $overtime->eligibleParticipants($headQc, $headQc->user)
+            ->first(fn (Employee $employee): bool => ! in_array($employee->id, [$headQc->id, $staffQc->id], true)
+                && $calendar->isWorkDay($employee, $urgentDate));
+
+        if ($extra !== null) {
+            $overtime->addParticipants($urgent->refresh(), $headQc->user, [$extra->id], 'Truk ekspor datang lebih awal, butuh 1 orang lagi');
+        }
+
         $reimbursements->submit($sales, $sales->user, 'Bensin dan parkir kunjungan toko minggu ini', [
             ['expense_date' => $now->subDays(2)->toDateString(), 'description' => 'Bensin Pertalite', 'amount' => 150000, 'receipts' => [UploadedFile::fake()->image('nota-bensin.jpg', 600, 800)]],
             ['expense_date' => $now->subDay()->toDateString(), 'description' => 'Parkir Toko Sinar Jaya', 'amount' => 5000, 'receipts' => [UploadedFile::fake()->image('nota-parkir.jpg', 600, 800)]],

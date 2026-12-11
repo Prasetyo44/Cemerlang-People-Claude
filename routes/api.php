@@ -102,6 +102,10 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         Route::get('overtime', [OvertimeController::class, 'index'])->middleware(EnsureFeatureEnabled::for('overtime'))->name('overtime.index');
         Route::get('overtime/participants', [OvertimeController::class, 'participants'])->middleware(EnsureFeatureEnabled::for('overtime'))->name('overtime.participants');
         Route::post('overtime', [OvertimeController::class, 'store'])->middleware(EnsureFeatureEnabled::for('overtime'))->name('overtime.store');
+        Route::get('overtime/additions', [OvertimeController::class, 'pendingAdditions'])->middleware(EnsureFeatureEnabled::for('overtime'))->name('overtime.additions');
+        Route::post('overtime/{overtimeRequest}/participants', [OvertimeController::class, 'addParticipants'])->middleware(EnsureFeatureEnabled::for('overtime'))->name('overtime.participants.add');
+        Route::post('overtime/{overtimeRequest}/additions/approve', [OvertimeController::class, 'approveAdditions'])->middleware(EnsureFeatureEnabled::for('overtime'))->name('overtime.additions.approve');
+        Route::post('overtime/{overtimeRequest}/additions/reject', [OvertimeController::class, 'rejectAdditions'])->middleware(EnsureFeatureEnabled::for('overtime'))->name('overtime.additions.reject');
         Route::post('overtime/{overtimeRequest}/cancel', [OvertimeController::class, 'cancel'])->middleware(EnsureFeatureEnabled::for('overtime'))->name('overtime.cancel');
         Route::post('overtime/participants/{overtimeParticipant}/result', [OvertimeController::class, 'recordResult'])->middleware(EnsureFeatureEnabled::for('overtime'))->name('overtime.result');
 
