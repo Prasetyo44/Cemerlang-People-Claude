@@ -5,6 +5,7 @@ use App\Http\Controllers\AttachmentController;
 use App\Http\Controllers\BackupDownloadController;
 use App\Http\Controllers\CareerController;
 use App\Http\Controllers\EmployeeDocumentController;
+use App\Http\Controllers\EmployeeMovementPrintController;
 use App\Http\Controllers\EmployeeRequestPrintController;
 use App\Http\Controllers\EmploymentContractPrintController;
 use App\Http\Controllers\GuestVisitFormController;
@@ -64,6 +65,10 @@ Route::get('kontrak-kerja/{contract}/cetak', EmploymentContractPrintController::
 Route::get('surat-hr/{letter}/cetak', HrLetterPrintController::class)
     ->middleware(['auth', EnsureFeatureEnabled::for('hr_letters')])
     ->name('hr-letters.print');
+
+Route::get('mutasi-promosi/{movement}/cetak', EmployeeMovementPrintController::class)
+    ->middleware(['auth', EnsureFeatureEnabled::for('movements')])
+    ->name('movements.print');
 
 Route::get('pajak-tahunan/{year}/{employee}/cetak', AnnualTaxPrintController::class)
     ->middleware(['auth', EnsureFeatureEnabled::for('payroll')])
