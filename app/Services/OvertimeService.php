@@ -481,7 +481,7 @@ class OvertimeService implements ApprovalHandler
             throw new BusinessRuleException("{$employee->name} tidak bisa dimasukkan: peserta harus aktif, punya shift, berada di departemen Anda, dan di bawah jenjang Manager.");
         }
 
-        $shift = $employee->shift;
+        $shift = $employee->shiftOn($workDate) ?? $employee->shift;
         $regularStart = $shift->startsAt($workDate);
         $regularEnd = $shift->endsAt($workDate);
         $isWorkDay = $this->calendar->isWorkDay($employee, $workDate);
@@ -525,7 +525,7 @@ class OvertimeService implements ApprovalHandler
         $startAt = $workDate->setTimeFromTimeString($startTime);
 
         if ($timing === OvertimeTiming::AfterShift) {
-            $latestRegularEnd = $participants->map(fn (Employee $employee): ?CarbonImmutable => $employee->shift?->endsAt($workDate))->filter()->max();
+            $latestRegularEnd = $participants->map(fn (Employee $employee): ?CarbonImmutable => ($employee->shiftOn($workDate) ?? $employee->shift)?->endsAt($workDate))->filter()->max();
 
             if ($latestRegularEnd !== null && $startAt->lessThan($latestRegularEnd) && $startAt->addDay()->greaterThanOrEqualTo($latestRegularEnd) && ! $latestRegularEnd->isSameDay($workDate)) {
                 $startAt = $startAt->addDay();

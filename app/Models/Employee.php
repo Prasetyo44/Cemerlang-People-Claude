@@ -7,6 +7,8 @@ use App\Enums\BiodataStatus;
 use App\Enums\EmploymentType;
 use App\Enums\PositionLevel;
 use App\Services\MachineLogIngestor;
+use App\Services\ShiftRoster;
+use Carbon\CarbonImmutable;
 use Database\Factories\EmployeeFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -126,6 +128,22 @@ class Employee extends Model
     public function shift(): BelongsTo
     {
         return $this->belongsTo(Shift::class);
+    }
+
+    /**
+     * Shift pada tanggal ini: jadwal di menu Jadwal Shift bila ada, selain itu shift tetap. Null bila libur terjadwal.
+     */
+    public function shiftOn(CarbonImmutable $date): ?Shift
+    {
+        return app(ShiftRoster::class)->shiftOn($this, $date);
+    }
+
+    /**
+     * @return HasMany<ShiftSchedule, $this>
+     */
+    public function shiftSchedules(): HasMany
+    {
+        return $this->hasMany(ShiftSchedule::class);
     }
 
     /**

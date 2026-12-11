@@ -9,7 +9,7 @@ use Carbon\CarbonImmutable;
 use Carbon\CarbonPeriod;
 
 /**
- * Menentukan hari kerja karyawan dari jadwal shift dan hari libur nasional.
+ * Menentukan hari kerja karyawan dari jadwal shift (menu Jadwal Shift, bila tidak ada ikut shift tetap) dan hari libur nasional.
  * Hari yang ditandai "selalu lembur" (bawaan Sabtu dan Minggu, menu Pengaturan Umum) tidak pernah dihitung hari kerja: masuk di hari itu dihitung lembur lewat SPL.
  */
 class WorkCalendar
@@ -27,6 +27,8 @@ class WorkCalendar
             ->map(fn ($date): string => $date->toDateString())
             ->all();
 
+        $roster = app(ShiftRoster::class);
+        $roster->preload([$employee->id], $start, $end);
         $days = [];
         $overtimeOnlyWeekdays = array_map('intval', (array) Setting::get('attendance.overtime_only_weekdays'));
 
@@ -37,7 +39,7 @@ class WorkCalendar
                 continue;
             }
 
-            if ($employee->shift === null ? $day->isWeekday() : $employee->shift->isWorkDay($day)) {
+            if ($roster->worksOn($employee, $day)) {
                 $days[] = $day;
             }
         }
