@@ -184,6 +184,17 @@ Hal yang belum diatur dalam perjanjian ini mengikuti Peraturan Perusahaan dan pe
         'safety.ppe_reminder_days' => 7,
         // Plafon reimbursement per karyawan per tahun menurut level jabatan (0 = tanpa batas). Kunci = nilai PositionLevel.
         'reimbursement.annual_limits' => [0 => 0, 1 => 0, 2 => 0, 3 => 0, 4 => 0, 5 => 0],
+        // Evaluasi masa percobaan & akhir kontrak dibuat otomatis untuk atasan sekian hari sebelum tanggal berakhir.
+        'evaluation.lead_days' => 21,
+        // Kriteria penilaian evaluasi (skala 1-5). Diubah Tim IT di Pengaturan Umum; evaluasi yang sudah dibuat tetap memakai kriteria lamanya.
+        'evaluation.criteria' => [
+            'Kualitas hasil kerja',
+            'Produktivitas / kecepatan kerja',
+            'Kedisiplinan & kehadiran',
+            'Kerja sama tim',
+            'Inisiatif & kemauan belajar',
+            'Sikap & kepatuhan aturan perusahaan',
+        ],
     ];
 
     private const CACHE_KEY = 'settings.all';

@@ -54,6 +54,7 @@ class GeneralSettings extends Page
         'auth.max_failed_logins_per_ip' => ['Batas login HP gagal dari satu jaringan', 'kali per 15 menit', 'Bawaan 30. Mencegah orang menebak kata sandi banyak akun sekaligus. Login yang berhasil tidak dihitung.', 5, 500],
         'safety.ppe_reminder_days' => ['Ingatkan APD yang perlu diganti', 'hari sebelumnya', 'Bawaan 7 hari. Petugas K3 dan HRD mendapat pemberitahuan tiap pagi.', 0, 60],
         'training.reminder_days' => ['Ingatkan peserta pelatihan', 'hari sebelum mulai', 'Bawaan 1 hari. Isi 0 untuk mengingatkan pada pagi hari pelatihan.', 0, 30],
+        'evaluation.lead_days' => ['Buat evaluasi percobaan/kontrak', 'hari sebelum berakhir', 'Bawaan 21 hari. Atasan langsung mendapat tugas mengisi evaluasi, lalu Direksi memutuskan.', 1, 90],
         'auth.mobile_token_days' => ['Lama login di HP berlaku', 'hari', 'Bawaan 180 hari. Setelah itu karyawan diminta login lagi, supaya HP yang hilang tidak memegang akses selamanya.', 7, 730],
     ];
 
@@ -103,6 +104,7 @@ class GeneralSettings extends Page
             ->put('safety_officer_department_ids', array_map('intval', (array) Setting::get('safety.officer_department_ids')))
             ->put('safety_ppe_items', collect((array) Setting::get('safety.ppe_items'))->map(fn (mixed $months, string $item): string => $item.' | '.(int) $months)->implode("\n"))
             ->put('reimbursement_annual_limits', collect(PositionLevel::cases())->mapWithKeys(fn (PositionLevel $level): array => ['level_'.$level->value => (int) (((array) Setting::get('reimbursement.annual_limits'))[$level->value] ?? 0)])->all())
+            ->put('evaluation_criteria', implode("\n", (array) Setting::get('evaluation.criteria')))
             ->put('offboarding_checklist_items', implode("\n", (array) Setting::get('offboarding.checklist_items')));
 
         $this->form->fill($values->all());
@@ -143,6 +145,20 @@ class GeneralSettings extends Page
                 Section::make('Pelatihan')
                     ->columns(2)
                     ->schema([$number('training.reminder_days')]),
+                Section::make('Evaluasi masa percobaan & akhir kontrak')
+                    ->columns(2)
+                    ->schema([
+                        $number('evaluation.lead_days'),
+                        Textarea::make('evaluation_criteria')
+                            ->label('Kriteria penilaian (skala 1-5)')
+                            ->helperText('Satu baris satu kriteria, paling banyak 12. Evaluasi yang sudah dibuat tetap memakai kriteria lamanya.')
+                            ->rows(6)->required()
+                            ->rule(fn (): \Closure => function (string $attribute, mixed $value, \Closure $fail): void {
+                                if (count(array_filter(array_map('trim', explode("\n", (string) $value)))) > 12) {
+                                    $fail('Kriteria paling banyak 12 baris.');
+                                }
+                            }),
+                    ]),
                 Section::make('Plafon reimbursement per tahun')
                     ->description('Batas total reimbursement satu karyawan dalam setahun menurut level jabatannya. Isi 0 bila tanpa batas. Pengajuan yang melebihi sisa plafon ditolak; yang ditolak atau dibatalkan tidak dihitung.')
                     ->columns(3)
@@ -276,6 +292,7 @@ class GeneralSettings extends Page
         Setting::put('reimbursement.annual_limits', collect(PositionLevel::cases())->mapWithKeys(fn (PositionLevel $level): array => [$level->value => max(0, (int) ($data['reimbursement_annual_limits']['level_'.$level->value] ?? 0))])->all());
         Setting::put('safety.officer_department_ids', array_map('intval', array_values($data['safety_officer_department_ids'] ?? [])));
         Setting::put('safety.ppe_items', self::parsePpeItems((string) $data['safety_ppe_items']));
+        Setting::put('evaluation.criteria', array_values(array_filter(array_map(fn (string $line): string => mb_substr(trim($line), 0, 100), explode("\n", (string) $data['evaluation_criteria'])))));
         Setting::put('offboarding.checklist_items', array_values(array_filter(array_map('trim', explode("\n", (string) $data['offboarding_checklist_items'])))));
 
         Notification::make()->title('Pengaturan disimpan dan langsung berlaku.')->success()->send();
