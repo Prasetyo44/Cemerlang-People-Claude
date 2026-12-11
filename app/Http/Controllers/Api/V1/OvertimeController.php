@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Enums\OvertimeAdditionStatus;
 use App\Enums\OvertimeResult;
 use App\Enums\OvertimeTiming;
+use App\Enums\RequestStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\RecordOvertimeResultRequest;
 use App\Http\Requests\Api\StoreOvertimeRequest;
@@ -47,7 +49,11 @@ class OvertimeController extends Controller
      */
     public function participants(Request $request): JsonResponse
     {
-        $employees = $this->service->eligibleParticipants($request->user()->employee, $request->user());
+        $spl = $request->filled('overtime_request_id') ? OvertimeRequest::query()->findOrFail($request->integer('overtime_request_id')) : null;
+        abort_if($spl !== null && ! $this->service->canAddParticipants($spl, $request->user()), 403, 'Anda tidak bisa menambah peserta SPL ini.');
+        $existing = $spl?->participants()->pluck('employee_id')->all() ?? [];
+        $employees = $this->service->eligibleParticipants($spl?->requester ?? $request->user()->employee, $request->user())
+            ->reject(fn (Employee $employee): bool => in_array($employee->id, $existing, true));
 
         return response()->json([
             'data' => $employees->map(fn (Employee $employee): array => [
@@ -78,6 +84,65 @@ class OvertimeController extends Controller
         );
 
         return (new OvertimeRequestResource($created->load(['requester', 'department', 'participants.employee', 'approvalSteps'])))->response()->setStatusCode(201);
+    }
+
+    /**
+     * Menambah orang ke SPL yang sudah diajukan.
+     */
+    public function addParticipants(Request $request, OvertimeRequest $overtimeRequest): OvertimeRequestResource
+    {
+        $request->validate([
+            'employee_ids' => ['required', 'array', 'min:1', 'max:'.OvertimeService::MAX_PARTICIPANTS],
+            'employee_ids.*' => ['integer'],
+            'reason' => ['required', 'string', 'min:5', 'max:2000'],
+        ], [], ['employee_ids' => 'karyawan', 'reason' => 'alasan penambahan']);
+
+        $this->service->addParticipants($overtimeRequest, $request->user(), array_map('intval', $request->input('employee_ids')), $request->string('reason')->toString());
+
+        return new OvertimeRequestResource($this->loaded($overtimeRequest));
+    }
+
+    /**
+     * SPL berisi peserta tambahan yang menunggu keputusan pengguna ini.
+     */
+    public function pendingAdditions(Request $request): AnonymousResourceCollection
+    {
+        $requests = OvertimeRequest::query()
+            ->whereIn('status', [RequestStatus::Pending, RequestStatus::Approved])
+            ->whereHas('participants', fn (Builder $participants) => $participants->where('addition_status', OvertimeAdditionStatus::Pending->value))
+            ->with(['requester', 'department', 'participants.employee', 'approvalSteps.approver', 'approvalSteps.actedBy'])
+            ->latest('work_date')
+            ->limit(50)
+            ->get()
+            ->filter(fn (OvertimeRequest $spl): bool => $this->service->canDecideAdditions($spl, $request->user()))
+            ->values();
+
+        return OvertimeRequestResource::collection($requests);
+    }
+
+    public function approveAdditions(Request $request, OvertimeRequest $overtimeRequest): OvertimeRequestResource
+    {
+        $request->validate(['participant_ids' => ['required', 'array', 'min:1'], 'participant_ids.*' => ['integer']], [], ['participant_ids' => 'peserta']);
+        $this->service->decideAdditions($overtimeRequest, $request->user(), array_map('intval', $request->input('participant_ids')), true);
+
+        return new OvertimeRequestResource($this->loaded($overtimeRequest));
+    }
+
+    public function rejectAdditions(Request $request, OvertimeRequest $overtimeRequest): OvertimeRequestResource
+    {
+        $request->validate([
+            'participant_ids' => ['required', 'array', 'min:1'],
+            'participant_ids.*' => ['integer'],
+            'note' => ['required', 'string', 'max:2000'],
+        ], [], ['participant_ids' => 'peserta', 'note' => 'alasan penolakan']);
+        $this->service->decideAdditions($overtimeRequest, $request->user(), array_map('intval', $request->input('participant_ids')), false, $request->string('note')->toString());
+
+        return new OvertimeRequestResource($this->loaded($overtimeRequest));
+    }
+
+    private function loaded(OvertimeRequest $overtimeRequest): OvertimeRequest
+    {
+        return $overtimeRequest->refresh()->load(['requester', 'department', 'participants.employee', 'approvalSteps.approver', 'approvalSteps.actedBy']);
     }
 
     public function cancel(Request $request, OvertimeRequest $overtimeRequest): OvertimeRequestResource

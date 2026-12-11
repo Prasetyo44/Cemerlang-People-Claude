@@ -21,6 +21,9 @@ class ViewOvertimeRequest extends ViewRecord
         return [
             DecisionActions::approve($currentStep),
             DecisionActions::reject($currentStep),
+            OvertimeActions::approveAdditions(),
+            OvertimeActions::rejectAdditions(),
+            OvertimeActions::addParticipants(),
             OvertimeActions::recordResult(),
             OvertimeActions::cancel(),
             Action::make('print')->label('Cetak')->icon(Heroicon::OutlinedPrinter)->color('gray')

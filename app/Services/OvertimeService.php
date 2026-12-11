@@ -4,6 +4,8 @@ namespace App\Services;
 
 use App\Contracts\Approvable;
 use App\Contracts\ApprovalHandler;
+use App\Enums\ApprovalStepStatus;
+use App\Enums\OvertimeAdditionStatus;
 use App\Enums\OvertimePayMethod;
 use App\Enums\OvertimeResult;
 use App\Enums\OvertimeTiming;
@@ -160,6 +162,191 @@ class OvertimeService implements ApprovalHandler
     }
 
     /**
+     * Menambah orang ke SPL yang sudah diajukan, misalnya mendadak butuh tenaga menjelang jam pulang.
+     * Bila belum ada yang menyetujui SPL, peserta langsung ikut alur persetujuan SPL. Bila SPL sudah disetujui
+     * (sebagian atau seluruhnya), peserta tambahan menunggu satu persetujuan cepat dari penyetuju SPL atau HRD.
+     *
+     * @param  list<int>  $employeeIds
+     * @return Collection<int, OvertimeParticipant>
+     */
+    public function addParticipants(OvertimeRequest $request, User $actor, array $employeeIds, string $reason): Collection
+    {
+        if (! $this->canAddParticipants($request, $actor)) {
+            throw new BusinessRuleException('Peserta hanya bisa ditambah oleh pemohon SPL atau HRD, selama SPL masih menunggu/disetujui dan lembur belum selesai.');
+        }
+
+        if (mb_strlen(trim($reason)) < 5) {
+            throw new BusinessRuleException('Alasan penambahan peserta wajib diisi (minimal 5 karakter).');
+        }
+
+        $employeeIds = array_values(array_unique(array_map('intval', $employeeIds)));
+        $existing = $request->participants()->pluck('employee_id')->all();
+
+        if ($employeeIds === []) {
+            throw new BusinessRuleException('Pilih minimal 1 karyawan yang ditambahkan.');
+        }
+
+        if (array_intersect($employeeIds, $existing) !== []) {
+            throw new BusinessRuleException('Ada karyawan yang sudah tercantum di SPL ini.');
+        }
+
+        if (count($existing) + count($employeeIds) > self::MAX_PARTICIPANTS) {
+            throw new BusinessRuleException('Satu SPL maksimal '.self::MAX_PARTICIPANTS.' karyawan.');
+        }
+
+        $employees = Employee::query()->whereKey($employeeIds)->with(['shift', 'department.parent', 'position'])->get();
+
+        if ($employees->count() !== count($employeeIds)) {
+            throw new BusinessRuleException('Ada karyawan yang tidak ditemukan.');
+        }
+
+        $requester = $request->requester;
+        $needsQuickApproval = $this->hasApprovedStep($request);
+        $rows = $employees->map(fn (Employee $employee): array => [
+            ...$this->participantRow($employee, $requester, $actor, $request->work_date, $request->timing, $request->start_at, $request->end_at),
+            'addition_status' => $needsQuickApproval ? OvertimeAdditionStatus::Pending : null,
+            'addition_reason' => trim($reason),
+            'added_by_user_id' => $actor->id,
+            'added_at' => now(),
+        ])->all();
+
+        $added = DB::transaction(fn (): Collection => collect($request->participants()->createMany($rows))
+            ->each(fn (OvertimeParticipant $participant) => $this->calculator->refresh($participant->setRelation('overtimeRequest', $request))));
+
+        activity()->performedOn($request)->causedBy($actor)
+            ->withProperties(['attributes' => ['peserta_tambahan' => $employees->pluck('name')->implode(', '), 'alasan' => trim($reason)]])
+            ->log('Tambah peserta SPL');
+
+        if ($needsQuickApproval) {
+            $names = $employees->pluck('name')->implode(', ');
+
+            $approvers = $this->stepApprovers($request);
+            $notify = $approvers->isNotEmpty() ? $approvers : $this->additionApprovers($request);
+
+            $notify->reject(fn (User $user): bool => $user->is($actor))->each(fn (User $user) => $user->notify(new ActivityNotice(
+                "Tambahan peserta lembur {$request->code} perlu persetujuan",
+                "{$names} · {$request->start_at->format('H:i')}-{$request->end_at->format('H:i')} · Alasan: ".trim($reason),
+                $request->approvalUrl(),
+                'heroicon-o-user-plus',
+                'warning',
+            )));
+        }
+
+        return $added;
+    }
+
+    /**
+     * Pemohon atau HRD boleh menambah peserta selama SPL masih berjalan (belum selesai, belum ditolak/dibatalkan).
+     */
+    public function canAddParticipants(OvertimeRequest $request, User $actor): bool
+    {
+        $isRequester = $actor->employee !== null && $actor->employee->id === $request->requester_employee_id;
+
+        return in_array($request->status, [RequestStatus::Pending, RequestStatus::Approved], true)
+            && $request->end_at->isFuture()
+            && ($isRequester || $actor->isHrd());
+    }
+
+    /**
+     * Menyetujui atau menolak peserta tambahan sekaligus (satu klik). Peserta yang disetujui langsung dihitung lemburnya.
+     *
+     * @param  list<int>  $participantIds
+     */
+    public function decideAdditions(OvertimeRequest $request, User $actor, array $participantIds, bool $approve, ?string $note = null): int
+    {
+        if (! $this->canDecideAdditions($request, $actor)) {
+            throw new BusinessRuleException('Peserta tambahan disetujui oleh penyetuju SPL ini atau HRD.');
+        }
+
+        if (! $approve && mb_strlen(trim((string) $note)) < 3) {
+            throw new BusinessRuleException('Alasan penolakan wajib diisi.');
+        }
+
+        $participants = $request->participants()
+            ->whereKey(array_map('intval', $participantIds))
+            ->where('addition_status', OvertimeAdditionStatus::Pending->value)
+            ->with(['overtimeRequest', 'employee.department', 'employee.shift', 'employee.user'])
+            ->get();
+
+        if ($participants->isEmpty()) {
+            throw new BusinessRuleException('Pilih peserta tambahan yang masih menunggu persetujuan.');
+        }
+
+        DB::transaction(function () use ($participants, $actor, $approve, $note): void {
+            foreach ($participants as $participant) {
+                $participant->update([
+                    'addition_status' => $approve ? OvertimeAdditionStatus::Approved : OvertimeAdditionStatus::Rejected,
+                    'addition_decided_by_user_id' => $actor->id,
+                    'addition_decided_at' => now(),
+                    'addition_note' => filled($note) ? trim((string) $note) : null,
+                ]);
+                $this->calculator->refresh($participant);
+            }
+        });
+
+        activity()->performedOn($request)->causedBy($actor)
+            ->withProperties(['attributes' => ['peserta' => $participants->pluck('employee.name')->implode(', '), 'keputusan' => $approve ? 'Disetujui' : 'Ditolak']])
+            ->log($approve ? 'Setujui peserta tambahan SPL' : 'Tolak peserta tambahan SPL');
+
+        foreach ($participants as $participant) {
+            $participant->employee->user?->notify(new ActivityNotice(
+                $approve ? "Anda ditambahkan ke lembur {$request->code}" : "Tambahan lembur {$request->code} ditolak",
+                $approve
+                    ? $request->start_at->translatedFormat('l, j M Y H:i').' - '.$request->end_at->format('H:i').' · '.$request->work_description
+                    : 'Alasan: '.trim((string) $note),
+                $request->approvalUrl(),
+                'heroicon-o-clock',
+                $approve ? 'success' : 'danger',
+            ));
+        }
+
+        return $participants->count();
+    }
+
+    /**
+     * Yang boleh menyetujui peserta tambahan: HRD, atau orang yang sudah menyetujui salah satu tahap SPL ini.
+     */
+    public function canDecideAdditions(OvertimeRequest $request, User $actor): bool
+    {
+        if ($request->status !== RequestStatus::Approved && ! $this->hasApprovedStep($request)) {
+            return false;
+        }
+
+        if (in_array($request->status, [RequestStatus::Rejected, RequestStatus::Cancelled], true)) {
+            return false;
+        }
+
+        return $actor->isHrd() || $this->additionApprovers($request)->contains(fn (User $user): bool => $user->is($actor));
+    }
+
+    /**
+     * @return Collection<int, User>
+     */
+    public function additionApprovers(OvertimeRequest $request): Collection
+    {
+        return $this->stepApprovers($request)
+            ->merge(User::query()->role('hrd')->where('is_active', true)->get())
+            ->unique('id')
+            ->values();
+    }
+
+    /**
+     * @return Collection<int, User>
+     */
+    private function stepApprovers(OvertimeRequest $request): Collection
+    {
+        $actedBy = $request->approvalSteps()->where('status', ApprovalStepStatus::Approved)->whereNotNull('acted_by_user_id')->pluck('acted_by_user_id');
+
+        return User::query()->whereKey($actedBy)->get();
+    }
+
+    private function hasApprovedStep(OvertimeRequest $request): bool
+    {
+        return $request->status === RequestStatus::Approved
+            || $request->approvalSteps()->where('status', ApprovalStepStatus::Approved)->exists();
+    }
+
+    /**
      * Mengisi realisasi pekerjaan satu peserta setelah lembur selesai.
      */
     public function recordResult(OvertimeParticipant $participant, User $actor, OvertimeResult $result, string $note, ?string $followUp, ?float $quantity = null): OvertimeParticipant
@@ -174,6 +361,10 @@ class OvertimeService implements ApprovalHandler
 
         if ($request->status !== RequestStatus::Approved) {
             throw new BusinessRuleException('Hasil pekerjaan hanya untuk SPL yang sudah disetujui.');
+        }
+
+        if (! $participant->isCounted()) {
+            throw new BusinessRuleException('Peserta tambahan ini belum disetujui atau ditolak, jadi hasil lemburnya tidak diisi.');
         }
 
         if (! $this->canRecordResult($participant, $actor)) {

@@ -31,6 +31,7 @@ class OvertimeCostReport
             ->join('overtime_requests', 'overtime_requests.id', '=', 'overtime_participants.overtime_request_id')
             ->where('overtime_requests.status', RequestStatus::Approved)
             ->whereNull('overtime_requests.deleted_at')
+            ->counted()
             ->select('overtime_participants.*', 'overtime_requests.work_date', 'overtime_requests.timing', 'overtime_requests.code')
             ->with(['employee.department', 'employee.payrollProfile', 'overtimeRequest.overtimeType']);
     }

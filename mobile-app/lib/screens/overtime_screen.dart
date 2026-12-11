@@ -100,6 +100,43 @@ class _OvertimeDetail extends StatelessWidget {
         InfoRow('Diajukan oleh', '${item['requester']} · ${item['department']}'),
         const Divider(height: 32),
         Text('Peserta (${participants.length})', style: Theme.of(context).textTheme.titleSmall),
+        if (item['can_decide_additions'] == true)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Row(mainAxisAlignment: MainAxisAlignment.end, children: [
+              TextButton(
+                onPressed: () async {
+                  if (await decideOvertimeAdditions(context, item, false) && context.mounted) {
+                    Navigator.pop(context, true);
+                  }
+                },
+                child: const Text('Tolak tambahan'),
+              ),
+              const SizedBox(width: 8),
+              FilledButton(
+                onPressed: () async {
+                  if (await decideOvertimeAdditions(context, item, true) && context.mounted) {
+                    Navigator.pop(context, true);
+                  }
+                },
+                child: const Text('Setujui tambahan'),
+              ),
+            ]),
+          ),
+        if (item['can_add_participants'] == true)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: OutlinedButton.icon(
+              icon: const Icon(Icons.person_add_alt_1),
+              label: const Text('Tambah peserta'),
+              onPressed: () async {
+                final added = await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => AddOvertimeParticipants(item: item)));
+                if (added == true && context.mounted) {
+                  Navigator.pop(context, true);
+                }
+              },
+            ),
+          ),
         for (final participant in participants)
           ListTile(
             contentPadding: EdgeInsets.zero,
@@ -110,12 +147,149 @@ class _OvertimeDetail extends StatelessWidget {
               if (participant['quantity'] != null) 'hasil ${participant['quantity']} ${item['unit_label'] ?? ''}',
               if (participant['calculation_note'] != null) participant['calculation_note'],
               if (participant['result_label'] != null) 'Hasil: ${participant['result_label']} · ${participant['result_note'] ?? ''}',
+              if (participant['addition_label'] != null) '${participant['addition_label']} · ${participant['addition_reason'] ?? ''}',
+              if (participant['addition_note'] != null) 'Catatan: ${participant['addition_note']}',
             ].join('\n')),
             trailing: isApproved && session.canSubmitOvertime
                 ? IconButton(tooltip: 'Isi hasil lembur', icon: const Icon(Icons.fact_check_outlined), onPressed: () => _recordResult(context, participant))
                 : null,
           ),
       ],
+    );
+  }
+}
+
+/// Menyetujui atau menolak semua peserta tambahan SPL yang masih menunggu. Mengembalikan true bila berhasil.
+Future<bool> decideOvertimeAdditions(BuildContext context, Map<String, dynamic> item, bool approve) async {
+  final api = SessionScope.of(context).api;
+  final pending = (item['participants'] as List<dynamic>? ?? const [])
+      .cast<Map<String, dynamic>>()
+      .where((participant) => participant['addition_status'] == 'menunggu')
+      .toList();
+  if (pending.isEmpty) {
+    return false;
+  }
+  final names = pending.map((participant) => (participant['employee'] as Map)['name']).join(', ');
+  final note = await askNote(
+    context,
+    title: approve ? 'Setujui tambahan: $names?' : 'Tolak tambahan: $names?',
+    label: approve ? 'Catatan (boleh kosong)' : 'Alasan penolakan',
+    confirm: approve ? 'Setujui' : 'Tolak',
+    required: !approve,
+  );
+  if (note == null || !context.mounted) {
+    return false;
+  }
+  try {
+    await api.post('overtime/${item['id']}/additions/${approve ? 'approve' : 'reject'}', {
+      'participant_ids': [for (final participant in pending) participant['id']],
+      if (note.isNotEmpty) 'note': note,
+    });
+    if (context.mounted) {
+      showMessage(context, approve ? 'Peserta tambahan disetujui.' : 'Peserta tambahan ditolak.');
+    }
+    return true;
+  } on Object catch (error) {
+    if (context.mounted) {
+      showError(context, error);
+    }
+    return false;
+  }
+}
+
+/// Menambah orang ke SPL yang sudah diajukan, misalnya mendadak butuh tenaga menjelang jam pulang.
+class AddOvertimeParticipants extends StatefulWidget {
+  const AddOvertimeParticipants({super.key, required this.item});
+
+  final Map<String, dynamic> item;
+
+  @override
+  State<AddOvertimeParticipants> createState() => _AddOvertimeParticipantsState();
+}
+
+class _AddOvertimeParticipantsState extends State<AddOvertimeParticipants> {
+  final _form = GlobalKey<FormState>();
+  final _reason = TextEditingController();
+  late final Future<List<dynamic>> _candidates =
+      SessionScope.of(context).api.get('overtime/participants', query: {'overtime_request_id': '${widget.item['id']}'}).then(dataOf);
+  final Set<int> _employeeIds = {};
+  bool _busy = false;
+
+  @override
+  void dispose() {
+    _reason.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    if (!_form.currentState!.validate()) {
+      return;
+    }
+    if (_employeeIds.isEmpty) {
+      showMessage(context, 'Pilih minimal satu karyawan.', error: true);
+      return;
+    }
+    setState(() => _busy = true);
+    try {
+      await SessionScope.of(context).api.post('overtime/${widget.item['id']}/participants', {
+        'employee_ids': _employeeIds.toList(),
+        'reason': _reason.text.trim(),
+      });
+      if (mounted) {
+        showMessage(context, 'Peserta ditambahkan. Bila SPL sudah disetujui atasan, tambahan perlu satu persetujuan cepat.');
+        Navigator.pop(context, true);
+      }
+    } on Object catch (error) {
+      if (mounted) {
+        showError(context, error);
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _busy = false);
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text('Tambah peserta ${widget.item['code']}')),
+      body: Form(
+        key: _form,
+        child: ListView(padding: const EdgeInsets.all(16), children: [
+          TextFormField(
+            controller: _reason,
+            decoration: const InputDecoration(labelText: 'Alasan penambahan', hintText: 'Misalnya: order mendadak, butuh 3 orang lagi'),
+            maxLines: 2,
+            validator: (value) => (value ?? '').trim().length < 5 ? 'Alasan wajib diisi (minimal 5 huruf).' : null,
+          ),
+          const SizedBox(height: 16),
+          Text('Pilih karyawan (${_employeeIds.length} dipilih)', style: Theme.of(context).textTheme.titleSmall),
+          FutureBuilder<List<dynamic>>(
+            future: _candidates,
+            builder: (context, snapshot) {
+              if (snapshot.hasError) {
+                return Text(snapshot.error.toString());
+              }
+              if (!snapshot.hasData) {
+                return const Padding(padding: EdgeInsets.all(16), child: Center(child: CircularProgressIndicator()));
+              }
+              return Column(children: [
+                for (final employee in snapshot.data!.cast<Map<String, dynamic>>())
+                  CheckboxListTile(
+                    contentPadding: EdgeInsets.zero,
+                    value: _employeeIds.contains(employee['id']),
+                    title: Text(employee['name'] as String),
+                    subtitle: Text('${employee['nik']} · ${employee['department'] ?? ''}'),
+                    onChanged: (checked) => setState(() => checked == true ? _employeeIds.add(employee['id'] as int) : _employeeIds.remove(employee['id'])),
+                  ),
+              ]);
+            },
+          ),
+          const SizedBox(height: 16),
+          SubmitButton(label: 'Tambahkan', busy: _busy, onPressed: _submit),
+        ]),
+      ),
     );
   }
 }

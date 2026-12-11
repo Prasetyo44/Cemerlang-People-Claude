@@ -2,11 +2,13 @@
 
 namespace App\Models;
 
+use App\Enums\OvertimeAdditionStatus;
 use App\Enums\OvertimePayMethod;
 use App\Enums\OvertimeResult;
 use App\Enums\RequestStatus;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -16,6 +18,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 #[Fillable([
     'overtime_request_id', 'employee_id', 'regular_start_at', 'regular_end_at', 'actual_minutes', 'paid_hours', 'multiplier',
     'meal_allowance', 'quantity', 'calculation_note', 'result', 'result_note', 'follow_up', 'result_by_user_id', 'result_at',
+    'addition_status', 'addition_reason', 'added_by_user_id', 'added_at', 'addition_decided_by_user_id', 'addition_decided_at', 'addition_note',
 ])]
 class OvertimeParticipant extends Model
 {
@@ -31,6 +34,9 @@ class OvertimeParticipant extends Model
             'quantity' => 'float',
             'result' => OvertimeResult::class,
             'result_at' => 'immutable_datetime',
+            'addition_status' => OvertimeAdditionStatus::class,
+            'added_at' => 'immutable_datetime',
+            'addition_decided_at' => 'immutable_datetime',
         ];
     }
 
@@ -53,6 +59,44 @@ class OvertimeParticipant extends Model
     /**
      * @return BelongsTo<User, $this>
      */
+    public function addedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'added_by_user_id');
+    }
+
+    /**
+     * @return BelongsTo<User, $this>
+     */
+    public function additionDecidedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'addition_decided_by_user_id');
+    }
+
+    /**
+     * Peserta yang ikut dihitung: peserta awal SPL dan peserta tambahan yang sudah disetujui.
+     *
+     * @param  Builder<OvertimeParticipant>  $query
+     */
+    public function scopeCounted(Builder $query): void
+    {
+        $query->where(fn (Builder $inner) => $inner
+            ->whereNull('overtime_participants.addition_status')
+            ->orWhere('overtime_participants.addition_status', OvertimeAdditionStatus::Approved->value));
+    }
+
+    public function isCounted(): bool
+    {
+        return $this->addition_status === null || $this->addition_status === OvertimeAdditionStatus::Approved;
+    }
+
+    public function isPendingAddition(): bool
+    {
+        return $this->addition_status === OvertimeAdditionStatus::Pending;
+    }
+
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function resultBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'result_by_user_id');
@@ -66,6 +110,7 @@ class OvertimeParticipant extends Model
     public static function totalsFor(int $employeeId, CarbonImmutable $start, CarbonImmutable $end, int $employeeHourlyRate = 0): array
     {
         $participants = self::query()
+            ->counted()
             ->where('employee_id', $employeeId)
             ->whereHas('overtimeRequest', fn ($query) => $query
                 ->where('status', RequestStatus::Approved)
