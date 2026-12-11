@@ -13,12 +13,14 @@ use App\Models\EmployeeEvaluation;
 use App\Models\EmploymentContract;
 use App\Models\Review360Rater;
 use App\Models\TechnicianReport;
+use App\Services\FeatureSwitch;
 use App\Services\MenuAccess;
 use App\Services\OvertimeService;
 use App\Services\ProfilePhotoService;
 use App\Services\PurchaseService;
 use App\Services\RepairTicketService;
 use App\Services\ShiftRoster;
+use App\Services\SurveyService;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -54,6 +56,7 @@ class EmployeeResource extends JsonResource
             'review360_to_fill' => Review360Rater::query()->where('rater_employee_id', $this->id)->whereNull('submitted_at')
                 ->whereHas('participant.cycle', fn ($query) => $query->where('status', Review360Status::Open))->count(),
             'evaluations_to_fill' => EmployeeEvaluation::query()->where('evaluator_id', $this->id)->where('status', EvaluationStatus::AwaitingSupervisor)->count(),
+            'surveys_to_fill' => FeatureSwitch::isEnabled('surveys') ? app(SurveyService::class)->openFor($this->resource)->count() : 0,
             'is_evaluator' => EmployeeEvaluation::query()->where('evaluator_id', $this->id)->exists(),
             'registration_pending' => $this->user?->awaitsRegistrationApproval() ?? false,
             'can_submit_overtime' => $this->user?->isHrd() || OvertimeService::employeeCanSubmit($this->resource),

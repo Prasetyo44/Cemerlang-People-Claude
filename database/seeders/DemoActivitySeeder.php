@@ -24,6 +24,8 @@ use App\Enums\RepairMethod;
 use App\Enums\RepairPriority;
 use App\Enums\RequestKind;
 use App\Enums\RequestStatus;
+use App\Enums\SuggestionCategory;
+use App\Enums\SuggestionStatus;
 use App\Enums\TrainingAttendance;
 use App\Enums\TrainingType;
 use App\Enums\VisitActivity;
@@ -57,6 +59,7 @@ use App\Models\SecurityPostItem;
 use App\Models\Setting;
 use App\Models\Shift;
 use App\Models\SupplierVehicleCheck;
+use App\Models\Survey;
 use App\Models\TrainingParticipant;
 use App\Models\User;
 use App\Services\ApprovalWorkflow;
@@ -93,13 +96,16 @@ use App\Services\SecurityAttendanceService;
 use App\Services\SecurityHandoverService;
 use App\Services\ShiftRoster;
 use App\Services\StationeryService;
+use App\Services\SuggestionService;
 use App\Services\SupplierVehicleService;
+use App\Services\SurveyService;
 use App\Services\TechnicianReportService;
 use App\Services\TrainingService;
 use App\Services\WorkCalendar;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Seeder;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Storage;
 
 /**
@@ -193,6 +199,7 @@ class DemoActivitySeeder extends Seeder
             $this->safety($person, $now);
             $this->movements($person, $now);
             $this->evaluations($person, $now);
+            $this->suggestionsAndSurvey($person);
             $this->collectiveLeave($collectiveLeaves, $person('DEMO006'), $now);
             $this->inventory($loans, $person, $now);
             $this->stationery($stationery, $person);
@@ -649,6 +656,48 @@ class DemoActivitySeeder extends Seeder
         if ($evaluation !== null) {
             $service->submit($evaluation, $evaluator, array_slice([4, 4, 5, 4, 3, 4, 4, 4, 4, 4, 4, 4], 0, count($evaluation->criteria)), EvaluationOutcome::Pass, null,
                 'Laporan kunjungan rapi, pelanggan puas.', 'Perlu lebih cepat mengirim laporan di hari yang sama.');
+        }
+    }
+
+    /**
+     * Contoh kotak saran (satu anonim, satu bernama yang sudah ditanggapi) dan survei kepuasan kerja yang sedang dibuka.
+     */
+    private function suggestionsAndSurvey(callable $person): void
+    {
+        $suggestions = app(SuggestionService::class);
+        $hrd = $person('DEMO006')->user;
+
+        $suggestions->submit($person('DEMO010'), SuggestionCategory::Facility, 'Tambah kipas di area packing', 'Siang hari area packing sangat panas, banyak yang pusing. Mohon ditambah kipas besar atau exhaust.', true);
+        $named = $suggestions->submit($person('DEMO005'), SuggestionCategory::Idea, 'Checklist kalibrasi alat QC di HP', 'Supaya kalibrasi alat lab tidak terlewat, buat pengingat bulanan untuk tiap alat.', false);
+        $suggestions->respond($named, $hrd, SuggestionStatus::InProgress, 'Ide bagus. Sedang dibahas dengan Kepala QC untuk dimasukkan ke jadwal bulanan.');
+        RateLimiter::clear('saran:'.$person('DEMO010')->id);
+        RateLimiter::clear('saran:'.$person('DEMO005')->id);
+
+        $surveys = app(SurveyService::class);
+        $survey = $surveys->save(null, [
+            'title' => 'Survei kepuasan kerja 2026',
+            'description' => 'Bantu kami memperbaiki tempat kerja. Jawaban anonim.',
+            'closes_on' => today()->addDays(14)->toDateString(),
+            'questions' => [
+                ['text' => 'Saya puas bekerja di perusahaan ini', 'type' => Survey::TYPE_SCALE],
+                ['text' => 'Atasan saya memberi arahan yang jelas', 'type' => Survey::TYPE_SCALE],
+                ['text' => 'Fasilitas yang paling perlu diperbaiki', 'type' => Survey::TYPE_CHOICE, 'options' => "Kantin\nToilet\nParkir\nMushola\nRuang ganti"],
+                ['text' => 'Saran Anda untuk perusahaan', 'type' => Survey::TYPE_TEXT],
+            ],
+        ], $hrd);
+        $surveys->open($survey, $hrd);
+
+        $answers = [
+            'DEMO003' => [4, 4, 'Parkir', 'Tambah atap parkir motor'],
+            'DEMO004' => [5, 4, 'Kantin', null],
+            'DEMO010' => [3, 3, 'Toilet', 'Toilet produksi sering kotor'],
+            'DEMO015' => [4, 5, 'Parkir', null],
+            'DEMO016' => [4, 3, 'Kantin', 'Menu kantin lebih bervariasi'],
+            'DEMO008' => [3, 4, 'Ruang ganti', null],
+        ];
+
+        foreach ($answers as $nik => $answer) {
+            $surveys->answer($survey, $person($nik), $answer);
         }
     }
 

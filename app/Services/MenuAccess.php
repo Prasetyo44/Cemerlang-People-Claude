@@ -46,7 +46,11 @@ use App\Models\Setting;
 use App\Models\ShiftSchedule;
 use App\Models\StationeryItem;
 use App\Models\StationeryRequest;
+use App\Models\Suggestion;
 use App\Models\SupplierVehicleCheck;
+use App\Models\Survey;
+use App\Models\SurveyParticipation;
+use App\Models\SurveyResponse;
 use App\Models\TechnicianReport;
 use App\Models\Training;
 use App\Models\TrainingParticipant;
@@ -82,6 +86,8 @@ class MenuAccess
         'review_360' => ['label' => 'Penilaian 360 derajat (atasan, rekan, bawahan, departemen terkait)', 'models' => [Review360Cycle::class, Review360Participant::class, Review360Rater::class]],
         'training' => ['label' => 'Pelatihan & sertifikat', 'models' => [Training::class, TrainingParticipant::class]],
         'movements' => ['label' => 'Mutasi, promosi & SK', 'models' => [EmployeeMovement::class]],
+        'suggestions' => ['label' => 'Kotak saran (boleh anonim)', 'models' => [Suggestion::class]],
+        'surveys' => ['label' => 'Survei anonim', 'models' => [Survey::class, SurveyResponse::class, SurveyParticipation::class]],
         'org_chart' => ['label' => 'Bagan struktur organisasi', 'models' => []],
         'evaluations' => ['label' => 'Evaluasi masa percobaan & akhir kontrak', 'models' => [EmployeeEvaluation::class]],
         'contracts' => ['label' => 'Kontrak kerja digital', 'models' => [EmploymentContract::class]],
