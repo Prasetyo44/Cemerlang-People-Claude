@@ -37,3 +37,4 @@ Schedule::command('k3:ingatkan')->dailyAt('07:20')->withoutOverlapping();
 // Tiap malam: berlakukan mutasi/promosi yang sudah disetujui Direksi dan tanggal berlakunya sudah tiba.
 Schedule::command('mutasi:berlakukan')->dailyAt('00:40')->withoutOverlapping();
 Schedule::command('evaluasi:buat')->dailyAt('07:25')->withoutOverlapping();
+Schedule::command('survei:tutup')->dailyAt('00:45')->withoutOverlapping();

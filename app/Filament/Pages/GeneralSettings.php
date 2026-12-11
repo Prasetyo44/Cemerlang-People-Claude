@@ -55,6 +55,8 @@ class GeneralSettings extends Page
         'safety.ppe_reminder_days' => ['Ingatkan APD yang perlu diganti', 'hari sebelumnya', 'Bawaan 7 hari. Petugas K3 dan HRD mendapat pemberitahuan tiap pagi.', 0, 60],
         'training.reminder_days' => ['Ingatkan peserta pelatihan', 'hari sebelum mulai', 'Bawaan 1 hari. Isi 0 untuk mengingatkan pada pagi hari pelatihan.', 0, 30],
         'evaluation.lead_days' => ['Buat evaluasi percobaan/kontrak', 'hari sebelum berakhir', 'Bawaan 21 hari. Atasan langsung mendapat tugas mengisi evaluasi, lalu Direksi memutuskan.', 1, 90],
+        'suggestion.daily_limit' => ['Batas saran per karyawan', 'saran per hari', 'Bawaan 5. Mencegah iseng/spam, juga untuk saran anonim (dihitung tanpa menyimpan nama).', 1, 50],
+        'survey.min_responses' => ['Rekap survei tampil bila pengisi minimal', 'orang', 'Bawaan 5. Berlaku juga untuk rincian per departemen, supaya jawaban tidak bisa ditebak.', 1, 50],
         'auth.mobile_token_days' => ['Lama login di HP berlaku', 'hari', 'Bawaan 180 hari. Setelah itu karyawan diminta login lagi, supaya HP yang hilang tidak memegang akses selamanya.', 7, 730],
     ];
 
@@ -145,6 +147,9 @@ class GeneralSettings extends Page
                 Section::make('Pelatihan')
                     ->columns(2)
                     ->schema([$number('training.reminder_days')]),
+                Section::make('Kotak saran & survei anonim')
+                    ->columns(2)
+                    ->schema([$number('suggestion.daily_limit'), $number('survey.min_responses')]),
                 Section::make('Evaluasi masa percobaan & akhir kontrak')
                     ->columns(2)
                     ->schema([

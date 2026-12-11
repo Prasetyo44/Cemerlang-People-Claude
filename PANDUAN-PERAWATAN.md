@@ -52,6 +52,9 @@ Semua menu di bawah ada di panel web (sidebar kiri). Kolom "Siapa" adalah peran 
 | Evaluasi akhir masa percobaan / akhir kontrak: dibuat otomatis untuk atasan langsung, atasan menilai (web atau HP menu Evaluasi Bawahan), Direksi memutuskan. Perpanjangan masa percobaan langsung mengubah tanggalnya | Karyawan → **Evaluasi Percobaan & Kontrak** | Atasan mengisi, Direksi memutuskan, HRD menindaklanjuti |
 | Berapa hari sebelumnya evaluasi dibuat, dan kriteria penilaiannya | Pengaturan Umum → **Evaluasi masa percobaan & akhir kontrak** | Tim IT |
 | Melihat bagan struktur organisasi (per orang atau per departemen). Bagan dibuat otomatis; untuk mengubahnya, ubah kolom **Atasan langsung** / **Departemen** di Data Karyawan, atau **Induk departemen** di menu Departemen | Karyawan → **Struktur Organisasi** (HP: Struktur Organisasi) | Semua karyawan melihat; HRD mengubah datanya |
+| Kotak saran: karyawan mengirim saran/ide/keluhan (boleh tanpa nama, dapat kode lacak); HRD/Direksi menanggapi | Karyawan → **Kotak Saran** (HP: Saran & Survei) | Semua karyawan mengirim; HRD/Direksi menanggapi |
+| Survei anonim: susun pertanyaan (nilai 1-5, pilihan, isian), pilih departemen, buka/tutup, lihat rekap | Karyawan → **Survei Anonim** | HRD menyusun; HRD & Direksi melihat rekap |
+| Batas saran per hari dan jumlah pengisi minimal agar rekap survei tampil | Pengaturan Umum → **Kotak saran & survei anonim** | Tim IT |
 | Laporan K3 (kecelakaan kerja / hampir celaka): semua karyawan bisa melapor dari web atau HP; petugas mengisi penyebab & perbaikan lalu menutup | K3 → **Laporan K3** | Lapor: semua karyawan. Tindak lanjut: HRD + departemen petugas K3 |
 | APD yang diberikan ke karyawan (helm, sepatu, sarung tangan, dll.) dan jadwal gantinya | K3 → **APD Karyawan** → **Berikan APD** | HRD + departemen petugas K3 |
 | Departemen petugas K3, daftar APD & masa gantinya, pengingat APD | Pengaturan → **Pengaturan Umum** → bagian K3 | Tim IT |
