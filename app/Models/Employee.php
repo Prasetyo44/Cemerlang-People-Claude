@@ -67,6 +67,14 @@ class Employee extends Model
     }
 
     /**
+     * @return HasMany<EmployeeMovement, $this>
+     */
+    public function movements(): HasMany
+    {
+        return $this->hasMany(EmployeeMovement::class);
+    }
+
+    /**
      * @return HasMany<TrainingParticipant, $this>
      */
     public function trainingParticipations(): HasMany

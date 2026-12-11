@@ -11,6 +11,7 @@ use App\Enums\InventoryCondition;
 use App\Enums\InventoryStatus;
 use App\Enums\KpiDirection;
 use App\Enums\KpiPeriodType;
+use App\Enums\MovementType;
 use App\Enums\OvertimeResult;
 use App\Enums\OvertimeTiming;
 use App\Enums\PayFrequency;
@@ -44,6 +45,7 @@ use App\Models\LeaveType;
 use App\Models\OvertimeRequest;
 use App\Models\OvertimeType;
 use App\Models\PayrollRun;
+use App\Models\Position;
 use App\Models\Reimbursement;
 use App\Models\RepairTicket;
 use App\Models\Review360Participant;
@@ -63,6 +65,7 @@ use App\Services\DepartmentKpiLibrary;
 use App\Services\DocumentNumbering;
 use App\Services\EmployeeExitService;
 use App\Services\EmployeeLoanService;
+use App\Services\EmployeeMovementService;
 use App\Services\EmployeeRequestService;
 use App\Services\EmploymentContractService;
 use App\Services\GatePassService;
@@ -185,6 +188,7 @@ class DemoActivitySeeder extends Seeder
             $this->shiftRotation($person, $now);
             $this->trainings($person, $now);
             $this->safety($person, $now);
+            $this->movements($person, $now);
             $this->collectiveLeave($collectiveLeaves, $person('DEMO006'), $now);
             $this->inventory($loans, $person, $now);
             $this->stationery($stationery, $person);
@@ -594,6 +598,35 @@ class DemoActivitySeeder extends Seeder
         $service->issuePpe($production, 'Sepatu safety', '42', 1, $now->subMonths(11)->subDays(25), 12, null, $hrd);
         $service->issuePpe($production, 'Helm safety', null, 1, $now->subMonths(3), 24, null, $hrd);
         $service->issuePpe([$person('DEMO005')->id, $person('DEMO004')->id], 'Kacamata safety', null, 1, $now->subMonths(2), 12, 'Untuk lab QC', $hrd);
+    }
+
+    /**
+     * Contoh mutasi/promosi: rotasi Rizky ke QC (disetujui, berlaku minggu depan) dan usulan promosi Joko yang menunggu Direksi.
+     */
+    private function movements(callable $person, CarbonImmutable $now): void
+    {
+        $service = app(EmployeeMovementService::class);
+        $hrd = $person('DEMO006')->user;
+        $qc = $person('DEMO005');
+
+        $rotation = $service->propose([
+            'employee_id' => $person('DEMO013')->id,
+            'type' => MovementType::Rotation->value,
+            'effective_date' => $now->addDays(7)->toDateString(),
+            'to_position_id' => $qc->position_id,
+            'to_department_id' => $qc->department_id,
+            'to_supervisor_id' => $person('DEMO004')->id,
+            'reason' => 'Penguatan tim QC tinta menjelang kenaikan produksi akhir tahun.',
+        ], $hrd);
+        $service->approve($rotation, $person('DEMO001')->user, 'Setuju, dampingi 2 minggu pertama.');
+
+        $service->propose([
+            'employee_id' => $qc->id,
+            'type' => MovementType::Promotion->value,
+            'effective_date' => $now->addMonth()->startOfMonth()->toDateString(),
+            'to_position_id' => Position::query()->where('name', 'Kepala QC Tinta')->value('id'),
+            'reason' => 'Nilai penilaian kinerja dan 360 tahun 2026 sangat baik, lulus K3 Dasar, dan siap memimpin regu QC shift malam.',
+        ], $hrd);
     }
 
     private function announcements(Employee $hrd, CarbonImmutable $now): void

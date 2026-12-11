@@ -33,3 +33,6 @@ Schedule::command('pelatihan:ingatkan')->dailyAt('07:15')->withoutOverlapping();
 
 // Tiap pagi: ingatkan petugas K3 tentang APD karyawan yang perlu diganti (berapa hari sebelumnya diatur di Pengaturan Umum).
 Schedule::command('k3:ingatkan')->dailyAt('07:20')->withoutOverlapping();
+
+// Tiap malam: berlakukan mutasi/promosi yang sudah disetujui Direksi dan tanggal berlakunya sudah tiba.
+Schedule::command('mutasi:berlakukan')->dailyAt('00:40')->withoutOverlapping();

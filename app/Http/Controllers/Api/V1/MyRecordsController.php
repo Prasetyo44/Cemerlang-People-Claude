@@ -2,10 +2,13 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Enums\MovementStatus;
 use App\Http\Controllers\Controller;
 use App\Models\EmployeeDocument;
+use App\Models\EmployeeMovement;
 use App\Models\HrLetter;
 use App\Models\User;
+use App\Services\FeatureSwitch;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -56,7 +59,32 @@ class MyRecordsController extends Controller
             ->latest('id')
             ->get();
 
-        return response()->json(['data' => $letters->map(fn (HrLetter $letter): array => [
+        $movements = FeatureSwitch::isEnabled('movements')
+            ? EmployeeMovement::query()
+                ->with(['signer', 'fromPosition', 'toPosition', 'fromDepartment', 'toDepartment', 'fromBranch', 'toBranch', 'fromSupervisor', 'toSupervisor'])
+                ->where('employee_id', $request->user()->employee?->id ?? 0)
+                ->whereIn('status', [MovementStatus::Approved, MovementStatus::Applied])
+                ->get()
+            : collect();
+
+        $skLetters = $movements->map(fn (EmployeeMovement $movement): array => [
+            'id' => $movement->id,
+            'number' => $movement->number,
+            'type' => 'sk_'.$movement->type->value,
+            'type_label' => 'SK '.$movement->type->getLabel(),
+            'is_warning' => false,
+            'is_active_warning' => false,
+            'issued_on' => $movement->decided_at?->toDateString(),
+            'valid_until' => null,
+            'subject' => implode("\n", $movement->changes()),
+            'reference' => null,
+            'details' => 'Berlaku mulai '.$movement->effective_date->translatedFormat('j F Y').'.',
+            'signer' => $movement->signer?->name,
+            'is_voided' => false,
+            'void_reason' => null,
+        ]);
+
+        return response()->json(['data' => $skLetters->concat($letters->map(fn (HrLetter $letter): array => [
             'id' => $letter->id,
             'number' => $letter->number,
             'type' => $letter->type->value,
@@ -71,6 +99,6 @@ class MyRecordsController extends Controller
             'signer' => $letter->signer?->name,
             'is_voided' => $letter->voided_at !== null,
             'void_reason' => $letter->void_reason,
-        ])->values()]);
+        ]))->sortByDesc('issued_on')->values()]);
     }
 }

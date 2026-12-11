@@ -10,6 +10,7 @@ use App\Models\DepartmentKpi;
 use App\Models\EmployeeExit;
 use App\Models\EmployeeLoan;
 use App\Models\EmployeeLoanInstallment;
+use App\Models\EmployeeMovement;
 use App\Models\EmployeePayrollProfile;
 use App\Models\EmployeeRequest;
 use App\Models\EmploymentContract;
@@ -79,6 +80,7 @@ class MenuAccess
         'performance' => ['label' => 'Penilaian kinerja', 'models' => [PerformanceReview::class, KpiTemplate::class]],
         'review_360' => ['label' => 'Penilaian 360 derajat (atasan, rekan, bawahan, departemen terkait)', 'models' => [Review360Cycle::class, Review360Participant::class, Review360Rater::class]],
         'training' => ['label' => 'Pelatihan & sertifikat', 'models' => [Training::class, TrainingParticipant::class]],
+        'movements' => ['label' => 'Mutasi, promosi & SK', 'models' => [EmployeeMovement::class]],
         'contracts' => ['label' => 'Kontrak kerja digital', 'models' => [EmploymentContract::class]],
         'department_reports' => ['label' => 'Laporan & target departemen', 'models' => [DepartmentKpi::class]],
         'exits' => ['label' => 'Karyawan keluar & pengajuan resign', 'models' => [EmployeeExit::class]],
