@@ -22,7 +22,7 @@ class LeaveTypeResource extends JsonResource
             'name' => $this->name,
             'category' => $this->category->value,
             'deducts_balance' => $this->deducts_balance,
-            'requires_attachment' => $this->requires_attachment,
+            'requires_attachment' => $this->needsAttachment(),
             'max_days' => $this->max_days,
         ];
     }

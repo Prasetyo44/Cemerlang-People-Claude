@@ -44,7 +44,6 @@ class LeaveTypeResource extends Resource
                 Select::make('category')->label('Kelompok')->options(LeaveCategory::class)->required(),
                 TextInput::make('max_days')->label('Maksimal hari per pengajuan')->numeric()->helperText('Kosongkan bila tidak dibatasi.'),
                 Toggle::make('deducts_balance')->label('Memotong saldo cuti tahunan'),
-                Toggle::make('requires_attachment')->label('Wajib lampiran foto (misal SKD)'),
                 Toggle::make('is_active')->label('Aktif')->default(true),
             ]);
     }
@@ -58,7 +57,6 @@ class LeaveTypeResource extends Resource
                 TextColumn::make('category')->label('Kelompok')->badge(),
                 TextColumn::make('max_days')->label('Maks. hari')->placeholder('-'),
                 IconColumn::make('deducts_balance')->label('Potong saldo')->boolean(),
-                IconColumn::make('requires_attachment')->label('Wajib lampiran')->boolean(),
                 IconColumn::make('is_active')->label('Aktif')->boolean(),
             ])
             ->recordActions([

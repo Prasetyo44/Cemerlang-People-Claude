@@ -138,7 +138,7 @@ class RepairTicketResource extends Resource
                         ->state(fn (RepairTicket $record): string => ($purchase = $record->activePurchase())
                             ? "{$purchase->code} · {$purchase->status->getLabel()}"
                             : 'Belum ada purchase. Ajukan lewat menu Purchase dan pilih tiket ini.')
-                        ->url(fn (RepairTicket $record): ?string => ($purchase = $record->activePurchase()) ? PurchaseRequestResource::getUrl('view', ['record' => $purchase]) : null),
+                        ->url(fn (RepairTicket $record): ?string => ($purchase = $record->activePurchase()) && PurchaseRequestResource::canView($purchase) ? PurchaseRequestResource::getUrl('view', ['record' => $purchase]) : null),
                 ]),
             Section::make('Hasil pekerjaan')->columns(3)->columnSpanFull()
                 ->visible(fn (RepairTicket $record): bool => $record->work_done !== null)

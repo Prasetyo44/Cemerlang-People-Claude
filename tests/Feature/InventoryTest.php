@@ -7,7 +7,9 @@ use App\Enums\InventoryStatus;
 use App\Enums\LoanStatus;
 use App\Enums\PositionLevel;
 use App\Exceptions\BusinessRuleException;
+use App\Filament\Resources\InventoryItems\InventoryItemResource;
 use App\Filament\Resources\InventoryItems\Pages\ManageInventoryItems;
+use App\Filament\Resources\InventoryLoans\InventoryLoanResource;
 use App\Filament\Resources\InventoryLoans\Pages\ListInventoryLoans;
 use App\Filament\Resources\InventoryLoans\Pages\ViewInventoryLoan;
 use App\Models\Department;
@@ -147,6 +149,23 @@ class InventoryTest extends TestCase
 
         $this->actingAs($this->storekeeper->user);
         Livewire::test(ManageInventoryItems::class)->assertCanSeeTableRecords([$this->laptop])->assertActionHidden('create');
+    }
+
+    public function test_borrower_from_another_department_sees_item_name_without_a_broken_link(): void
+    {
+        $loan = $this->service->create($this->loanData(), $this->head->user);
+        $itemUrl = InventoryItemResource::getUrl('view', ['record' => $this->laptop]);
+
+        $this->actingAs($this->borrower->user);
+        $this->get(InventoryLoanResource::getUrl('view', ['record' => $loan]))
+            ->assertOk()
+            ->assertSee('Laptop QC')
+            ->assertDontSee($itemUrl, escape: false);
+
+        $this->actingAs($this->storekeeper->user);
+        $this->get(InventoryLoanResource::getUrl('view', ['record' => $loan]))
+            ->assertOk()
+            ->assertSee($itemUrl, escape: false);
     }
 
     public function test_department_head_records_items_and_approver_acts_from_the_panel(): void

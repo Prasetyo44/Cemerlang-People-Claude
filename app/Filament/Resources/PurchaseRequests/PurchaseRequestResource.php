@@ -120,7 +120,7 @@ class PurchaseRequestResource extends Resource
                 TextEntry::make('vendor_suggestion')->label('Saran vendor')->placeholder('-')
                     ->url(fn (PurchaseRequest $record): ?string => $record->vendor_url, shouldOpenInNewTab: true),
                 TextEntry::make('repairTicket.code')->label('Tiket perbaikan')->placeholder('-')
-                    ->url(fn (PurchaseRequest $record): ?string => $record->repair_ticket_id ? RepairTicketResource::getUrl('view', ['record' => $record->repair_ticket_id]) : null),
+                    ->url(fn (PurchaseRequest $record): ?string => $record->repairTicket !== null && RepairTicketResource::canView($record->repairTicket) ? RepairTicketResource::getUrl('view', ['record' => $record->repair_ticket_id]) : null),
                 TextEntry::make('total')->label('Estimasi total')->formatStateUsing($rupiah)->weight('bold')
                     ->helperText(fn (PurchaseRequest $record): ?string => $record->extra_cost > 0 ? 'Termasuk biaya lain '.RepairTicketService::rupiah($record->extra_cost) : null),
             ]),

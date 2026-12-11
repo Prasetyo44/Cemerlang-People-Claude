@@ -50,7 +50,9 @@ class EmployeeRequestService implements ApprovalHandler
             throw new BusinessRuleException('Tanggal selesai tidak boleh sebelum tanggal mulai.');
         }
 
-        if ($leaveType->requires_attachment && $files === []) {
+        if (! $leaveType->needsAttachment()) {
+            $files = [];
+        } elseif ($files === []) {
             throw new BusinessRuleException("{$leaveType->name} wajib melampirkan foto bukti (misal Surat Keterangan Dokter).");
         }
 

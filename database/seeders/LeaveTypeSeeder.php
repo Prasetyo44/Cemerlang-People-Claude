@@ -15,15 +15,15 @@ class LeaveTypeSeeder extends Seeder
     {
         $types = [
             ['CT', 'Cuti Tahunan', LeaveCategory::Leave, true, false, null],
-            ['CM', 'Cuti Melahirkan', LeaveCategory::Leave, false, true, null],
+            ['CM', 'Cuti Melahirkan', LeaveCategory::Leave, false, false, null],
             ['CIM', 'Cuti Istri Melahirkan / Keguguran', LeaveCategory::Leave, false, false, 2],
-            ['CKG', 'Cuti Keguguran', LeaveCategory::Leave, false, true, null],
+            ['CKG', 'Cuti Keguguran', LeaveCategory::Leave, false, false, null],
             ['CN', 'Cuti Menikah', LeaveCategory::Leave, false, false, 3],
             ['CNA', 'Cuti Menikahkan Anak', LeaveCategory::Leave, false, false, 2],
             ['CKB', 'Cuti Khitan / Baptis Anak', LeaveCategory::Leave, false, false, 2],
             ['CD', 'Cuti Kedukaan Keluarga Inti', LeaveCategory::Leave, false, false, 2],
             ['CH', 'Cuti Haid', LeaveCategory::Leave, false, false, 2],
-            ['CKC', 'Cuti Kecelakaan', LeaveCategory::Leave, false, true, null],
+            ['CKC', 'Cuti Kecelakaan', LeaveCategory::Leave, false, false, null],
             ['IZ', 'Izin Keperluan Pribadi', LeaveCategory::Permission, false, false, null],
             ['PC', 'Izin Pulang Cepat', LeaveCategory::Permission, false, false, 1],
             ['SK', 'Sakit (Surat Keterangan Dokter)', LeaveCategory::Sick, false, true, null],
