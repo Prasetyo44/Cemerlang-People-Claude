@@ -48,6 +48,9 @@ Semua menu di bawah ada di panel web (sidebar kiri). Kolom "Siapa" adalah peran 
 | Jam kerja, jam istirahat, toleransi telat | Absensi → **Shift & Jam Kerja** | HRD |
 | Jadwal shift bergilir per orang per hari (pagi/siang/malam/libur), buat rotasi beberapa minggu sekaligus, salin minggu lalu. Kotak kosong = ikut shift tetap di Data Karyawan | Absensi → **Jadwal Shift** | HRD, Kepala ke atas (bawahannya), admin yang boleh mengisi SPL (departemennya). Matikan lewat Sistem → **Fitur Aktif** |
 | Pelatihan karyawan: rencana, peserta (per orang atau satu departemen), kehadiran, nilai, unggah sertifikat (otomatis masuk Dokumen karyawan + pengingat habis berlaku) | Karyawan → **Pelatihan** | HRD (Direksi & Kepala ke atas hanya melihat). Pengingat peserta: Pengaturan Umum → **Pelatihan** (Tim IT) |
+| Laporan K3 (kecelakaan kerja / hampir celaka): semua karyawan bisa melapor dari web atau HP; petugas mengisi penyebab & perbaikan lalu menutup | K3 → **Laporan K3** | Lapor: semua karyawan. Tindak lanjut: HRD + departemen petugas K3 |
+| APD yang diberikan ke karyawan (helm, sepatu, sarung tangan, dll.) dan jadwal gantinya | K3 → **APD Karyawan** → **Berikan APD** | HRD + departemen petugas K3 |
+| Departemen petugas K3, daftar APD & masa gantinya, pengingat APD | Pengaturan → **Pengaturan Umum** → bagian K3 | Tim IT |
 | Hari libur nasional (isi tiap awal tahun) | Absensi → **Hari Libur** | HRD |
 | Cuti bersama | Absensi → **Cuti Bersama** | HRD |
 | Jenis cuti dan jatah per tahun | Pengaturan → **Jenis Cuti & Izin**, Karyawan → **Saldo Cuti** | HRD |

@@ -35,6 +35,7 @@ class DocumentNumbering
         'gate_pass' => ['label' => 'Pemeriksaan Keluar-Masuk (Gate Pass)', 'prefix' => 'GTP'],
         'kontrak_kerja' => ['label' => 'Kontrak Kerja', 'prefix' => 'PK'],
         'karyawan_keluar' => ['label' => 'Karyawan Keluar (resign/PHK)', 'prefix' => 'KK'],
+        'laporan_k3' => ['label' => 'Laporan K3 (kecelakaan kerja)', 'prefix' => 'K3'],
     ];
 
     /**

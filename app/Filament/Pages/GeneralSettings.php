@@ -4,6 +4,7 @@ namespace App\Filament\Pages;
 
 use App\Filament\Pages\Concerns\OnlySystemOwnerCanSave;
 use App\Filament\Resources\Users\Schemas\UserForm;
+use App\Models\Department;
 use App\Models\Setting;
 use App\Models\User;
 use BackedEnum;
@@ -50,6 +51,7 @@ class GeneralSettings extends Page
         'profile.photo_max_mb' => ['Ukuran foto profil paling besar', 'MB', 'Bawaan 5 MB. Foto otomatis dipotong persegi dan dikecilkan saat disimpan, jadi tidak memberatkan server.', 1, 20],
         'security.duplicate_scan_minutes' => ['Jeda scan ganda security', 'menit', 'Scan mesin kedua dalam rentang ini setelah absen masuk diabaikan, bukan dianggap absen pulang.', 1, 240],
         'auth.max_failed_logins_per_ip' => ['Batas login HP gagal dari satu jaringan', 'kali per 15 menit', 'Bawaan 30. Mencegah orang menebak kata sandi banyak akun sekaligus. Login yang berhasil tidak dihitung.', 5, 500],
+        'safety.ppe_reminder_days' => ['Ingatkan APD yang perlu diganti', 'hari sebelumnya', 'Bawaan 7 hari. Petugas K3 dan HRD mendapat pemberitahuan tiap pagi.', 0, 60],
         'training.reminder_days' => ['Ingatkan peserta pelatihan', 'hari sebelum mulai', 'Bawaan 1 hari. Isi 0 untuk mengingatkan pada pagi hari pelatihan.', 0, 30],
         'auth.mobile_token_days' => ['Lama login di HP berlaku', 'hari', 'Bawaan 180 hari. Setelah itu karyawan diminta login lagi, supaya HP yang hilang tidak memegang akses selamanya.', 7, 730],
     ];
@@ -97,6 +99,8 @@ class GeneralSettings extends Page
             ->put('daily_worker_pay_sick_with_letter', (bool) Setting::get('daily_worker.pay_sick_with_letter'))
             ->put('maps_google_api_key', (string) Setting::get('maps.google_api_key'))
             ->put('security_two_factor_roles', (array) Setting::get('security.two_factor_roles'))
+            ->put('safety_officer_department_ids', array_map('intval', (array) Setting::get('safety.officer_department_ids')))
+            ->put('safety_ppe_items', collect((array) Setting::get('safety.ppe_items'))->map(fn (mixed $months, string $item): string => $item.' | '.(int) $months)->implode("\n"))
             ->put('offboarding_checklist_items', implode("\n", (array) Setting::get('offboarding.checklist_items')));
 
         $this->form->fill($values->all());
@@ -137,6 +141,29 @@ class GeneralSettings extends Page
                 Section::make('Pelatihan')
                     ->columns(2)
                     ->schema([$number('training.reminder_days')]),
+                Section::make('K3 (keselamatan kerja)')
+                    ->description('Laporan kecelakaan kerja ditindaklanjuti HRD dan petugas dari departemen di bawah ini (misalnya HSE).')
+                    ->columns(2)
+                    ->schema([
+                        Select::make('safety_officer_department_ids')
+                            ->label('Departemen petugas K3')
+                            ->multiple()
+                            ->options(fn (): array => Department::query()->orderBy('name')->pluck('name', 'id')->all()),
+                        $number('safety.ppe_reminder_days'),
+                        Textarea::make('safety_ppe_items')
+                            ->label('Daftar APD dan masa ganti')
+                            ->helperText('Satu baris satu APD: nama | berapa bulan sekali diganti. Contoh: Sepatu safety | 12. Isi 0 bila tidak dijadwalkan.')
+                            ->rows(8)->required()->columnSpanFull()
+                            ->rule(fn (): \Closure => function (string $attribute, mixed $value, \Closure $fail): void {
+                                foreach (array_filter(array_map('trim', explode("\n", (string) $value))) as $line) {
+                                    if (preg_match('/^[^|]{2,80}\|\s*\d{1,3}$/', $line) !== 1) {
+                                        $fail('Baris "'.$line.'" belum sesuai. Tulis: nama APD | angka bulan.');
+
+                                        return;
+                                    }
+                                }
+                            }),
+                    ]),
                 Section::make('Laporan departemen')
                     ->columns(2)
                     ->schema([$number('department_kpi.near_percent')]),
@@ -237,9 +264,31 @@ class GeneralSettings extends Page
         Setting::put('daily_worker.pay_sick_with_letter', (bool) $data['daily_worker_pay_sick_with_letter']);
         Setting::put('maps.google_api_key', trim((string) ($data['maps_google_api_key'] ?? '')));
         Setting::put('security.two_factor_roles', array_values($data['security_two_factor_roles'] ?? []));
+        Setting::put('safety.officer_department_ids', array_map('intval', array_values($data['safety_officer_department_ids'] ?? [])));
+        Setting::put('safety.ppe_items', self::parsePpeItems((string) $data['safety_ppe_items']));
         Setting::put('offboarding.checklist_items', array_values(array_filter(array_map('trim', explode("\n", (string) $data['offboarding_checklist_items'])))));
 
         Notification::make()->title('Pengaturan disimpan dan langsung berlaku.')->success()->send();
+    }
+
+    /**
+     * "Sepatu safety | 12" per baris menjadi ['Sepatu safety' => 12].
+     *
+     * @return array<string, int>
+     */
+    public static function parsePpeItems(string $text): array
+    {
+        $items = [];
+
+        foreach (array_filter(array_map('trim', explode("\n", $text))) as $line) {
+            [$name, $months] = array_pad(array_map('trim', explode('|', $line, 2)), 2, '0');
+
+            if ($name !== '') {
+                $items[$name] = max(0, (int) $months);
+            }
+        }
+
+        return $items;
     }
 
     /**

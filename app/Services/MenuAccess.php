@@ -27,6 +27,7 @@ use App\Models\PayrollAdjustment;
 use App\Models\PayrollRun;
 use App\Models\PerformanceReview;
 use App\Models\Position;
+use App\Models\PpeIssuance;
 use App\Models\PurchaseRequest;
 use App\Models\Reimbursement;
 use App\Models\ReimbursementItem;
@@ -34,6 +35,7 @@ use App\Models\RepairTicket;
 use App\Models\Review360Cycle;
 use App\Models\Review360Participant;
 use App\Models\Review360Rater;
+use App\Models\SafetyIncident;
 use App\Models\SecurityAttendance;
 use App\Models\SecurityGuard;
 use App\Models\SecurityHandover;
@@ -81,6 +83,7 @@ class MenuAccess
         'department_reports' => ['label' => 'Laporan & target departemen', 'models' => [DepartmentKpi::class]],
         'exits' => ['label' => 'Karyawan keluar & pengajuan resign', 'models' => [EmployeeExit::class]],
         'recruitment' => ['label' => 'Rekrutmen', 'models' => [Candidate::class, JobVacancy::class]],
+        'safety' => ['label' => 'K3: laporan kecelakaan kerja & APD', 'models' => [SafetyIncident::class, PpeIssuance::class]],
         'security' => ['label' => 'Security: petugas, absen jaga, keluar-masuk, serah terima & kendaraan supplier', 'models' => [SecurityGuard::class, SecurityAttendance::class, GatePass::class, SecurityHandover::class, SecurityPostItem::class, SupplierVehicleCheck::class]],
         'daily_workers' => ['label' => 'Rekap upah Harian Lepas (HL)', 'models' => []],
         'payroll' => ['label' => 'Penggajian & koreksi gaji', 'models' => [PayrollRun::class, PayrollAdjustment::class, EmployeePayrollProfile::class]],

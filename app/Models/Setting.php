@@ -167,6 +167,21 @@ Hal yang belum diatur dalam perjanjian ini mengikuti Peraturan Perusahaan dan pe
         ],
         // Peserta pelatihan diingatkan sekian hari sebelum mulai (0 = pada hari H pagi).
         'training.reminder_days' => 1,
+        // K3: jenis APD => berapa bulan sekali diganti (0 = tidak dijadwalkan). Diubah Tim IT di Pengaturan Umum.
+        'safety.ppe_items' => [
+            'Helm safety' => 24,
+            'Sepatu safety' => 12,
+            'Sarung tangan' => 1,
+            'Masker' => 1,
+            'Kacamata safety' => 12,
+            'Earplug / penutup telinga' => 3,
+            'Wearpack / seragam kerja' => 12,
+            'Rompi' => 24,
+        ],
+        // Departemen yang ikut menindaklanjuti laporan K3 selain HRD (misalnya HSE).
+        'safety.officer_department_ids' => [],
+        // Petugas K3 diingatkan APD yang jatuh tempo ganti sekian hari lagi.
+        'safety.ppe_reminder_days' => 7,
     ];
 
     private const CACHE_KEY = 'settings.all';

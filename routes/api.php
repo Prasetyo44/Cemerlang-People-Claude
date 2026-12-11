@@ -26,6 +26,7 @@ use App\Http\Controllers\Api\V1\ReimbursementController;
 use App\Http\Controllers\Api\V1\RepairTicketController;
 use App\Http\Controllers\Api\V1\ResignationController;
 use App\Http\Controllers\Api\V1\Review360Controller;
+use App\Http\Controllers\Api\V1\SafetyController;
 use App\Http\Controllers\Api\V1\SecurityHandoverController;
 use App\Http\Controllers\Api\V1\SecurityShiftController;
 use App\Http\Controllers\Api\V1\ShiftScheduleController;
@@ -159,6 +160,10 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         Route::get('my/documents', [MyRecordsController::class, 'documents'])->name('my.documents');
         Route::get('my/schedule', [ShiftScheduleController::class, 'mine'])->middleware(EnsureFeatureEnabled::for('shift_schedules'))->name('my.schedule');
         Route::get('my/trainings', [TrainingController::class, 'mine'])->middleware(EnsureFeatureEnabled::for('training'))->name('my.trainings');
+        Route::get('safety/options', [SafetyController::class, 'options'])->middleware(EnsureFeatureEnabled::for('safety'))->name('safety.options');
+        Route::get('safety/incidents', [SafetyController::class, 'index'])->middleware(EnsureFeatureEnabled::for('safety'))->name('safety.incidents.index');
+        Route::post('safety/incidents', [SafetyController::class, 'store'])->middleware(EnsureFeatureEnabled::for('safety'))->name('safety.incidents.store');
+        Route::get('my/ppe', [SafetyController::class, 'myPpe'])->middleware(EnsureFeatureEnabled::for('safety'))->name('my.ppe');
         Route::get('my/documents/{document}/file', [MyRecordsController::class, 'documentFile'])->name('my.documents.file');
         Route::get('my/letters', [MyRecordsController::class, 'letters'])->middleware(EnsureFeatureEnabled::for('hr_letters'))->name('my.letters');
         Route::get('my/contracts', [EmploymentContractController::class, 'index'])->middleware(EnsureFeatureEnabled::for('contracts'))->name('my.contracts');

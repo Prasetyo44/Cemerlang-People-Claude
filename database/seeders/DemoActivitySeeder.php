@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Enums\GatePassKind;
 use App\Enums\GateVehicleType;
 use App\Enums\GuestVisitStatus;
+use App\Enums\IncidentSeverity;
 use App\Enums\InventoryCategory;
 use App\Enums\InventoryCondition;
 use App\Enums\InventoryStatus;
@@ -49,6 +50,7 @@ use App\Models\Review360Participant;
 use App\Models\SecurityGuard;
 use App\Models\SecurityHandover;
 use App\Models\SecurityPostItem;
+use App\Models\Setting;
 use App\Models\Shift;
 use App\Models\SupplierVehicleCheck;
 use App\Models\TrainingParticipant;
@@ -80,6 +82,7 @@ use App\Services\RecruitmentService;
 use App\Services\ReimbursementService;
 use App\Services\RepairTicketService;
 use App\Services\Review360Service;
+use App\Services\SafetyService;
 use App\Services\SecurityAttendanceService;
 use App\Services\SecurityHandoverService;
 use App\Services\ShiftRoster;
@@ -181,6 +184,7 @@ class DemoActivitySeeder extends Seeder
             $this->announcements($person('DEMO006'), $now);
             $this->shiftRotation($person, $now);
             $this->trainings($person, $now);
+            $this->safety($person, $now);
             $this->collectiveLeave($collectiveLeaves, $person('DEMO006'), $now);
             $this->inventory($loans, $person, $now);
             $this->stationery($stationery, $person);
@@ -542,6 +546,54 @@ class DemoActivitySeeder extends Seeder
             'certificate_valid_months' => 60,
         ], $hrd);
         $service->addParticipants($next, [$person('DEMO005')->id, $person('DEMO017')->id], $hrd);
+    }
+
+    /**
+     * Contoh K3: kecelakaan hilang hari kerja 40 hari lalu (selesai), hampir celaka (ditindaklanjuti), luka ringan kemarin (baru), dan APD.
+     */
+    private function safety(callable $person, CarbonImmutable $now): void
+    {
+        $service = app(SafetyService::class);
+        $hrd = $person('DEMO006')->user;
+        $hse = Department::query()->where('code', 'HSE')->value('id');
+        Setting::put('safety.officer_department_ids', $hse === null ? [] : [$hse]);
+
+        CarbonImmutable::setTestNow($now->subDays(40)->setTime(10, 15));
+        $old = $service->report([
+            'occurred_at' => $now->subDays(40)->setTime(9, 40)->toDateTimeString(),
+            'location' => 'Gudang bahan baku, rak B',
+            'severity' => IncidentSeverity::LostTime->value,
+            'employee_id' => $person('DEMO017')->id,
+            'description' => 'Kaki tertimpa jerigen 20 liter yang jatuh dari rak saat diturunkan tanpa troli.',
+            'immediate_action' => 'P3K lalu dibawa ke klinik, istirahat 2 hari.',
+        ], [], $person('DEMO003')->user);
+        $service->followUp($old, ['lost_days' => 2, 'root_cause' => 'Jerigen diturunkan manual dari rak atas, tidak memakai sepatu safety.', 'corrective_action' => 'Wajib troli untuk jerigen di rak atas, briefing gudang, pembagian sepatu safety.'], $hrd);
+        $service->close($old, $hrd);
+
+        CarbonImmutable::setTestNow($now->subDays(3)->setTime(14, 0));
+        $nearMiss = $service->report([
+            'occurred_at' => $now->subDays(3)->setTime(13, 20)->toDateTimeString(),
+            'location' => 'Lantai produksi tinta, dekat mixer 2',
+            'severity' => IncidentSeverity::NearMiss->value,
+            'description' => 'Tumpahan solvent di lantai, operator hampir terpeleset. Belum ada rambu lantai licin.',
+        ], [], $person('DEMO010')->user);
+        $service->followUp($nearMiss, ['root_cause' => 'Tumpahan tidak langsung dibersihkan.', 'corrective_action' => 'Sediakan spill kit di dekat mixer dan rambu lantai licin.'], $hrd);
+
+        CarbonImmutable::setTestNow($now->subDay()->setTime(8, 50));
+        $service->report([
+            'occurred_at' => $now->subDay()->setTime(8, 30)->toDateTimeString(),
+            'location' => 'Lab QC tinta',
+            'severity' => IncidentSeverity::FirstAid->value,
+            'employee_id' => $person('DEMO005')->id,
+            'description' => 'Jari tergores pecahan gelas ukur saat mencuci peralatan lab.',
+            'immediate_action' => 'Dibersihkan dan diberi plester dari kotak P3K.',
+        ], [], $person('DEMO004')->user);
+        CarbonImmutable::setTestNow($now);
+
+        $production = Employee::query()->where('is_active', true)->whereIn('nik', ['DEMO013', 'DEMO017', 'DEMO018', 'DEMO019'])->pluck('id')->all();
+        $service->issuePpe($production, 'Sepatu safety', '42', 1, $now->subMonths(11)->subDays(25), 12, null, $hrd);
+        $service->issuePpe($production, 'Helm safety', null, 1, $now->subMonths(3), 24, null, $hrd);
+        $service->issuePpe([$person('DEMO005')->id, $person('DEMO004')->id], 'Kacamata safety', null, 1, $now->subMonths(2), 12, 'Untuk lab QC', $hrd);
     }
 
     private function announcements(Employee $hrd, CarbonImmutable $now): void
