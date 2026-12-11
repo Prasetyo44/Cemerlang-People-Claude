@@ -30,6 +30,7 @@ import 'repair_screen.dart';
 import 'requests_screen.dart';
 import 'review360_screen.dart';
 import 'review_screen.dart';
+import 'safety_screen.dart';
 import 'shift_schedule_screen.dart';
 import 'training_screen.dart';
 import 'stationery_screen.dart';
@@ -279,6 +280,7 @@ class _HomeScreenState extends State<HomeScreen> {
         if (session.hasFeature('inventory')) _Menu(Icons.inventory_2_outlined, 'Pinjam Inventaris', () => _push(const InventoryLoanScreen())),
         if (session.canUsePurchases && session.hasFeature('purchase')) _Menu(Icons.shopping_cart_outlined, 'Purchase', () => _push(const PurchaseScreen())),
         if (session.canUseRepairs && session.hasFeature('repairs')) _Menu(Icons.build_outlined, 'Tiket Perbaikan', () => _push(const RepairScreen())),
+        if (session.hasFeature('safety')) _Menu(Icons.health_and_safety_outlined, 'K3 & APD', () => _push(const SafetyScreen())),
       ]),
       ('Data & dokumen saya', _Accent.rose, [
         _Menu(Icons.badge_outlined, 'Biodata Saya', () => _push(const BiodataScreen()), badge: biodataBadge),

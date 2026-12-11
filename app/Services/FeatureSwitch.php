@@ -24,6 +24,7 @@ class FeatureSwitch
         'Kantor & barang' => ['stationery', 'inventory', 'repairs', 'purchase'],
         'SDM & dokumen' => ['recruitment', 'contracts', 'hr_letters', 'performance', 'review_360', 'training', 'department_reports', 'exits', 'reports'],
         'Security & tamu' => ['security', 'guest_visits'],
+        'K3' => ['safety'],
     ];
 
     /**
