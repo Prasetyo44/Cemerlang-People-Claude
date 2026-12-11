@@ -58,9 +58,35 @@ class CreateReimbursement extends Page
                         Text::make(fn (Get $get): string => count((array) ($get('items') ?? [])).' nota')->color('gray'),
                         Text::make(fn (Get $get): string => 'Rp '.number_format(ReimbursementActions::itemsTotal($get('items')), 0, ',', '.'))
                             ->weight(FontWeight::Bold)->size('lg'),
+                        Text::make(fn (Get $get): string => self::limitText(ReimbursementActions::itemsTotal($get('items'))) ?? '')
+                            ->visible(fn (): bool => self::limitText(0) !== null)
+                            ->color(fn (Get $get): string => self::exceedsLimit(ReimbursementActions::itemsTotal($get('items'))) ? 'danger' : 'gray'),
                         Text::make('Tiap nota wajib ada fotonya (JPG, PNG, atau PDF, maksimal 2 MB).')->color('gray'),
                     ]),
             ]);
+    }
+
+    private static function limitText(int $total): ?string
+    {
+        $employee = auth()->user()?->employee;
+        $summary = $employee === null ? null : ReimbursementService::limitSummary($employee);
+
+        if ($summary === null || $summary['limit'] === null) {
+            return null;
+        }
+
+        $rupiah = fn (int $value): string => 'Rp '.number_format($value, 0, ',', '.');
+
+        return 'Sisa plafon '.$summary['year'].': '.$rupiah($summary['remaining']).' dari '.$rupiah($summary['limit'])
+            .($total > $summary['remaining'] ? '. Pengajuan ini melebihi sisa plafon.' : '.');
+    }
+
+    private static function exceedsLimit(int $total): bool
+    {
+        $employee = auth()->user()?->employee;
+        $remaining = $employee === null ? null : ReimbursementService::limitSummary($employee)['remaining'];
+
+        return $remaining !== null && $total > $remaining;
     }
 
     protected function cancelUrl(): string

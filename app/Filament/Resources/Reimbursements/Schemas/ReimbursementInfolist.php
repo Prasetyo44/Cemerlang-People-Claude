@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Reimbursements\Schemas;
 use App\Models\Attachment;
 use App\Models\Reimbursement;
 use App\Models\ReimbursementItem;
+use App\Services\ReimbursementService;
 use Filament\Infolists\Components\RepeatableEntry;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Section;
@@ -26,6 +27,16 @@ class ReimbursementInfolist
                         TextEntry::make('employee.name')->label('Pemohon')
                             ->formatStateUsing(fn (Reimbursement $record): string => "{$record->employee->name} ({$record->employee->nik}) · {$record->employee->department?->name}"),
                         TextEntry::make('total_amount')->label('Total')->money('IDR', locale: 'id', decimalPlaces: 0)->weight('bold'),
+                        TextEntry::make('annual_limit')->label('Plafon tahun ini')
+                            ->state(function (Reimbursement $record): ?string {
+                                $summary = ReimbursementService::limitSummary($record->employee);
+                                $rupiah = fn (int $value): string => 'Rp '.number_format($value, 0, ',', '.');
+
+                                return $summary['limit'] === null ? null : $rupiah($summary['limit']).' · terpakai '.$rupiah($summary['used']).' · sisa '.$rupiah($summary['remaining']);
+                            })
+                            ->helperText('Terpakai termasuk pengajuan ini dan yang masih menunggu.')
+                            ->visible(fn (Reimbursement $record): bool => ReimbursementService::annualLimit($record->employee) !== null)
+                            ->columnSpanFull(),
                         TextEntry::make('purpose')->label('Kebutuhan')->columnSpanFull(),
                         TextEntry::make('status')->label('Persetujuan')->badge(),
                         TextEntry::make('payment_status')->label('Pencairan')->badge()->placeholder('Menunggu persetujuan'),

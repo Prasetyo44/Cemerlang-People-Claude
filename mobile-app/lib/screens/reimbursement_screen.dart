@@ -18,6 +18,7 @@ class ReimbursementScreen extends StatefulWidget {
 
 class _ReimbursementScreenState extends State<ReimbursementScreen> {
   final _list = GlobalKey<RemoteListState>();
+  String _limit = '';
 
   @override
   Widget build(BuildContext context) {
@@ -37,7 +38,19 @@ class _ReimbursementScreenState extends State<ReimbursementScreen> {
       ),
       body: RemoteList(
         key: _list,
-        load: () async => dataOf(await api.get('reimbursements')),
+        load: () async {
+          final response = await api.get('reimbursements');
+          final limit = (response as Map<String, dynamic>)['limit'] as Map<String, dynamic>?;
+          if (mounted) {
+            setState(() => _limit = limit == null || limit['limit'] == null
+                ? ''
+                : 'Sisa plafon ${limit['year']}: ${rupiah(limit['remaining'] as int)} dari ${rupiah(limit['limit'] as int)}');
+          }
+          return dataOf(response);
+        },
+        header: _limit.isEmpty
+            ? null
+            : Padding(padding: const EdgeInsets.fromLTRB(16, 12, 16, 4), child: Text(_limit, style: const TextStyle(fontWeight: FontWeight.w600))),
         emptyMessage: 'Belum ada reimbursement.',
         itemBuilder: (context, item) => ListTile(
           title: Text(item['purpose'] as String),

@@ -2,6 +2,7 @@
 
 namespace App\Filament\Pages;
 
+use App\Enums\PositionLevel;
 use App\Filament\Pages\Concerns\OnlySystemOwnerCanSave;
 use App\Filament\Resources\Users\Schemas\UserForm;
 use App\Models\Department;
@@ -101,6 +102,7 @@ class GeneralSettings extends Page
             ->put('security_two_factor_roles', (array) Setting::get('security.two_factor_roles'))
             ->put('safety_officer_department_ids', array_map('intval', (array) Setting::get('safety.officer_department_ids')))
             ->put('safety_ppe_items', collect((array) Setting::get('safety.ppe_items'))->map(fn (mixed $months, string $item): string => $item.' | '.(int) $months)->implode("\n"))
+            ->put('reimbursement_annual_limits', collect(PositionLevel::cases())->mapWithKeys(fn (PositionLevel $level): array => ['level_'.$level->value => (int) (((array) Setting::get('reimbursement.annual_limits'))[$level->value] ?? 0)])->all())
             ->put('offboarding_checklist_items', implode("\n", (array) Setting::get('offboarding.checklist_items')));
 
         $this->form->fill($values->all());
@@ -141,6 +143,13 @@ class GeneralSettings extends Page
                 Section::make('Pelatihan')
                     ->columns(2)
                     ->schema([$number('training.reminder_days')]),
+                Section::make('Plafon reimbursement per tahun')
+                    ->description('Batas total reimbursement satu karyawan dalam setahun menurut level jabatannya. Isi 0 bila tanpa batas. Pengajuan yang melebihi sisa plafon ditolak; yang ditolak atau dibatalkan tidak dihitung.')
+                    ->columns(3)
+                    ->schema(collect(PositionLevel::cases())->map(fn (PositionLevel $level): TextInput => TextInput::make('reimbursement_annual_limits.level_'.$level->value)
+                        ->label($level->getLabel())
+                        ->numeric()->integer()->minValue(0)->maxValue(1_000_000_000)->prefix('Rp')->required())
+                        ->all()),
                 Section::make('K3 (keselamatan kerja)')
                     ->description('Laporan kecelakaan kerja ditindaklanjuti HRD dan petugas dari departemen di bawah ini (misalnya HSE).')
                     ->columns(2)
@@ -264,6 +273,7 @@ class GeneralSettings extends Page
         Setting::put('daily_worker.pay_sick_with_letter', (bool) $data['daily_worker_pay_sick_with_letter']);
         Setting::put('maps.google_api_key', trim((string) ($data['maps_google_api_key'] ?? '')));
         Setting::put('security.two_factor_roles', array_values($data['security_two_factor_roles'] ?? []));
+        Setting::put('reimbursement.annual_limits', collect(PositionLevel::cases())->mapWithKeys(fn (PositionLevel $level): array => [$level->value => max(0, (int) ($data['reimbursement_annual_limits']['level_'.$level->value] ?? 0))])->all());
         Setting::put('safety.officer_department_ids', array_map('intval', array_values($data['safety_officer_department_ids'] ?? [])));
         Setting::put('safety.ppe_items', self::parsePpeItems((string) $data['safety_ppe_items']));
         Setting::put('offboarding.checklist_items', array_values(array_filter(array_map('trim', explode("\n", (string) $data['offboarding_checklist_items'])))));

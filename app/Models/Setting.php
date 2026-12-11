@@ -182,6 +182,8 @@ Hal yang belum diatur dalam perjanjian ini mengikuti Peraturan Perusahaan dan pe
         'safety.officer_department_ids' => [],
         // Petugas K3 diingatkan APD yang jatuh tempo ganti sekian hari lagi.
         'safety.ppe_reminder_days' => 7,
+        // Plafon reimbursement per karyawan per tahun menurut level jabatan (0 = tanpa batas). Kunci = nilai PositionLevel.
+        'reimbursement.annual_limits' => [0 => 0, 1 => 0, 2 => 0, 3 => 0, 4 => 0, 5 => 0],
     ];
 
     private const CACHE_KEY = 'settings.all';

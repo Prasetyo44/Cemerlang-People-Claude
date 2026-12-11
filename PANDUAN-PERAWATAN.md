@@ -68,6 +68,7 @@ Semua menu di bawah ada di panel web (sidebar kiri). Kolom "Siapa" adalah peran 
 | Melihat siapa mengubah data apa dan kapan (nilai lama → baru), misalnya data karyawan, saldo cuti, pengaturan, akun | Sistem → **Riwayat Perubahan** (hanya dibaca; nominal gaji hanya terlihat oleh Direksi) | Tim IT, Direksi |
 | Memasukkan banyak data sekaligus dari Excel (data karyawan, saldo cuti; data gaji & rekening khusus Direksi). Unduh file contoh dulu, isi, unggah, periksa, lalu simpan | Sistem → **Impor dari Excel** | Tim IT (gaji: Direksi) |
 | Mencetak SPL, Surat Ijin/Cuti, Reimbursement (dengan kotak Kode Dok.) | Buka pengajuannya → tombol **Cetak** | Pemohon, atasan, HRD |
+| Batas (plafon) reimbursement per tahun untuk tiap jenjang jabatan (0 = tanpa batas) | Pengaturan Umum → **Plafon reimbursement per tahun** | Tim IT |
 | Persen BPJS, batas upah BPJS (Jaminan Pensiun berubah tiap tahun) | Payroll → **Aturan BPJS & BCA** | Direksi |
 | Rekening, Corporate ID, Transfer Type KlikBCA | Payroll → **Aturan BPJS & BCA** | Direksi |
 | Aturan THR (tunjangan tetap ikut dihitung, masa kerja minimal, batas hari bayar sebelum hari raya) | Payroll → **Aturan BPJS & BCA** → bagian THR keagamaan | Direksi |
